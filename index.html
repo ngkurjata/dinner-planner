@@ -60,6 +60,7 @@ button[disabled]{opacity:.4}
 .cd{position:relative;min-height:42px;padding:0;border:0;border-radius:10px;background:none;text-align:center;font-size:15px}.cd.past{color:var(--mut)}.cd.today{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
 .dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}.dot.pd{background:var(--mut)}
 .irow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.irow .gi{border-bottom:0;flex:1}.ix{border:0;background:none;color:var(--mut);width:44px;min-height:44px;text-align:center;font-size:16px}
+.li2 .t,.gi .t,.irow .t{text-transform:uppercase;letter-spacing:.02em}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -495,7 +496,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=7;
+const APP_V=8;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
