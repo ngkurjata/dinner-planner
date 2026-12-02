@@ -66,6 +66,8 @@ button[disabled]{opacity:.4}
 .drag{width:48px;min-height:48px;display:grid;place-items:center;font-size:22px;color:var(--mut);cursor:grab;touch-action:none;user-select:none}
 .when{font-size:13px;color:var(--mut);white-space:nowrap}.when.now{color:var(--acc);font-weight:600}
 .file{margin:8px 0}.file img.src{display:block;max-height:420px;object-fit:contain}
+.ohg{font-size:12px;color:var(--mut);margin:10px 0 4px;font-weight:600}.ohc{min-height:36px;padding:4px 10px;font-size:14px}.ohc.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.miss{font-size:13px;color:var(--mut);margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.miss.ok{color:var(--ok);font-weight:600}.mi{min-height:32px;padding:2px 8px;font-size:13px;border-style:dashed}.mi b{color:var(--acc);font-weight:600}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -154,7 +156,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let ideaOpen=null,S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let ohOpen=false,ideaOpen=null,S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -174,7 +176,7 @@ function ctx(k){
   const ov=S.ov[k]||{},e=ov.e||{},eat={};
   P.forEach(p=>{eat[p.id]=e[p.id]==='N'?'N':'Y'});
   const quick=ov.q!==undefined?!!ov.q:Object.values(e).includes('Q');
-  return{eat,eaters:P.filter(p=>eat[p.id]==='Y').map(p=>p.id),cs:[],quick};
+  return{eat,eaters:P.filter(p=>eat[p.id]==='Y').map(p=>p.id),cs:[],quick,noTrip:!!ov.nt};
 }
 // nearest other day (past or planned future) matching a test
 function nearest(k,test){let b=99;for(const[dk,pl]of Object.entries(S.plans)){if(dk===k)continue;if(test(pl))b=Math.min(b,Math.abs(diff(dk,k)))}return b}
@@ -197,10 +199,43 @@ function score(k,m,c){
 const quickNight=c=>c.quick;
 const canMake=(m,c)=>!(m.q!=='Q'&&c.quick);
 const makers=(m,c)=>c.cs.filter(id=>m.c.includes(id));
+// ---- On hand: shared list of what's in the kitchen, used for "No store trip" days ----
+const OH_BASE=[['Starches',['Rice','Pasta','Egg noodles','Potatoes','Bread','Buns','Tortillas','Flour']],
+ ['Veg & fruit',['Onion','Garlic','Carrots','Celery','Bell pepper','Broccoli','Lettuce','Tomatoes','Green onion','Mushrooms','Lemon','Lime']],
+ ['Dairy & eggs',['Eggs','Milk','Butter','Cheddar','Mozzarella','Parmesan','Sour cream','Cream']],
+ ['Sauces & pantry',['Soy sauce','Salsa','BBQ sauce','Pasta sauce','Ketchup','Mayo','Mustard','Chicken broth','Beef broth','Diced tomatoes','Olive oil']],
+ ['Spices',['Usual spices & seasonings']]];
+// one key per ingredient so "Red bell peppers" and "Bell pepper" count as the same thing
+function normKey(name){let t=' '+String(name).toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z& ]/g,' ').replace(/\s+/g,' ')+' ';
+  if(/powder|seasoning|paprika|cumin|oregano|basil|thyme|rosemary|\bdill\b|cinnamon|bay lea|pepper flakes|chili flakes|nutmeg|cayenne|spices?\b/.test(t)&&!/fresh/.test(t))return'spices';
+  if(/\b(spaghetti|linguine|penne|fettuccine|macaroni|rotini|pasta|rigatoni|fusilli)\b/.test(t))return'pasta';
+  if(/\brice\b/.test(t)&&!/noodle|vinegar|paper/.test(t))return'rice';
+  if(/potato/.test(t)&&!/sweet|chip/.test(t))return'potato';
+  if(/\b(bell )?peppers?\b/.test(t)&&!/black|jalap|chili|cayenne|flake|pepperoni|roasted red/.test(t))return'bell pepper';
+  if(/\bgreen onions?\b|scallion|spring onion/.test(t))return'green onion';
+  if(/\bonions?\b/.test(t))return'onion';
+  if(/\bgarlic\b/.test(t)&&!/bread|powder/.test(t))return'garlic';
+  if(/cheddar/.test(t))return'cheddar';if(/mozzarella/.test(t))return'mozzarella';if(/parmesan/.test(t))return'parmesan';
+  if(/\bbread\b/.test(t)&&!/crumb|garlic bread|naan/.test(t))return'bread';
+  if(/\bbuns?\b/.test(t))return'buns';if(/tortilla/.test(t)&&!/chip/.test(t))return'tortilla';
+  if(/chicken (broth|stock)/.test(t))return'chicken broth';if(/beef (broth|stock)/.test(t))return'beef broth';
+  if(/\beggs?\b/.test(t)&&!/noodle|roll/.test(t))return'egg';
+  if(/\bcarrots?\b/.test(t)&&!/peas/.test(t))return'carrot';
+  t=t.replace(/\b(fresh|large|small|medium|yellow|white|red|green|sweet|baby|whole|plain|unsalted|salted|extra|virgin|light|regular)\b/g,' ').trim().replace(/\s+/g,' ');
+  return t.split(' ').map(w=>w.length>3?w.replace(/(oes|ies)$/,m=>m==='ies'?'y':'o').replace(/s$/,''):w).join(' ')}
+const ohSet=()=>new Set(((S.oh&&S.oh.items)||[]).map(normKey));
+function missing(k,m,pr){const have=ohSet(),out=[];
+  if(pr&&pr!=='None'&&!m.nofz&&cutPlan(m,pr,k).st!=='ok'&&!have.has(normKey(pr)))out.push(pr);
+  m.ing.forEach(i=>{if(!have.has(normKey(i)))out.push(i)});return out}
+function ohToggle(name,on){S.oh=S.oh||{items:[],at:0};const k=normKey(name);S.oh.items=S.oh.items.filter(x=>normKey(x)!==k);if(on)S.oh.items.push(name)}
+function agoTxt(t){if(!t)return'never';const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
 function recs(k,n=3){
   const c=ctx(k),cur=S.plans[k]&&S.plans[k].m,out=[];
   for(const m of M){if(m.id===cur)continue;if(!canMake(m,c))continue;if(c.eaters.some(id=>rating(id,m.id)<=1))continue;out.push(score(k,m,c))}
-  out.sort((a,b)=>b.sc-a.sc);const pick=[],seen=new Set(cur?parts(S.plans[k].pr):[]);
+  out.sort((a,b)=>b.sc-a.sc);
+  // no store trip: hide anything missing 3+ ingredients, fewest missing first
+  if(c.noTrip){out.forEach(r=>r.miss=missing(k,r.m,r.pr));return out.filter(r=>r.miss.length<=2).sort((a,b)=>a.miss.length-b.miss.length||b.sc-a.sc).slice(0,n)}
+  const pick=[],seen=new Set(cur?parts(S.plans[k].pr):[]);
   for(const r of out)if(pick.length<n&&!parts(r.pr).some(x=>seen.has(x))){pick.push(r);parts(r.pr).forEach(x=>seen.add(x))}
   for(const r of out)if(pick.length<n&&!pick.includes(r))pick.push(r);
   return pick;
@@ -217,7 +252,8 @@ function cutPlan(m,pr,k){
   let f=order.find(f=>has(f)&&intime(f));if(f)return{cut:f.id,st:'ok'};
   return order.find(has)?{cut:null,st:'late'}:{cut:null,st:'none'};
 }
-function choose(k,mid,pr){const m=MM[mid];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut}}
+function choose(k,mid,pr){const m=MM[mid];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};
+  if(ctx(k).noTrip){const have=ohSet();m.ing.forEach(i=>{if(have.has(normKey(i)))S.have[k+'|'+i]=1})}}
 const buyName=(m,pr)=>(m.cuts&&m.cuts.length&&m.pr.length===1?m.cuts[0]:pr);
 const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
 // the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
@@ -366,16 +402,26 @@ function vSheet(k){
   }
   h+='<h2>Quick night?</h2><div class="row"><button class="'+(c.quick?'':'on')+'" data-a="qn" data-k="'+k+'" data-v="0">No, any meal</button><button class="'+(c.quick?'on':'')+'" data-a="qn" data-k="'+k+'" data-v="1">⚡ Yes, quick only</button></div>';
   h+='<h2>Who\'s eating?</h2><div class="row">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="'+(y?'on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>';
+  h+='<h2>No store trip?</h2><div class="row"><button class="'+(c.noTrip?'':'on')+'" data-a="nt" data-k="'+k+'" data-v="0">No</button><button class="'+(c.noTrip?'on':'')+'" data-a="nt" data-k="'+k+'" data-v="1">🛒 Yes, use what we have</button></div>';
+  if(c.noTrip){const have=ohSet(),base=OH_BASE.flatMap(g=>g[1]).map(normKey),usual=((S.oh&&S.oh.usual)||[]).filter(n=>!base.includes(normKey(n)));
+    const chip=n=>{const on=have.has(normKey(n));return'<button class="ohc'+(on?' on':'')+'" data-a="oh" data-i="'+esc(n)+'">'+(on?'✓ ':'')+esc(n)+'</button>'};
+    h+='<div class="card'+(ohOpen?'':' alert')+'" style="margin-top:10px"><div class="row" data-a="ohOpen" style="cursor:pointer"><b class="sp">On hand</b><span class="small">checked '+agoTxt(S.oh&&S.oh.at)+' '+(ohOpen?'▴':'▾')+'</span></div>';
+    if(!ohOpen)h+='<div class="small" style="margin-top:4px">Things change. Tap to check it\'s still right before you rely on it.</div>';
+    else{h+='<div class="small">Tick what you have right now. Shared with the family.</div>'+OH_BASE.map(([g,items])=>'<div class="ohg">'+g+'</div><div class="row">'+items.map(chip).join('')+'</div>').join('')+
+      (usual.length?'<div class="ohg">Your usuals</div><div class="row">'+usual.map(chip).join('')+'</div>':'')+
+      '<form id="ohadd" class="row" style="margin-top:10px"><input id="ohname" placeholder="Add something else you have" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>'+
+      '<button class="pri" style="width:100%;text-align:center;margin-top:10px" data-a="ohOk">Looks right</button>'}
+    h+='</div>'}
   const opts=[];if(pl&&pl.m)opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
   // shuffle: show the next page of options in ranked order, wrapping back to the top
   const per=pl&&pl.m?2:3,all=recs(k,99),pages=Math.max(1,Math.ceil(all.length/per)),pg=more%pages;opts.push(...all.slice(pg*per,pg*per+per));
   h+='<h2>'+(pl&&pl.m?'Dinner':'Suggestions')+'</h2>'+(quickNight(c)?'<div class="small" style="margin:-4px 0 6px">⚡ Quick night: only quick meals are suggested.</div>':'');
-  if(!opts.length)h+='<div class="mut">No meal fits. Try turning off quick night.</div>';
+  if(!opts.length)h+='<div class="mut">'+(c.noTrip?'Nothing fits with what\'s ticked as on hand. Tick a few more things, or turn off No store trip.':'No meal fits. Try turning off quick night.')+'</div>';
   opts.forEach(x=>{let tag=x.tag||'',info='';
     if(x.sel){const f=cutOf(pl);if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}
       else if(f&&f.h)info=covered(k)?'🧊 '+esc(f.n)+' · in fridge ✓':'🧊 '+esc(f.n)+' · pull by '+slotTxt(slot(k,f.h));
       else if(f)info='🧊 '+esc(f.n)+' · cook from frozen'}
-    h+='<div class="opt'+(x.sel?' sel':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row"><b style="font-size:17px">'+esc(x.m.n)+'</b><span class="small">'+x.avg.toFixed(1)+'</span></div><div class="row" style="margin-top:4px">'+ptag(x.pr)+'<span class="tag">'+(x.m.q==='L'?'Long':'Quick')+'</span>'+(tag?'<span class="tag w">'+esc(tag)+'</span>':'')+'</div>'+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row"><b style="font-size:17px">'+esc(x.m.n)+'</b><span class="small">'+x.avg.toFixed(1)+'</span></div><div class="row" style="margin-top:4px">'+ptag(x.pr)+'<span class="tag">'+(x.m.q==='L'?'Long':'Quick')+'</span>'+(tag?'<span class="tag w">'+esc(tag)+'</span>':'')+'</div>'+(c.noTrip?(()=>{const ms=x.miss||missing(k,x.m,x.pr);return ms.length?'<div class="miss">Might be missing: '+ms.map(i=>'<button class="mi" data-a="haveIt" data-i="'+esc(i)+'">'+esc(i)+' <b>＋ I have it</b></button>').join('')+'</div>':'<div class="miss ok">✓ Have everything</div>'})():'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){const m=x.m;h+='<div class="expd">';
       if(!x.sel)h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">✕ removes it from this meal. Changes save to the meal.</div>'+(x.pr&&x.pr!=='None'?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(x.pr)+'</span></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button></div>').join('')+'<form class="row ingadd" data-m="'+m.id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>';
@@ -401,7 +447,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,k=d.k;
   switch(d.a){
     case'tab':tab=d.t;open=recipe=null;break;
-    case'open':open=k;recipe=null;exp=false;more=0;break;
+    case'open':open=k;recipe=null;exp=false;more=0;ohOpen=false;break;
     case'more':more++;break;
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':open=recipe=null;break;
@@ -409,6 +455,11 @@ document.addEventListener('click',e=>{
     case'closeRecipe':{const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}recipe=null;importNote='';break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
     case'eat':{const c=ctx(k),o=S.ov[k]=S.ov[k]||{};o.e=o.e||{};o.e[d.p]=c.eat[d.p]==='Y'?'N':'Y';o.q=c.quick;break}
+    case'nt':{const o=S.ov[k]=S.ov[k]||{};o.nt=d.v==='1';if(o.nt){ohOpen=true;more=0}break}
+    case'oh':{const on=ohSet().has(normKey(d.i));ohToggle(d.i,!on);break}
+    case'ohOpen':ohOpen=!ohOpen;break;
+    case'ohOk':S.oh=S.oh||{items:[]};S.oh.at=Date.now();ohOpen=false;more=0;break;
+    case'haveIt':{if(e.target.closest('.mi')){ohToggle(d.i,true);S.oh.usual=S.oh.usual||[];const base=OH_BASE.flatMap(g=>g[1]).map(normKey);if(!base.includes(normKey(d.i))&&!S.oh.usual.some(x=>normKey(x)===normKey(d.i))&&!PROT.includes(d.i))S.oh.usual.push(d.i)}break}
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
     case'cook':S.ov[k]=S.ov[k]||{};S.ov[k].cook=d.p;break;
     case'choose':choose(k,d.m,d.p);more=0;break;
@@ -486,11 +537,12 @@ function docsOf(){const d={};
   for(const[k,v]of Object.entries(S.pc))d['pc:'+k]=v;
   for(const[k,v]of Object.entries(S.gx||{}))d['gx:'+k]=v;
   if(S.gord&&S.gord.length)d['gord:all']=S.gord;
+  if(S.oh)d['oh:all']=S.oh;
   S.custom.forEach(o=>d['custom:'+o.id]=o);S.fz.forEach(f=>d['fz:'+f.id]=f);return d}
 function fromDocs(d){const n={plans:{},have:{},ov:{},src:{},edit:{},custom:[],R:{},pe:{},pc:{},fz:[],gx:{}};
   for(const[k,v]of Object.entries(d)){const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);
     if(t==='plan')n.plans[id]=v;else if(t==='have')n.have[id]=v;else if(t==='ov')n.ov[id]=v;else if(t==='src')n.src[id]=v;else if(t==='edit')n.edit[id]=v;
-    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='gord')n.gord=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
+    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='gord')n.gord=v;else if(t==='oh')n.oh=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
   n.fz.sort((a,b)=>a.id-b.id);n.custom.sort((a,b)=>a.id<b.id?-1:1);
   const E0=patE(PAT0),C0=patC(PAT0);P.forEach(p=>{if(!n.pe[p.id])n.pe[p.id]=E0[p.id];if(!n.pc[p.id])n.pc[p.id]=C0[p.id]});
   for(const id of Object.keys(R0))if(!n.R[id])n.R[id]=[...R0[id]];return n}
@@ -639,7 +691,8 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
     S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;render();
     if(!data.found){importNote='Couldn\'t find recipe details on that page. The link is saved. Paste the ingredients into the box below and tap Tidy and add.';render()}}
   catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
-document.addEventListener('submit',e=>{if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
+document.addEventListener('submit',e=>{if(e.target.id==='ohadd'){e.preventDefault();const n=document.getElementById('ohname').value.trim();if(!n)return;ohToggle(n,true);S.oh.usual=S.oh.usual||[];if(!S.oh.usual.some(x=>normKey(x)===normKey(n)))S.oh.usual.push(n);render();return}
+  if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
   if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
   if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};render();const ni=document.getElementById('gname');if(ni)ni.focus()});
 document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('lerr');err.textContent='Signing in…';
@@ -655,7 +708,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=18;
+const APP_V=19;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
