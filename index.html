@@ -320,7 +320,8 @@ function vMeals(){
   let h='<h1>Meal Options</h1><div class="mut">Your go-tos. Tap one to edit it. Prep times, cooks, recipes and ratings are sample.</div>';
   [...M].sort((a,b)=>avgFor(b,[])-avgFor(a,[])||a.n.localeCompare(b.n)).forEach(m=>{const lk=Object.keys(S.plans).filter(k=>S.plans[k].m===m.id&&k<TODAY).sort().pop();
     h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span><span class="small">Last: '+(lk?esc(label(lk)):'—')+'</span></div></button>'});
-  h+='<button style="width:100%;text-align:center;margin-top:8px" data-a="newMeal">+ Add your own meal</button>';
+  h+='<div class="card" style="margin-top:14px"><h3>Add a meal from a recipe link</h3><form id="imp" class="row" style="margin-top:8px"><input id="impurl" type="text" inputmode="url" placeholder="Paste a recipe link" autocomplete="off" style="flex:1"><button class="pri" type="submit">Import</button></form><div id="impmsg" class="small" style="margin-top:6px">Fills in the name, protein, quick and ingredients. Check them before you use it.</div></div>';
+  h+='<button style="width:100%;text-align:center;margin-top:8px" data-a="newMeal">+ Add a meal by hand</button>';
   const unused=f=>f.c>0&&!M.some(m=>(m.cuts||[]).includes(f.n));
   const ideas=IDEAS.filter(i=>!MM[i.id]).map(i=>{const f=S.fz.find(f=>(i.cuts||[]).includes(f.n)&&f.c>0);return{i,f,u:f&&unused(f)}}).sort((a,b)=>(b.u?2:b.f?1:0)-(a.u?2:a.f?1:0));
   if(ideas.length){h+='<h2>Other suggestions</h2><div class="small">Ideas that aren\'t in your list yet. The first ones use freezer items none of your meals use.</div>';
@@ -505,7 +506,31 @@ async function start(u){user=u;document.getElementById('login').hidden=true;setS
   document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user){await push();await loadAll()}});
   window.addEventListener('online',async()=>{await push();await loadAll()})}
 function showLogin(msg){document.getElementById('login').hidden=false;document.getElementById('lerr').textContent=msg||'';setStatus('')}
-document.addEventListener('submit',e=>{if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
+// --- recipe link import ---
+const UNITS='cloves?|cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|teaspoons?|tsps?|tsp\\.|pounds?|lbs?|lb\\.|ounces?|oz\\.?|grams?|g|kilograms?|kg|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|pinch(?:es)?|dash(?:es)?|cans?|jars?|packages?|pkgs?|packets?|bunch(?:es)?|heads?|stalks?|sprigs?|slices?|pieces?|sticks?|handfuls?|quarts?|pints?|containers?|bottles?|boxes?|bags?|envelopes?';
+const DROP=/^(salt|pepper|black pepper|salt and pepper|kosher salt|sea salt|water|ice|cooking spray|salt & pepper|freshly ground black pepper)$/;
+const ADJ=/\b(large|small|medium|fresh|freshly|chopped|finely|roughly|coarsely|minced|sliced|thinly|thickly|grated|shredded|ground black|boneless|skinless|lean|extra[- ]virgin|extra[- ]lean|packed|softened|melted|room temperature|divided|optional|to taste|cubed|peeled|seeded|halved|quartered|rinsed|drained|cooked|uncooked|frozen|thawed|warm|cold|hot|plus more|about|approximately|whole|good quality|organic)\b/gi;
+function cleanIng(raw){let t=' '+raw.toLowerCase()+' ';
+  t=t.replace(/\([^)]*\)/g,' ').replace(/[¼-¾⅐-⅞]/g,' ').split(/,| - | – |;| for /)[0];
+  t=t.replace(new RegExp('^\\s*(?:[\\d.\\/\\s-]+|a |an |one |two |three |four |half )*(?:('+UNITS+')\\b\\.?\\s*)?(?:of\\s+)?','i'),' ');
+  t=t.replace(new RegExp('^\\s*(?:[\\d.\\/\\s-]+)?(?:('+UNITS+')\\b\\.?\\s*)(?:of\\s+)?','i'),' ');
+  t=t.replace(ADJ,' ').replace(/\bor\b.*$/,' ').replace(/[^a-z&' -]/g,' ').replace(/\s+/g,' ').trim();
+  if(!t||DROP.test(t)||t.length<2)return null;return t.charAt(0).toUpperCase()+t.slice(1)}
+const PROT_WORDS=[['Beef',/\b(beef|steak|brisket|sirloin|chuck|ribeye|veal|meatball)/],['Pork',/\b(pork|bacon|ham|sausage|chorizo|prosciutto|pancetta|pepperoni)/],['Chicken',/\b(chicken|turkey)/],['Shrimp',/\b(shrimp|prawns?)\b/],['Fish',/\b(salmon|cod|tuna|halibut|tilapia|fish|trout|haddock|snapper|mahi)/]];
+function guessProteins(title,ings){const txt=(title+' | '+ings.join(' | ')).toLowerCase(),out=PROT_WORDS.filter(([,re])=>re.test(txt)).map(([p])=>p);
+  if(out.includes('Shrimp')&&out.includes('Pork')&&out.length===2)return['Shrimp + Pork'];return out.length?out:['None']}
+async function importRecipe(url){const msg=document.getElementById('impmsg');msg.textContent='Reading the recipe…';
+  try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url}});if(error)throw error;
+    if(data.error&&!data.name){msg.textContent=data.error+'. You can still add it by hand.';return}
+    const raw=data.ingredients||[],pr=guessProteins(data.name||'',raw),seen=new Set(),ing=[];
+    raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(seen.has(k))return;seen.add(k);
+      if(PROT_WORDS.some(([p,re])=>pr.join(' ').includes(p)&&re.test(k)&&k.split(' ').length<=3))return;ing.push(i)});
+    const o={id:'c'+Date.now(),n:(data.name||'New meal').slice(0,80),pr,q:data.minutes&&data.minutes<=40?'Q':'L',c:P.map(p=>p.id),ing,steps:[]};
+    S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;render();
+    if(!data.found){const m=document.querySelector('#panel .small');if(m)m.textContent='Couldn\'t find recipe details on that page. The link is saved; fill in the rest.'}}
+  catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
+document.addEventListener('submit',e=>{if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
+  if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
   if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};render();const ni=document.getElementById('gname');if(ni)ni.focus()});
 document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('lerr');err.textContent='Signing in…';
   const{data,error}=await sb.auth.signInWithPassword({email:document.getElementById('le').value.trim(),password:document.getElementById('lp').value});
@@ -520,7 +545,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=10;
+const APP_V=11;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
