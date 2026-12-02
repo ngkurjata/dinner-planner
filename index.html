@@ -61,6 +61,10 @@ button[disabled]{opacity:.4}
 .dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}.dot.pd{background:var(--mut)}
 .irow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.irow .gi{border-bottom:0;flex:1}.ix{border:0;background:none;color:var(--mut);width:44px;min-height:44px;text-align:center;font-size:16px}
 .li2 .t,.gi .t,.irow .t{text-transform:uppercase;letter-spacing:.02em}
+.li2w{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--bg);touch-action:pan-y}.li2w .li2{border-bottom:0;flex:1}
+.li2w.dragging{position:relative;z-index:5;box-shadow:0 6px 18px rgb(0 0 0/.18);border-radius:8px}
+.drag{width:48px;min-height:48px;display:grid;place-items:center;font-size:22px;color:var(--mut);cursor:grab;touch-action:none;user-select:none}
+.when{font-size:13px;color:var(--mut);white-space:nowrap}.when.now{color:var(--acc);font-weight:600}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -262,20 +266,38 @@ function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Obj
   undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
 function unbuy(act){act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
+// one list in store-walk order (S.gord, shared). Items never placed yet show at the top.
 function vGroc(){
   for(const[id,g]of Object.entries(S.gx))if(g.done&&Date.now()-g.done>864e5)delete S.gx[id];
-  const rows=groceryRows(),need=[],got=[];
-  rows.forEach(r=>{const left=r.keys.some(x=>!isHave(x));(left||fading[r.n.toLowerCase()]?need:got).push(r)});
-  const ex=Object.values(S.gx).sort((a,b)=>a.id<b.id?-1:1),exNeed=ex.filter(g=>!g.done||fading[g.n.toLowerCase()]),exGot=ex.filter(g=>g.done&&!fading[g.n.toLowerCase()]);
+  const items={};
+  groceryRows().forEach(r=>{const n=r.n.toLowerCase();if(r.keys.some(x=>!isHave(x))||fading[n])items[n]={n:r.n,first:r.first}});
+  Object.values(S.gx).forEach(g=>{const n=g.n.toLowerCase();if((!g.done||fading[n])&&!items[n])items[n]={n:g.n,first:null}});
+  const ord=S.gord||[],pos=n=>{const i=ord.indexOf(n);return i<0?-1:i};
+  const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
+  const when=k=>!k?'':k===TODAY?'Tonight':diff(TODAY,k)===1?'Tomorrow':WD[parse(k).getDay()];
   let h='<div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   h+='<form id="gadd" class="row" style="margin:10px 0"><input id="gname" placeholder="Add an item…" autocomplete="off" style="flex:1"><button class="pri" type="submit">Add</button></form>';
-  const row=(n,sub)=>{const f=!!fading[n.toLowerCase()];return'<button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n.toLowerCase())+'"><span class="box">'+(f?'✓':'')+'</span><span class="sp"><span class="t">'+esc(n)+'</span>'+(sub?'<span class="small" style="display:block">'+sub+'</span>':'')+'</span></button>'};
-  if(exNeed.length)h+='<h2>Extras</h2>'+exNeed.map(g=>row(g.n,'')).join('');
-  const groups={};need.forEach(r=>{(groups[r.first]=groups[r.first]||[]).push(r)});
-  Object.keys(groups).sort().forEach(k=>{h+='<h2>'+(k===TODAY?'Needed tonight':'For '+esc(label(k)))+'</h2>'+groups[k].map(r=>row(r.n,'')).join('')});
-  if(!need.length&&!exNeed.length)h+='<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
+  if(!list.length)return h+'<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
+  h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
+    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+'</span>'+(w?'<span class="when'+(w==='Tonight'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
   return h;
 }
+// drag to reorder (works with touch and mouse via pointer events)
+let dragging=null;
+document.addEventListener('pointerdown',e=>{const hd=e.target.closest('.drag');if(!hd)return;e.preventDefault();const row=hd.closest('.li2w');
+  dragging={row,startY:e.pageY,id:e.pointerId};row.classList.add('dragging');hd.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;e.preventDefault();const{row}=dragging;
+  if(e.clientY<90)window.scrollBy(0,-12);else if(e.clientY>innerHeight-130)window.scrollBy(0,12);
+  let dy=e.pageY-dragging.startY;const prev=row.previousElementSibling,next=row.nextElementSibling;
+  if(next&&dy>next.offsetHeight/2){row.parentNode.insertBefore(next,row);dragging.startY+=next.offsetHeight;dy-=next.offsetHeight}
+  else if(prev&&dy<-prev.offsetHeight/2){row.parentNode.insertBefore(row,prev);dragging.startY-=prev.offsetHeight;dy+=prev.offsetHeight}
+  row.style.transform='translateY('+dy+'px)'},{passive:false});
+function endDrag(e){if(!dragging||e.pointerId!==dragging.id)return;const{row}=dragging;row.style.transform='';row.classList.remove('dragging');dragging=null;
+  const vis=[...document.querySelectorAll('#glist .li2w')].map(r=>r.dataset.i);
+  // keep remembered positions of items not on today's list; re-slot the visible ones in their new order
+  const g=(S.gord||[]).filter(n=>n),missing=vis.filter(n=>!g.includes(n));const all=[...missing,...g];
+  const slots=all.map((n,i)=>vis.includes(n)?i:-1).filter(i=>i>=0);slots.forEach((si,j)=>{all[si]=vis[j]});S.gord=all;render()}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function vFreezer(){
   let h='<h1>Protein Inventory</h1><div class="mut">One count = one dinner. Set both counts by hand with + and −. Once an item is in the fridge, its thaw reminder clears.</div>';
   const tasks={};thaws().forEach(t=>{(tasks[t.f.id]=tasks[t.f.id]||[]).push(t)});
@@ -444,11 +466,12 @@ function docsOf(){const d={};
   for(const[k,v]of Object.entries(S.pe))d['pe:'+k]=v;
   for(const[k,v]of Object.entries(S.pc))d['pc:'+k]=v;
   for(const[k,v]of Object.entries(S.gx||{}))d['gx:'+k]=v;
+  if(S.gord&&S.gord.length)d['gord:all']=S.gord;
   S.custom.forEach(o=>d['custom:'+o.id]=o);S.fz.forEach(f=>d['fz:'+f.id]=f);return d}
 function fromDocs(d){const n={plans:{},have:{},ov:{},src:{},edit:{},custom:[],R:{},pe:{},pc:{},fz:[],gx:{}};
   for(const[k,v]of Object.entries(d)){const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);
     if(t==='plan')n.plans[id]=v;else if(t==='have')n.have[id]=v;else if(t==='ov')n.ov[id]=v;else if(t==='src')n.src[id]=v;else if(t==='edit')n.edit[id]=v;
-    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
+    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='gord')n.gord=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
   n.fz.sort((a,b)=>a.id-b.id);n.custom.sort((a,b)=>a.id<b.id?-1:1);
   const E0=patE(PAT0),C0=patC(PAT0);P.forEach(p=>{if(!n.pe[p.id])n.pe[p.id]=E0[p.id];if(!n.pc[p.id])n.pc[p.id]=C0[p.id]});
   for(const id of Object.keys(R0))if(!n.R[id])n.R[id]=[...R0[id]];return n}
@@ -464,7 +487,8 @@ async function push(){const d=docsOf(),up=[],del=[];
   try{if(up.length){const{error}=await sb.from('dinner_kv').upsert(up);if(error)throw error}
     if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}setStatus('')}
   catch(e){up.forEach(r=>delete last[r.k]);del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
-function softRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}render()}
+function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}render()}
+document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},50));
 function applyRemote(k,v){const j=v===undefined?undefined:JSON.stringify(v);if(last[k]===j)return;
   const d=docsOf();if(v===undefined){delete d[k];delete last[k]}else{d[k]=v;last[k]=j}S=fromDocs(d);applyMeals();softRender()}
@@ -496,7 +520,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=9;
+const APP_V=10;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
