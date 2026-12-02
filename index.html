@@ -333,23 +333,25 @@ function vSheet(k){
   h+='<h2>Quick night?</h2><div class="row"><button class="'+(c.quick?'':'on')+'" data-a="qn" data-k="'+k+'" data-v="0">No, any meal</button><button class="'+(c.quick?'on':'')+'" data-a="qn" data-k="'+k+'" data-v="1">⚡ Yes, quick only</button></div>';
   h+='<h2>Who\'s eating?</h2><div class="row">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="'+(y?'on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>';
   const opts=[];if(pl&&pl.m)opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
-  opts.push(...recs(k,(pl&&pl.m?2:3)+more));
+  // shuffle: show the next page of options in ranked order, wrapping back to the top
+  const per=pl&&pl.m?2:3,all=recs(k,99),pages=Math.max(1,Math.ceil(all.length/per)),pg=more%pages;opts.push(...all.slice(pg*per,pg*per+per));
   h+='<h2>'+(pl&&pl.m?'Dinner':'Suggestions')+'</h2>'+(quickNight(c)?'<div class="small" style="margin:-4px 0 6px">⚡ Quick night: only quick meals are suggested.</div>':'');
   if(!opts.length)h+='<div class="mut">No meal fits. Try turning off quick night.</div>';
   opts.forEach(x=>{let tag=x.tag||'',info='';
     if(x.sel){const f=cutOf(pl);if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}
       else if(f&&f.h)info=covered(k)?'🧊 '+esc(f.n)+' · in fridge ✓':'🧊 '+esc(f.n)+' · pull by '+slotTxt(slot(k,f.h));
       else if(f)info='🧊 '+esc(f.n)+' · cook from frozen'}
-    h+='<div class="opt'+(x.sel?' sel':'')+'"><div'+(x.sel?' data-a="exp" style="cursor:pointer"':'')+'><div class="row"><b style="font-size:17px">'+esc(x.m.n)+'</b><span class="small">'+x.avg.toFixed(1)+'</span></div><div class="row" style="margin-top:4px">'+ptag(x.pr)+'<span class="tag">'+(x.m.q==='L'?'Long':'Quick')+'</span>'+(tag?'<span class="tag w">'+esc(tag)+'</span>':'')+'</div>'+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row"><b style="font-size:17px">'+esc(x.m.n)+'</b><span class="small">'+x.avg.toFixed(1)+'</span></div><div class="row" style="margin-top:4px">'+ptag(x.pr)+'<span class="tag">'+(x.m.q==='L'?'Long':'Quick')+'</span>'+(tag?'<span class="tag w">'+esc(tag)+'</span>':'')+'</div>'+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
-    if(x.sel&&exp){const m=x.m;h+='<div class="expd">';
-      h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tap what you have. ✕ removes it from this meal. Changes save to the meal.</div>'+groceryItems(k).map(i=>{const hv=isHave(k+'|'+i),own=m.ing.includes(i);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="t sp">'+esc(i)+'</span></button>'+(own?'<button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>':'')+'</div>'}).join('')+
+    if(exp===x.m.id){const m=x.m;h+='<div class="expd">';
+      if(!x.sel)h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">✕ removes it from this meal. Changes save to the meal.</div>'+(x.pr&&x.pr!=='None'?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(x.pr)+'</span></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button></div>').join('')+'<form class="row ingadd" data-m="'+m.id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>';
+      else h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tap what you have. ✕ removes it from this meal. Changes save to the meal.</div>'+groceryItems(k).map(i=>{const hv=isHave(k+'|'+i),own=m.ing.includes(i);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="t sp">'+esc(i)+'</span></button>'+(own?'<button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>':'')+'</div>'}).join('')+
         '<form class="row ingadd" data-m="'+m.id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>';
       h+='<h3 style="margin-top:14px">Recipe</h3><ol>'+m.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="row"><button class="link" data-a="recipe" data-m="'+m.id+'">Source &amp; ratings ›</button></div>';
       if(c.eaters.some(id=>rating(id,m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';
       h+='</div>'}
     h+='</div>'});
-  {const total=M.filter(m=>m.id!==(pl&&pl.m)&&canMake(m,c)&&!c.eaters.some(id=>rating(id,m.id)<=1)).length;if(opts.length-(pl&&pl.m?1:0)<total)h+='<button style="width:100%;text-align:center;margin-top:4px" data-a="more">Show 3 more options</button>'}
+  if(pages>1)h+='<button style="width:100%;text-align:center;margin-top:4px" data-a="more">🔀 Show '+per+' different options</button>';
   return h;
 }
 const NAV=[['plan','Dinner Plan'],['groc','Grocery List'],['freezer','Protein Inventory'],['meals','Meal Options']];
@@ -366,8 +368,8 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case'tab':tab=d.t;open=recipe=null;break;
     case'open':open=k;recipe=null;exp=false;more=0;break;
-    case'more':more+=3;break;
-    case'exp':exp=!exp;break;
+    case'more':more++;break;
+    case'exp':exp=exp===d.m?false:d.m;break;
     case'close':open=recipe=null;break;
     case'recipe':recipe=d.m;break;
     case'closeRecipe':recipe=null;break;
@@ -375,7 +377,7 @@ document.addEventListener('click',e=>{
     case'eat':{const c=ctx(k),o=S.ov[k]=S.ov[k]||{};o.e=o.e||{};o.e[d.p]=c.eat[d.p]==='Y'?'N':'Y';o.q=c.quick;break}
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
     case'cook':S.ov[k]=S.ov[k]||{};S.ov[k].cook=d.p;break;
-    case'choose':choose(k,d.m,d.p);exp=false;more=0;break;
+    case'choose':choose(k,d.m,d.p);more=0;break;
     case'chooseAny':choose(k,document.getElementById('any').value);break;
     case'clear':delete S.plans[k];exp=false;break;
     case'fill':for(let i=0;i<3;i++){const dk=add(i);if(!S.plans[dk]||!S.plans[dk].m){const r=recs(dk,1)[0];if(r)choose(dk,r.m.id,r.pr)}}break;
@@ -493,7 +495,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=5;
+const APP_V=7;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
