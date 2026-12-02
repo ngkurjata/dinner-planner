@@ -337,7 +337,8 @@ function vRecipe(id){
   h+='<div class="row" style="margin-top:10px"><b class="sp">Protein</b><span class="small">Average '+avgFor(m,[]).toFixed(1)+'</span></div><div class="row" style="margin-top:6px">'+['Beef','Pork','Chicken','Fish','Shrimp','Shrimp + Pork','Other','None'].map(p=>'<button class="'+(m.pr.includes(p)?'on':'')+'" data-a="eProt" data-m="'+id+'" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="small">Pick every protein this meal can be made with.</div>';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Quick?</b><button class="'+(m.q==='Q'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="Q">Yes</button><button class="'+(m.q==='L'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="L">No</button></div>';
   h+='<h2>Family</h2><table><tr><th></th><th>Rating (0–5)</th><th>Can cook?</th></tr>'+P.map(p=>{const cc=m.c.includes(p.id);return'<tr><td>'+esc(p.n)+'</td><td>'+rb(p.id,id)+'</td><td><button class="'+(cc?'on':'')+'" style="width:52px" data-a="eCook" data-m="'+id+'" data-p="'+p.id+'">'+(cc?'Y':'N')+'</button></td></tr>'}).join('')+'</table><div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
-  h+='<h2>Ingredients</h2><div class="small">One per line.</div><textarea data-a2="eIng" data-m="'+id+'" rows="'+Math.max(4,m.ing.length+1)+'">'+esc(m.ing.join('\n'))+'</textarea>';
+  if(importNote)h+='<div class="card alert small" style="margin-top:12px">'+esc(importNote)+'</div>';
+  h+='<h2>Ingredients</h2><div class="small">One per line. Pasted a list with amounts? Tap Tidy list to shorten it to grocery names.</div><textarea id="eIng" data-a2="eIng" data-m="'+id+'" rows="'+Math.max(4,m.ing.length+1)+'">'+esc(m.ing.join('\n'))+'</textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy list</button>';
   h+='<h2>Recipe</h2><div class="small">One step per line.</div><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(4,m.steps.length+2)+'">'+esc(m.steps.join('\n'))+'</textarea>';
   h+='<h2>Source</h2>'+(src.note?'<div>'+esc(src.note)+'</div>':'')+(src.url?'<div><a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a></div>':'');
   if(b)h+=b.type.startsWith('image/')?'<img class="src" src="'+b.url+'" alt="Recipe photo">':'<div><a href="'+b.url+'" target="_blank">Open '+esc(b.name)+'</a></div>';
@@ -396,7 +397,7 @@ document.addEventListener('click',e=>{
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':open=recipe=null;break;
     case'recipe':recipe=d.m;break;
-    case'closeRecipe':recipe=null;break;
+    case'closeRecipe':recipe=null;importNote='';break;
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
     case'eat':{const c=ctx(k),o=S.ov[k]=S.ov[k]||{};o.e=o.e||{};o.e[d.p]=c.eat[d.p]==='Y'?'N':'Y';o.q=c.quick;break}
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
@@ -408,6 +409,10 @@ document.addEventListener('click',e=>{
         case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
     case'newMeal':{const o={id:'c'+Date.now(),n:'New meal',pr:['Beef'],q:'Q',c:['nate'],ing:[],steps:[]};S.custom.push(o);addMeal(o);recipe=o.id;break}
     case'eProt':{const pr=MM[d.m].pr,n=pr.includes(d.v)?pr.filter(x=>x!==d.v):[...pr,d.v];if(n.length)editMeal(d.m,{pr:n});break}
+    case'tidy':{const ta=document.getElementById('eIng'),raw=(ta?ta.value:MM[d.m].ing.join('\n')).split('\n').map(x=>x.trim()).filter(Boolean),seen=new Set(),out=[];
+      raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(i)}});
+      const pr=guessProteins(MM[d.m].n,raw);if(MM[d.m].pr.length===1&&MM[d.m].pr[0]==='None'&&pr[0]!=='None')editMeal(d.m,{pr});
+      editMeal(d.m,{ing:out.filter(i=>!PROT_WORDS.some(([p,re])=>MM[d.m].pr.join(' ').includes(p)&&re.test(i.toLowerCase())&&i.split(' ').length<=3))});importNote='';break}
     case'eQuick':editMeal(d.m,{q:d.v});break;
     case'eCook':{const c=MM[d.m].c,n=c.includes(d.p)?c.filter(x=>x!==d.p):[...c,d.p];editMeal(d.m,{c:n});break}
     case'rate':S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;break;
@@ -519,15 +524,18 @@ function cleanIng(raw){let t=' '+raw.toLowerCase()+' ';
 const PROT_WORDS=[['Beef',/\b(beef|steak|brisket|sirloin|chuck|ribeye|veal|meatball)/],['Pork',/\b(pork|bacon|ham|sausage|chorizo|prosciutto|pancetta|pepperoni)/],['Chicken',/\b(chicken|turkey)/],['Shrimp',/\b(shrimp|prawns?)\b/],['Fish',/\b(salmon|cod|tuna|halibut|tilapia|fish|trout|haddock|snapper|mahi)/]];
 function guessProteins(title,ings){const txt=(title+' | '+ings.join(' | ')).toLowerCase(),out=PROT_WORDS.filter(([,re])=>re.test(txt)).map(([p])=>p);
   if(out.includes('Shrimp')&&out.includes('Pork')&&out.length===2)return['Shrimp + Pork'];return out.length?out:['None']}
+let importNote='';
 async function importRecipe(url){const msg=document.getElementById('impmsg');msg.textContent='Reading the recipe…';
   try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url}});if(error)throw error;
-    if(data.error&&!data.name){msg.textContent=data.error+'. You can still add it by hand.';return}
+    if(data.error&&!data.name){const slug=decodeURIComponent((new URL(data.url||url).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'New meal')).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(recipe|recipes)\b/gi,'').trim();
+      const n=slug?slug.replace(/\b\w/g,c=>c.toUpperCase()):'New meal',o={id:'c'+Date.now(),n:n.slice(0,80),pr:guessProteins(n,[]),q:'Q',c:P.map(p=>p.id),ing:[],steps:[]};
+      S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;importNote='That site won\'t let the app read it. The link is saved. Copy the ingredient list from the recipe page, paste it into Ingredients below, then tap Tidy list.';render();return}
     const raw=data.ingredients||[],pr=guessProteins(data.name||'',raw),seen=new Set(),ing=[];
     raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(seen.has(k))return;seen.add(k);
       if(PROT_WORDS.some(([p,re])=>pr.join(' ').includes(p)&&re.test(k)&&k.split(' ').length<=3))return;ing.push(i)});
     const o={id:'c'+Date.now(),n:(data.name||'New meal').slice(0,80),pr,q:data.minutes&&data.minutes<=40?'Q':'L',c:P.map(p=>p.id),ing,steps:[]};
     S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;render();
-    if(!data.found){const m=document.querySelector('#panel .small');if(m)m.textContent='Couldn\'t find recipe details on that page. The link is saved; fill in the rest.'}}
+    if(!data.found){importNote='Couldn\'t find recipe details on that page. The link is saved. Paste the ingredients below and tap Tidy list.';render()}}
   catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
 document.addEventListener('submit',e=>{if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
   if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
@@ -545,7 +553,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=11;
+const APP_V=12;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
