@@ -65,6 +65,7 @@ button[disabled]{opacity:.4}
 .li2w.dragging{position:relative;z-index:5;box-shadow:0 6px 18px rgb(0 0 0/.18);border-radius:8px}
 .drag{width:48px;min-height:48px;display:grid;place-items:center;font-size:22px;color:var(--mut);cursor:grab;touch-action:none;user-select:none}
 .when{font-size:13px;color:var(--mut);white-space:nowrap}.when.now{color:var(--acc);font-weight:600}
+.file{margin:8px 0}.file img.src{display:block;max-height:420px;object-fit:contain}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -153,7 +154,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0;
+let S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -331,19 +332,21 @@ function vMeals(){
 const rb=(pid,mid)=>{const r=rating(pid,mid);return'<div class="rb">'+[0,1,2,3,4,5].map(v=>'<button class="'+(r===v?'on':'')+'" data-a="rate" data-p="'+pid+'" data-m="'+mid+'" data-v="'+v+'" aria-label="'+v+' of 5">'+v+'</button>').join('')+'</div>'};
 function rateTable(m,ids){return'<table><tr><th></th><th>Rating (0–5)</th></tr>'+ids.map(id=>'<tr><td>'+esc(pname(id))+'</td><td>'+rb(id,m.id)+'</td></tr>').join('')+'</table>'}
 function vRecipe(id){
-  const m=MM[id],src=S.src[id]||{},b=blobs[id];
+  const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   let h='<div class="row"><span class="small sp">Meal · changes save automatically</span><button data-a="closeRecipe">'+(open?'Back':'Close')+'</button></div>';
   h+='<label class="f" for="enm">Name</label><input id="enm" data-a2="eName" data-m="'+id+'" value="'+esc(m.n)+'" style="width:100%;font-weight:700;font-size:18px">';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Protein</b><span class="small">Average '+avgFor(m,[]).toFixed(1)+'</span></div><div class="row" style="margin-top:6px">'+['Beef','Pork','Chicken','Fish','Shrimp','Shrimp + Pork','Other','None'].map(p=>'<button class="'+(m.pr.includes(p)?'on':'')+'" data-a="eProt" data-m="'+id+'" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="small">Pick every protein this meal can be made with.</div>';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Quick?</b><button class="'+(m.q==='Q'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="Q">Yes</button><button class="'+(m.q==='L'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="L">No</button></div>';
   h+='<h2>Family</h2><table><tr><th></th><th>Rating (0–5)</th><th>Can cook?</th></tr>'+P.map(p=>{const cc=m.c.includes(p.id);return'<tr><td>'+esc(p.n)+'</td><td>'+rb(p.id,id)+'</td><td><button class="'+(cc?'on':'')+'" style="width:52px" data-a="eCook" data-m="'+id+'" data-p="'+p.id+'">'+(cc?'Y':'N')+'</button></td></tr>'}).join('')+'</table><div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
   if(importNote)h+='<div class="card alert small" style="margin-top:12px">'+esc(importNote)+'</div>';
+  {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
   h+='<h2>Ingredients</h2><div class="small">One per line. Pasted a list with amounts? Tap Tidy list to shorten it to grocery names.</div><textarea id="eIng" data-a2="eIng" data-m="'+id+'" rows="'+Math.max(4,m.ing.length+1)+'">'+esc(m.ing.join('\n'))+'</textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy list</button>';
   h+='<h2>Recipe</h2><div class="small">One step per line.</div><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(4,m.steps.length+2)+'">'+esc(m.steps.join('\n'))+'</textarea>';
   h+='<h2>Source</h2>'+(src.note?'<div>'+esc(src.note)+'</div>':'')+(src.url?'<div><a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a></div>':'');
   if(b)h+=b.type.startsWith('image/')?'<img class="src" src="'+b.url+'" alt="Recipe photo">':'<div><a href="'+b.url+'" target="_blank">Open '+esc(b.name)+'</a></div>';
   h+='<label class="f" for="srcUrl">Website link</label><div class="row"><input id="srcUrl" type="url" placeholder="https://…" value="'+esc(src.url)+'" style="flex:1"><button data-a="srcSave" data-m="'+id+'">Save</button></div>';
-  h+='<label class="f" for="srcFile">Photo or PDF of the recipe</label><input id="srcFile" type="file" accept="image/*,application/pdf" data-m="'+id+'"><div class="small">In this prototype an attached file only lasts until you close the page.</div>';
+  files.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(f.type.startsWith('image/')?(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img class="src" src="'+esc(u)+'" alt="Recipe photo"></a>':'<div class="small">Loading photo…</div>'):(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>'))+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
+  h+='<label class="f" for="srcFile">Add a photo or PDF of the recipe</label><input id="srcFile" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+(uploading===id?'<div class="small">Uploading…</div>':'')+'<div class="small">Shared with the family.</div>';
   return h;
 }
 function vSheet(k){
@@ -409,6 +412,8 @@ document.addEventListener('click',e=>{
         case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
     case'newMeal':{const o={id:'c'+Date.now(),n:'New meal',pr:['Beef'],q:'Q',c:['nate'],ing:[],steps:[]};S.custom.push(o);addMeal(o);recipe=o.id;break}
     case'eProt':{const pr=MM[d.m].pr,n=pr.includes(d.v)?pr.filter(x=>x!==d.v):[...pr,d.v];if(n.length)editMeal(d.m,{pr:n});break}
+    case'fileDel':{const src=S.src[d.m];if(!src||!src.files)break;src.files=src.files.filter(f=>f.path!==d.p);if(sb)sb.storage.from('dinner-files').remove([d.p]);break}
+    case'starter':{const st=starterFor(MM[d.m].n);if(st)editMeal(d.m,{ing:st.ing,pr:st.pr,q:st.q});break}
     case'tidy':{const ta=document.getElementById('eIng'),raw=(ta?ta.value:MM[d.m].ing.join('\n')).split('\n').map(x=>x.trim()).filter(Boolean),seen=new Set(),out=[];
       raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(i)}});
       const pr=guessProteins(MM[d.m].n,raw);if(MM[d.m].pr.length===1&&MM[d.m].pr[0]==='None'&&pr[0]!=='None')editMeal(d.m,{pr});
@@ -439,10 +444,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.k;
-  if(t.id==='srcFile'&&t.files[0]){const f=t.files[0];if(blobs[t.dataset.m])URL.revokeObjectURL(blobs[t.dataset.m].url);blobs[t.dataset.m]={url:URL.createObjectURL(f),type:f.type,name:f.name};render();return}
+  if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
   const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
   switch(t.dataset.a2){
-    case'eName':{const v=t.value.trim();if(v)editMeal(t.dataset.m,{n:v});save();return}
+    case'eName':{const v=t.value.trim();if(v)editMeal(t.dataset.m,{n:v});save();if(!MM[t.dataset.m].ing.length)setTimeout(softRender,0);return}
     case'eIng':editMeal(t.dataset.m,{ing:lines(t.value)});save();return;
     case'eSteps':editMeal(t.dataset.m,{steps:lines(t.value)});save();return;
     case'pastMeal':{const v=t.value;if(!v){delete S.plans[k];break}if(v.startsWith('t:'))S.plans[k]={m:null,t:v.slice(2),pr:(S.plans[k]||{}).pr||'Other'};else S.plans[k]={m:v,pr:MM[v].pr[0]};break}
@@ -525,6 +530,95 @@ const PROT_WORDS=[['Beef',/\b(beef|steak|brisket|sirloin|chuck|ribeye|veal|meatb
 function guessProteins(title,ings){const txt=(title+' | '+ings.join(' | ')).toLowerCase(),out=PROT_WORDS.filter(([,re])=>re.test(txt)).map(([p])=>p);
   if(out.includes('Shrimp')&&out.includes('Pork')&&out.length===2)return['Shrimp + Pork'];return out.length?out:['None']}
 let importNote='';
+// starting ingredient lists for common dishes, matched on the meal name (first match wins, so specific dishes come first)
+const STARTERS=[
+['jambalaya',['Shrimp + Pork'],'L','Rice|Andouille sausage|Onion|Bell pepper|Celery|Garlic|Diced tomatoes|Chicken broth|Cajun seasoning|Green onion'],
+['gumbo',['Shrimp + Pork'],'L','Andouille sausage|Okra|Onion|Bell pepper|Celery|Flour|Chicken broth|Cajun seasoning|Rice'],
+['paella',['Shrimp + Pork'],'L','Rice|Chorizo|Saffron|Onion|Bell pepper|Peas|Chicken broth|Lemon'],
+['scampi',['Shrimp'],'Q','Linguine|Butter|Garlic|Lemon|Parsley|White wine'],
+['fish ?(and|&|n) ?chips',['Fish'],'Q','Frozen fries|Tartar sauce|Lemon|Coleslaw mix'],
+['fish taco',['Fish'],'Q','Tortillas|Cabbage|Lime|Sour cream|Cilantro|Avocado'],
+['salmon',['Fish'],'Q','Lemon|Asparagus|Rice|Dill|Butter'],
+['pad thai',['Chicken','Shrimp'],'Q','Rice noodles|Pad thai sauce|Eggs|Bean sprouts|Green onion|Peanuts|Lime'],
+['butter chicken',['Chicken'],'L','Butter chicken sauce|Onion|Garlic|Cream|Rice|Naan'],
+['chicken parm|parmigiana',['Chicken'],'L','Breadcrumbs|Eggs|Parmesan|Mozzarella|Pasta sauce|Spaghetti'],
+['pot ?pie',['Chicken'],'L','Pie crust|Frozen mixed veg|Chicken broth|Cream|Onion|Flour'],
+['chicken noodle',['Chicken'],'L','Egg noodles|Chicken broth|Carrots|Celery|Onion'],
+['wings?\\b',['Chicken'],'L','Wing sauce|Celery|Carrots|Ranch'],
+['jerk',['Chicken'],'L','Jerk seasoning|Rice|Black beans|Lime|Green onion'],
+['satay',['Chicken'],'Q','Peanut sauce|Rice|Cucumber|Lime'],
+['general tso|orange chicken|sesame chicken',['Chicken'],'Q','Stir-fry sauce|Rice|Broccoli|Green onion|Sesame seeds'],
+['sweet (and|&|n) sour',['Pork','Chicken'],'Q','Sweet and sour sauce|Pineapple|Bell pepper|Onion|Rice'],
+['teriyaki',['Chicken'],'Q','Teriyaki sauce|Rice|Broccoli|Green onion|Sesame seeds'],
+['lo mein|chow mein',['Chicken'],'Q','Lo mein noodles|Cabbage|Carrots|Bean sprouts|Soy sauce|Green onion'],
+['egg roll|spring roll',['Pork'],'Q','Egg roll wrappers|Coleslaw mix|Soy sauce|Ginger|Garlic'],
+['dumpling|potsticker|gyoza',['Pork'],'Q','Frozen dumplings|Soy sauce|Rice vinegar|Green onion|Bok choy'],
+['fried rice',['Chicken','Pork'],'Q','Rice|Eggs|Peas & carrots|Green onion|Soy sauce'],
+['stir ?-?fry',['Chicken','Beef','Pork'],'Q','Broccoli|Bell pepper|Snap peas|Soy sauce|Garlic|Ginger|Rice'],
+['ramen',['Pork'],'Q','Ramen noodles|Chicken broth|Eggs|Green onion|Bok choy|Soy sauce'],
+['curry',['Chicken'],'L','Curry paste|Coconut milk|Onion|Garlic|Ginger|Rice|Cilantro'],
+['enchilada',['Chicken','Beef'],'L','Tortillas|Enchilada sauce|Cheddar|Onion|Black beans|Sour cream'],
+['burrito',['Beef','Chicken'],'Q','Tortillas|Rice|Black beans|Cheddar|Salsa|Sour cream|Lettuce'],
+['quesadilla',['Chicken'],'Q','Tortillas|Cheddar|Bell pepper|Onion|Salsa|Sour cream'],
+['fajita',['Chicken'],'Q','Tortillas|Bell peppers|Onion|Fajita seasoning|Sour cream|Salsa'],
+['nacho',['Beef'],'Q','Tortilla chips|Cheddar|Salsa|Sour cream|Jalapenos|Green onion'],
+['taco',['Beef'],'Q','Taco shells|Taco seasoning|Lettuce|Tomatoes|Cheddar|Sour cream|Salsa'],
+['chili|chilli',['Beef'],'L','Kidney beans|Diced tomatoes|Onion|Garlic|Chili powder|Cumin|Cheddar|Sour cream'],
+['lasagn',['Beef'],'L','Lasagna noodles|Pasta sauce|Ricotta|Mozzarella|Parmesan|Onion|Garlic|Eggs'],
+['carbonara',['Pork'],'Q','Spaghetti|Eggs|Parmesan|Garlic'],
+['alfredo',['Chicken'],'Q','Fettuccine|Cream|Parmesan|Butter|Garlic'],
+['meatball',['Beef'],'L','Breadcrumbs|Eggs|Parmesan|Pasta sauce|Spaghetti'],
+['spaghetti|bolognese|meat sauce',['Beef','Pork'],'Q','Spaghetti|Pasta sauce|Onion|Garlic|Parmesan'],
+['mac.*cheese|macaroni',['None'],'Q','Macaroni|Cheddar|Milk|Butter|Flour'],
+['tortellini|ravioli',['Other'],'Q','Pasta sauce|Parmesan|Spinach|Garlic bread'],
+['pesto',['Chicken'],'Q','Penne|Pesto|Parmesan|Cherry tomatoes'],
+['goulash',['Beef'],'L','Macaroni|Diced tomatoes|Onion|Paprika|Bell pepper'],
+['stroganoff',['Beef'],'L','Egg noodles|Mushrooms|Sour cream|Onion|Beef broth'],
+['cabbage roll',['Beef','Pork'],'L','Cabbage|Rice|Tomato sauce|Onion'],
+['shepherd|cottage pie',['Beef'],'L','Potatoes|Butter|Milk|Frozen mixed veg|Onion|Gravy mix'],
+['meatloaf',['Beef'],'L','Breadcrumbs|Eggs|Onion|Ketchup|Potatoes'],
+['sloppy jo',['Beef'],'Q','Buns|Ketchup|Onion|Bell pepper|Worcestershire sauce'],
+['stew',['Beef'],'L','Potatoes|Carrots|Celery|Onion|Beef broth|Flour'],
+['pot roast|roast beef|prime rib',['Beef'],'L','Potatoes|Carrots|Onion|Beef broth|Gravy mix'],
+['steak',['Beef'],'Q','Baby potatoes|Mushrooms|Butter|Garlic|Salad'],
+['pulled pork',['Pork'],'L','BBQ sauce|Buns|Coleslaw mix|Onion'],
+['ribs',['Pork'],'L','BBQ sauce|Corn on the cob|Coleslaw mix'],
+['pork chop',['Pork'],'Q','Potatoes|Green beans|Applesauce'],
+['tenderloin|pork loin',['Pork'],'L','Potatoes|Carrots|Garlic|Rosemary'],
+['\\bham\\b',['Pork'],'L','Brown sugar|Dijon mustard|Potatoes|Green beans'],
+['souvlaki|gyro',['Chicken','Pork'],'Q','Pita|Tzatziki|Tomatoes|Red onion|Cucumber|Lemon'],
+['kabob|kebab|skewer',['Chicken','Beef'],'Q','Bell peppers|Red onion|Zucchini|Marinade|Rice'],
+['roast chicken|whole chicken',['Chicken'],'L','Potatoes|Carrots|Onion|Lemon|Garlic|Butter'],
+['drumstick|thigh',['Chicken'],'L','Potatoes|Garlic|Lemon|Rosemary'],
+['casserole',['Chicken'],'L','Rice|Cream of mushroom soup|Cheddar|Broccoli|Onion'],
+['burger',['Beef'],'Q','Buns|Lettuce|Tomatoes|Cheese slices|Pickles|Onion'],
+['hot ?dog|smokie',['Pork'],'Q','Hot dog buns|Mustard|Ketchup|Relish|Onion'],
+['pizza',['Pork'],'Q','Pizza dough|Pizza sauce|Mozzarella|Pepperoni'],
+['\\bblt',['Pork'],'Q','Bread|Lettuce|Tomatoes|Mayo'],
+['grilled cheese',['None'],'Q','Bread|Cheddar|Butter|Tomato soup'],
+['perog|pierog',['None'],'Q','Perogies|Onion|Sour cream|Bacon bits'],
+['pancake|waffle|breakfast',['Pork'],'Q','Pancake mix|Eggs|Milk|Maple syrup|Butter'],
+['omelet|frittata|quiche',['None'],'Q','Eggs|Cheddar|Bell pepper|Onion|Spinach|Milk'],
+['caesar',['Chicken'],'Q','Romaine|Caesar dressing|Croutons|Parmesan|Bacon bits'],
+['wrap',['Chicken'],'Q','Tortillas|Lettuce|Tomatoes|Cheddar|Ranch'],
+['sandwich|\\bsubs?\\b',['Chicken'],'Q','Buns|Lettuce|Tomatoes|Cheese slices|Mayo'],
+['shrimp|prawn',['Shrimp'],'Q','Garlic|Butter|Lemon|Rice'],
+['chicken',['Chicken'],'Q','Rice|Broccoli|Garlic'],
+['pork',['Pork'],'Q','Potatoes|Green beans|Garlic'],
+['beef',['Beef'],'Q','Potatoes|Onion|Garlic']];
+// recipe photos/PDFs live in the private dinner-files bucket; links are short-lived signed URLs
+function fileUrl(path){const c=urlCache[path];if(c&&c.exp>Date.now())return c.url;if(c&&c.pending)return null;urlCache[path]={pending:1};
+  if(sb)sb.storage.from('dinner-files').createSignedUrl(path,6*3600).then(({data})=>{if(data){urlCache[path]={url:data.signedUrl,exp:Date.now()+5.5*3600e3};softRender()}else delete urlCache[path]});return null}
+async function shrink(file){if(!file.type.startsWith('image/')||file.size<600e3)return file;
+  try{const bmp=await createImageBitmap(file),sc=Math.min(1,1800/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file),'image/jpeg',0.82))}catch(e){return file}}
+async function uploadFile(id,file){if(!sb)return;uploading=id;render();
+  const f=await shrink(file),ext=(f.type==='application/pdf'?'pdf':(f.type.split('/')[1]||'jpg')).replace('jpeg','jpg'),path=id+'/'+Date.now()+'.'+ext;
+  const{error}=await sb.storage.from('dinner-files').upload(path,f,{contentType:f.type,upsert:false});uploading='';
+  if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
+  S.src[id]=S.src[id]||{};S.src[id].files=[...(S.src[id].files||[]),{path,name:file.name,type:f.type}];render()}
+function alertMsg(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},5000)}
+function starterFor(name){const n=(name||'').toLowerCase();for(const[re,pr,q,ing]of STARTERS)if(new RegExp(re).test(n))return{pr,q,ing:ing.split('|')};return null}
 async function importRecipe(url){const msg=document.getElementById('impmsg');msg.textContent='Reading the recipe…';
   try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url}});if(error)throw error;
     if(data.error&&!data.name){const slug=decodeURIComponent((new URL(data.url||url).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'New meal')).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(recipe|recipes)\b/gi,'').trim();
@@ -553,7 +647,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=12;
+const APP_V=13;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
