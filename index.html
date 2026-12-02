@@ -487,6 +487,10 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   const{data:{session}}=await sb.auth.getSession();
   if(session)start(session.user);else showLogin();
 })();
+// pick up new versions right away (GitHub Pages caches pages for ~10 min)
+const APP_V=4;
+async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
+checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
