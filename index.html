@@ -422,7 +422,7 @@ function vSheet(k){
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){const m=x.m;h+='<div class="expd">';
       if(!x.sel)h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Choose this dinner with the box above to tick off what you have. The rest goes on the Grocery List.</div>'+(x.pr&&x.pr!=='None'?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(x.pr)+'</span></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button></div>').join('')+'<form class="row ingadd" data-m="'+m.id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>';
-      else{const gi=groceryItems(k),nh=gi.filter(i=>isHave(k+'|'+i)).length;h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tick what you already have. Anything not ticked goes on the Grocery List.</div><div class="ingsum">✓ '+nh+' on hand · 🛒 '+(gi.length-nh)+' on the grocery list</div>'}
+      else{const gi=groceryItems(k),nh=gi.filter(i=>isHave(k+'|'+i)).length;h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tick what you already have. Anything not ticked goes on the Grocery List.</div>'}
       if(x.sel)h+=groceryItems(k).map(i=>{const hv=isHave(k+'|'+i),own=m.ing.includes(i);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="t sp">'+esc(i)+'</span>'+(hv?'':'<span class="when now">🛒 On list</span>')+'</button>'+(own?'<button class="ix" data-a="ingDel" data-m="'+m.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>':'')+'</div>'}).join('')+
         '<form class="row ingadd" data-m="'+m.id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>';
       h+='<h3 style="margin-top:14px">Recipe</h3><ol>'+m.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="row"><button class="link" data-a="recipe" data-m="'+m.id+'">Source &amp; ratings ›</button></div>';
@@ -700,7 +700,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=23;
+const APP_V=24;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
