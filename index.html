@@ -78,10 +78,10 @@ button[disabled]{opacity:.4}
 .gbar{display:flex;gap:8px;padding:10px 0;scroll-margin-bottom:24px}.gbar[hidden]{display:none}.gbar input{flex:1}
 
 .pst{display:block;font-size:13px;color:var(--acc);text-transform:none;letter-spacing:0;margin-top:2px}.pst.ok{color:var(--ok)}.pst.warn{color:var(--warn)}
-.dchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
-.dchip{flex:none;width:84px;min-height:56px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;scroll-snap-align:start}
+.dchips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dchip{min-height:56px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;scroll-snap-align:start}
 .dchip b{font-size:13px}.dchip span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.dchip.on{border:2px solid var(--ok)}.dchip.on span{color:var(--ok);font-weight:600}
+.dchip.on{border:2px solid var(--ok)}.dchip.open{border-color:var(--acc)}.cd.mine{background:var(--ok);color:#fff;font-weight:700}.dchip.on span{color:var(--ok);font-weight:600}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -323,7 +323,7 @@ let wake=null;
 async function applyWake(){try{if(UI.keepOn&&document.visibilityState==='visible'&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
   else if(!UI.keepOn&&wake){await wake.release();wake=null}}catch(e){wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')applyWake()});
-let fading={},undoStack=[],toastT=null,ingUndo=null,planUndo=null;
+let fading={},undoStack=[],toastT=null,ingUndo=null,planUndo=null,planCal=false,planCalOff=0;
 function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Object.values(S.gx).find(g=>g.n.toLowerCase()===name&&!g.done);
   const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
   logSeen(name);
@@ -404,8 +404,17 @@ function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   let h='<div class="row"><span class="small sp">Meal · changes save automatically</span><button data-a="closeRecipe">'+(open?'Back':'Close')+'</button></div>';
   h+='<label class="f" for="enm">Name</label><input id="enm" data-a2="eName" data-m="'+id+'" placeholder="e.g. Jambalaya" value="'+esc(m.n)+'" style="width:100%;font-weight:700;font-size:18px">';
-  if(m.n)h+='<div class="planrow"><div class="small" style="margin:10px 0 6px"><b>📅 Have it on…</b></div><div class="dchips">'+[0,1,2,3,4,5,6].map(d=>{const k=add(d),pl=S.plans[k],cur=pl&&pl.m&&MM[pl.m],mine=pl&&pl.m===id,dt=parse(k);
-    return'<button class="dchip'+(mine?' on':'')+'" data-a="planOn" data-k="'+k+'" data-m="'+id+'"><b>'+(d===0?'Tonight':d===1?'Tmrw':WD[dt.getDay()])+'</b><span>'+(mine?'✓ Planned':cur?esc(cur.n):'Open')+'</span></button>'}).join('')+'</div></div>';
+  if(m.n){const chip=(k,lbl)=>{const pl=S.plans[k],cur=pl&&pl.m&&MM[pl.m],mine=pl&&pl.m===id;return'<button class="dchip'+(mine?' on':'')+'" data-a="planOn" data-k="'+k+'" data-m="'+id+'"><b>'+lbl+'</b><span>'+(mine?'✓ Planned':cur?esc(cur.n):'Open')+'</span></button>'};
+    const later=Object.keys(S.plans).filter(k=>k>add(3)&&S.plans[k].m===id).sort()[0];
+    h+='<div class="planrow"><div class="small" style="margin:10px 0 6px"><b>📅 Have it on…</b></div><div class="dchips">'+chip(add(0),'Tonight')+chip(add(1),'Tomorrow')+chip(add(2),WD[parse(add(2)).getDay()])+chip(add(3),WD[parse(add(3)).getDay()])+
+      '<button class="dchip'+(later?' on':'')+(planCal?' open':'')+'" data-a="planCal"><b>Custom</b><span>'+(later?'✓ '+esc(MO[parse(later).getMonth()]+' '+parse(later).getDate()):'Pick a date')+'</span></button></div>';
+    if(planCal){const base=new Date(T0.getFullYear(),T0.getMonth()+planCalOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
+      h+='<div class="cal" style="margin-top:8px"><div class="calhd"><button data-a="planCalM" data-v="-1" aria-label="Previous month"'+(planCalOff<=0?' disabled':'')+'>‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="planCalM" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
+      for(let q=0;q<start;q++)h+='<span></span>';
+      for(let dd=1;dd<=days;dd++){const k=key(new Date(y,mo,dd)),pl=S.plans[k],mine=pl&&pl.m===id,past=k<TODAY;
+        h+=past?'<span class="cd past" style="display:grid;place-items:center">'+dd+'</span>':'<button class="cd'+(k===TODAY?' today':'')+(mine?' mine':'')+'" data-a="planOn" data-k="'+k+'" data-m="'+id+'" aria-label="'+esc(label(k))+(pl&&pl.m&&MM[pl.m]?': '+esc(MM[pl.m].n):'')+'">'+dd+(pl&&pl.m&&!mine?'<i class="dot"></i>':'')+'</button>'}
+      h+='</div><div class="small" style="margin-top:6px">A dot means that day already has a dinner. Picking it replaces that dinner.</div></div>'}
+    h+='</div>'}
   h+='<div class="row" style="margin-top:10px"><b class="sp">Protein</b><span class="small">Average '+avgFor(m,[]).toFixed(1)+'</span></div><div class="row" style="margin-top:6px">'+['Beef','Pork','Chicken','Fish','Shrimp','Shrimp + Pork','Other','None'].map(p=>'<button class="'+(m.pr.includes(p)?'on':'')+'" data-a="eProt" data-m="'+id+'" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="small">Pick every protein this meal can be made with.</div>';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Quick?</b><button class="'+(m.q==='Q'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="Q">Yes</button><button class="'+(m.q==='L'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="L">No</button></div>';
   h+='<h2>Family</h2><table><tr><th></th><th>Rating (0–5)</th><th>Can cook?</th></tr>'+P.map(p=>{const cc=m.c.includes(p.id);return'<tr><td>'+esc(p.n)+'</td><td>'+rb(p.id,id)+'</td><td><button class="'+(cc?'on':'')+'" style="width:52px" data-a="eCook" data-m="'+id+'" data-p="'+p.id+'">'+(cc?'Y':'N')+'</button></td></tr>'}).join('')+'</table><div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
@@ -479,7 +488,7 @@ document.addEventListener('click',e=>{
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':open=recipe=null;break;
     case'recipe':recipe=d.m;break;
-    case'closeRecipe':{const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}recipe=null;importNote='';break}
+    case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}recipe=null;importNote='';break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
     case'eat':{const c=ctx(k),o=S.ov[k]=S.ov[k]||{};o.e=o.e||{};o.e[d.p]=c.eat[d.p]==='Y'?'N':'Y';o.q=c.quick;break}
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
@@ -501,6 +510,8 @@ document.addEventListener('click',e=>{
       editMeal(d.m,{ing:out.filter(i=>!PROT_WORDS.some(([p,re])=>MM[d.m].pr.join(' ').includes(p)&&re.test(i.toLowerCase())&&i.split(' ').length<=3))});importNote='';break}
     case'planOn':{const prev=S.plans[k]?JSON.parse(JSON.stringify(S.plans[k])):null;if(prev&&prev.m===d.m){delete S.plans[k]}else choose(k,d.m);
       planUndo={k,prev};const el=document.getElementById('toast');el.innerHTML='<span>'+(S.plans[k]?esc(MM[d.m].n)+' planned for '+esc(label(k)):'Removed from '+esc(label(k)))+'</span><button data-a="planUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'planCal':planCal=!planCal;planCalOff=0;break;
+    case'planCalM':planCalOff=Math.max(0,planCalOff+(+d.v));break;
     case'planUndo':{if(!planUndo)return;if(planUndo.prev)S.plans[planUndo.k]=planUndo.prev;else delete S.plans[planUndo.k];planUndo=null;document.getElementById('toast').hidden=true;break}
     case'eQuick':editMeal(d.m,{q:d.v});break;
     case'eCook':{const c=MM[d.m].c,n=c.includes(d.p)?c.filter(x=>x!==d.p):[...c,d.p];editMeal(d.m,{c:n});break}
@@ -733,7 +744,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=31;
+const APP_V=32;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if(UI.keepOn)setTimeout(applyWake,500);
