@@ -75,6 +75,8 @@ button[disabled]{opacity:.4}
 .sw.on{border-color:var(--ok);background:var(--bg);color:var(--ink);font-weight:600}.sw.on .knob{background:var(--ok)}.sw.on .knob::after{left:19px}
 .ingsum{margin:6px 0 4px;font-size:14px;font-weight:600}
 
+.gbar{position:fixed;left:0;right:0;bottom:56px;z-index:6;display:flex;gap:8px;padding:8px max(14px,calc((100vw - 560px)/2 + 14px));background:var(--bg);border-top:1px solid var(--line)}.gbar[hidden]{display:none}.gbar input{flex:1}
+body.hasbar .wrap{padding-bottom:160px}body.hasbar .toast{bottom:126px}body.kbopen nav{visibility:hidden}
 nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -92,6 +94,7 @@ img.src{max-width:100%;border-radius:8px;margin-top:8px}
 <div id="sync" class="sync" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <div class="wrap"><div id="view"></div></div>
+<form id="gadd" class="gbar" hidden><input id="gname" placeholder="Add an item…" autocomplete="off" enterkeyhint="done"><button class="pri" type="submit">Add</button></form>
 <nav id="nav"></nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -328,7 +331,6 @@ function vGroc(){
   const when=k=>!k?'':k===TODAY?'Tonight':diff(TODAY,k)===1?'Tomorrow':WD[parse(k).getDay()];
   let h='<div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if('wakeLock' in navigator)h+='<button class="sw'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" style="margin-top:8px"><span class="knob"></span>☀️ Keep screen on while shopping</button>';
-  h+='<form id="gadd" class="row" style="margin:10px 0"><input id="gname" placeholder="Add an item…" autocomplete="off" style="flex:1"><button class="pri" type="submit">Add</button></form>';
   if(!list.length)return h+'<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
     return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+'</span>'+(w?'<span class="when'+(w==='Tonight'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
@@ -441,9 +443,13 @@ function vSheet(k){
   return h;
 }
 const NAV=[['plan','Dinner Plan'],['groc','Grocery List'],['freezer','Protein Inventory'],['meals','Meal Options']];
+function placeBar(){const bar=document.getElementById('gadd'),vv=window.visualViewport;if(!bar||bar.hidden)return;
+  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;bar.style.bottom=(kb>80?kb:56)+'px';document.body.classList.toggle('kbopen',kb>80)}
+if(window.visualViewport){visualViewport.addEventListener('resize',placeBar);visualViewport.addEventListener('scroll',placeBar)}
 function render(){
   document.getElementById('view').innerHTML=(({plan:vPlan,groc:vGroc,freezer:vFreezer,meals:vMeals})[tab]||vPlan)();
   document.getElementById('nav').innerHTML=NAV.map(([t,n])=>{const tw=t==='freezer'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' ready to pull')+'"':'')+'>'+n.replace(' ','<br>')+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('');
+  {const bar=document.getElementById('gadd'),on=tab==='groc'&&!open&&!recipe;bar.hidden=!on;document.body.classList.toggle('hasbar',on);placeBar()}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
   if(recipe==='__add')document.getElementById('panel').innerHTML=vAddMeal();else if(recipe)document.getElementById('panel').innerHTML=vRecipe(recipe);else if(open)document.getElementById('panel').innerHTML=vSheet(open);
   save();
@@ -695,7 +701,7 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
   catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
 document.addEventListener('submit',e=>{if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
   if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
-  if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};render();const ni=document.getElementById('gname');if(ni)ni.focus()});
+  if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};document.getElementById('gname').value='';render();document.getElementById('gname').focus()});
 document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('lerr');err.textContent='Signing in…';
   const{data,error}=await sb.auth.signInWithPassword({email:document.getElementById('le').value.trim(),password:document.getElementById('lp').value});
   if(error){err.textContent='That email and password didn\'t work.';return}err.textContent='';start(data.user)});
@@ -709,7 +715,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=27;
+const APP_V=28;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if(UI.keepOn)setTimeout(applyWake,500);
