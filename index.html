@@ -318,11 +318,9 @@ function vFreezer(){
   return h;
 }
 function vMeals(){
-  let h='<h1>Meal Options</h1><div class="mut">Your go-tos. Tap one to edit it. Prep times, cooks, recipes and ratings are sample.</div>';
+  let h='<div class="row"><h1 class="sp">Meal Options</h1><button class="pri" data-a="addMeal">+ Add Meal</button></div><div class="mut">Your go-tos. Tap one to edit it.</div>';
   [...M].sort((a,b)=>avgFor(b,[])-avgFor(a,[])||a.n.localeCompare(b.n)).forEach(m=>{const lk=Object.keys(S.plans).filter(k=>S.plans[k].m===m.id&&k<TODAY).sort().pop();
     h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span><span class="small">Last: '+(lk?esc(label(lk)):'—')+'</span></div></button>'});
-  h+='<div class="card" style="margin-top:14px"><h3>Add a meal from a recipe link</h3><form id="imp" class="row" style="margin-top:8px"><input id="impurl" type="text" inputmode="url" placeholder="Paste a recipe link" autocomplete="off" style="flex:1"><button class="pri" type="submit">Import</button></form><div id="impmsg" class="small" style="margin-top:6px">Fills in the name, protein, quick and ingredients. Check them before you use it.</div></div>';
-  h+='<button style="width:100%;text-align:center;margin-top:8px" data-a="newMeal">+ Add a meal by hand</button>';
   const unused=f=>f.c>0&&!M.some(m=>(m.cuts||[]).includes(f.n));
   const ideas=IDEAS.filter(i=>!MM[i.id]).map(i=>{const f=S.fz.find(f=>(i.cuts||[]).includes(f.n)&&f.c>0);return{i,f,u:f&&unused(f)}}).sort((a,b)=>(b.u?2:b.f?1:0)-(a.u?2:a.f?1:0));
   if(ideas.length){h+='<h2>Other suggestions</h2><div class="small">Ideas that aren\'t in your list yet. The first ones use freezer items none of your meals use.</div>';
@@ -331,10 +329,15 @@ function vMeals(){
 }
 const rb=(pid,mid)=>{const r=rating(pid,mid);return'<div class="rb">'+[0,1,2,3,4,5].map(v=>'<button class="'+(r===v?'on':'')+'" data-a="rate" data-p="'+pid+'" data-m="'+mid+'" data-v="'+v+'" aria-label="'+v+' of 5">'+v+'</button>').join('')+'</div>'};
 function rateTable(m,ids){return'<table><tr><th></th><th>Rating (0–5)</th></tr>'+ids.map(id=>'<tr><td>'+esc(pname(id))+'</td><td>'+rb(id,m.id)+'</td></tr>').join('')+'</table>'}
+function vAddMeal(){
+  return'<div class="row"><h1 class="sp">Add a meal</h1><button data-a="closeRecipe">Close</button></div>'+
+    '<h2>Have a recipe link?</h2><form id="imp" class="row"><input id="impurl" type="text" inputmode="url" placeholder="Paste a recipe link" autocomplete="off" style="flex:1"><button class="pri" type="submit">Import</button></form><div id="impmsg" class="small" style="margin-top:6px">Fills in the name, protein, quick and ingredients, and saves the link.</div>'+
+    '<h2>No link?</h2><button style="width:100%;text-align:center" data-a="newMeal">Start from a name</button><div class="small" style="margin-top:6px">Type the name and you\'ll get a starting list of ingredients for common dishes. You can add a photo of the recipe there too.</div>';
+}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   let h='<div class="row"><span class="small sp">Meal · changes save automatically</span><button data-a="closeRecipe">'+(open?'Back':'Close')+'</button></div>';
-  h+='<label class="f" for="enm">Name</label><input id="enm" data-a2="eName" data-m="'+id+'" value="'+esc(m.n)+'" style="width:100%;font-weight:700;font-size:18px">';
+  h+='<label class="f" for="enm">Name</label><input id="enm" data-a2="eName" data-m="'+id+'" placeholder="e.g. Jambalaya" value="'+esc(m.n)+'" style="width:100%;font-weight:700;font-size:18px">';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Protein</b><span class="small">Average '+avgFor(m,[]).toFixed(1)+'</span></div><div class="row" style="margin-top:6px">'+['Beef','Pork','Chicken','Fish','Shrimp','Shrimp + Pork','Other','None'].map(p=>'<button class="'+(m.pr.includes(p)?'on':'')+'" data-a="eProt" data-m="'+id+'" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="small">Pick every protein this meal can be made with.</div>';
   h+='<div class="row" style="margin-top:10px"><b class="sp">Quick?</b><button class="'+(m.q==='Q'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="Q">Yes</button><button class="'+(m.q==='L'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="L">No</button></div>';
   h+='<h2>Family</h2><table><tr><th></th><th>Rating (0–5)</th><th>Can cook?</th></tr>'+P.map(p=>{const cc=m.c.includes(p.id);return'<tr><td>'+esc(p.n)+'</td><td>'+rb(p.id,id)+'</td><td><button class="'+(cc?'on':'')+'" style="width:52px" data-a="eCook" data-m="'+id+'" data-p="'+p.id+'">'+(cc?'Y':'N')+'</button></td></tr>'}).join('')+'</table><div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
@@ -387,7 +390,7 @@ function render(){
   document.getElementById('view').innerHTML=(({plan:vPlan,groc:vGroc,freezer:vFreezer,meals:vMeals})[tab]||vPlan)();
   document.getElementById('nav').innerHTML=NAV.map(([t,n])=>{const tw=t==='freezer'?thaws().filter(x=>x.ready||x.due||x.late):[],u=tw.length,hot=tw.some(x=>x.due||x.late);return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' ready to pull"':'')+'>'+n.replace(' ','<br>')+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('');
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
-  if(recipe)document.getElementById('panel').innerHTML=vRecipe(recipe);else if(open)document.getElementById('panel').innerHTML=vSheet(open);
+  if(recipe==='__add')document.getElementById('panel').innerHTML=vAddMeal();else if(recipe)document.getElementById('panel').innerHTML=vRecipe(recipe);else if(open)document.getElementById('panel').innerHTML=vSheet(open);
   save();
 }
 const cyc=(c,id)=>COOKS.includes(id)?{L:'Q',Q:'H',H:'A',A:'L'}[c]:{H:'A',A:'H',L:'A',Q:'A'}[c];
@@ -400,7 +403,7 @@ document.addEventListener('click',e=>{
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':open=recipe=null;break;
     case'recipe':recipe=d.m;break;
-    case'closeRecipe':recipe=null;importNote='';break;
+    case'closeRecipe':{const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}recipe=null;importNote='';break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
     case'eat':{const c=ctx(k),o=S.ov[k]=S.ov[k]||{};o.e=o.e||{};o.e[d.p]=c.eat[d.p]==='Y'?'N':'Y';o.q=c.quick;break}
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
@@ -410,7 +413,8 @@ document.addEventListener('click',e=>{
     case'clear':delete S.plans[k];exp=false;break;
     case'fill':for(let i=0;i<3;i++){const dk=add(i);if(!S.plans[dk]||!S.plans[dk].m){const r=recs(dk,1)[0];if(r)choose(dk,r.m.id,r.pr)}}break;
         case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
-    case'newMeal':{const o={id:'c'+Date.now(),n:'New meal',pr:['Beef'],q:'Q',c:['nate'],ing:[],steps:[]};S.custom.push(o);addMeal(o);recipe=o.id;break}
+    case'addMeal':recipe='__add';break;
+    case'newMeal':{const o={id:'c'+Date.now(),n:'',pr:['None'],q:'Q',c:P.map(p=>p.id),ing:[],steps:[]};S.custom.push(o);addMeal(o);recipe=o.id;setTimeout(()=>{const n=document.getElementById('enm');if(n)n.focus()},50);break}
     case'eProt':{const pr=MM[d.m].pr,n=pr.includes(d.v)?pr.filter(x=>x!==d.v):[...pr,d.v];if(n.length)editMeal(d.m,{pr:n});break}
     case'fileDel':{const src=S.src[d.m];if(!src||!src.files)break;src.files=src.files.filter(f=>f.path!==d.p);if(sb)sb.storage.from('dinner-files').remove([d.p]);break}
     case'starter':{const st=starterFor(MM[d.m].n);if(st)editMeal(d.m,{ing:st.ing,pr:st.pr,q:st.q});break}
@@ -647,7 +651,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=13;
+const APP_V=14;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
