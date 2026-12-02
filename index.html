@@ -239,7 +239,7 @@ function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
 function vPlan(){
-  let h='<div class="row"><h1 class="sp">Dinner Plan</h1><button data-a="fill">Fill empty</button></div><div class="mut">Tap a day for details and options.</div>';
+  let h='<div class="row"><h1 class="sp">Dinner Plan</h1></div><div class="mut">Tap a day for details and options.</div>';
   for(let d=0;d<3;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,q=quickNight(ctx(k));
     h+='<button class="dcard" data-a="open" data-k="'+k+'"><span class="dd">'+esc(label(k))+(q?'<span class="qn">⚡ Quick night</span>':'')+'</span><span class="dn">'+(m?esc(m.n):'<span style="color:var(--mut);font-weight:500">Undecided</span>')+'</span>'+(m?ptag(pl.pr):'')+(m&&m.q!=='Q'&&q?'<span class="tag w">Long</span>':'')+'<span class="mut">›</span></button>'}
   // month calendar with a dot on days that have a dinner
@@ -655,7 +655,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=17;
+const APP_V=18;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
