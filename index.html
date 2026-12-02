@@ -213,7 +213,9 @@ function cutPlan(m,pr,k){
 function choose(k,mid,pr){const m=MM[mid];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut}}
 const buyName=(m,pr)=>(m.cuts&&m.cuts.length&&m.pr.length===1?m.cuts[0]:pr);
 const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
-function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],items=[...m.ing];if(needBuy(pl))items.unshift(buyName(m,pl.pr)+' (buy fresh)');return items}
+// the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
+function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],items=[...m.ing];if(pl.pr&&pl.pr!=='None'&&!items.some(i=>i.toLowerCase()===pl.pr.toLowerCase()))items.unshift(pl.pr);return items}
+function isHave(x){if(x in S.have)return!!S.have[x];const i=x.indexOf('|'),k=x.slice(0,i),n=x.slice(i+1),pl=S.plans[k];return!!(pl&&pl.pr===n&&cutOf(pl))}
 const cutOf=pl=>pl.cut==null?null:S.fz.find(f=>f.id===pl.cut);
 function slot(k,h){const t=parse(k);t.setHours(18);t.setTime(t-h*36e5);const s=new Date(t);
   if(t.getHours()>=20)s.setHours(20,0,0,0);else if(t.getHours()>=7)s.setHours(7,0,0,0);else{s.setDate(s.getDate()-1);s.setHours(20,0,0,0)}return s}
@@ -253,15 +255,15 @@ function groceryRows(){const rows={};
 let fading={},undoStack=[],toastT=null;
 function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Object.values(S.gx).find(g=>g.n.toLowerCase()===name&&!g.done);
   const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
-  if(r)r.keys.forEach(x=>{if(!S.have[x]){S.have[x]=1;act.keys.push(x)}});
+  if(r)r.keys.forEach(x=>{if(!isHave(x)){act.keys.push([x,x in S.have?S.have[x]:undefined]);S.have[x]=1}});
   Object.values(S.gx).forEach(x=>{if(x.n.toLowerCase()===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
   undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
-function unbuy(act){act.keys.forEach(x=>delete S.have[x]);act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
+function unbuy(act){act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 function vGroc(){
   for(const[id,g]of Object.entries(S.gx))if(g.done&&Date.now()-g.done>864e5)delete S.gx[id];
   const rows=groceryRows(),need=[],got=[];
-  rows.forEach(r=>{const left=r.keys.some(x=>!S.have[x]);(left||fading[r.n.toLowerCase()]?need:got).push(r)});
+  rows.forEach(r=>{const left=r.keys.some(x=>!isHave(x));(left||fading[r.n.toLowerCase()]?need:got).push(r)});
   const ex=Object.values(S.gx).sort((a,b)=>a.id<b.id?-1:1),exNeed=ex.filter(g=>!g.done||fading[g.n.toLowerCase()]),exGot=ex.filter(g=>g.done&&!fading[g.n.toLowerCase()]);
   let h='<div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   h+='<form id="gadd" class="row" style="margin:10px 0"><input id="gname" placeholder="Add an item…" autocomplete="off" style="flex:1"><button class="pri" type="submit">Add</button></form>';
@@ -340,8 +342,7 @@ function vSheet(k){
     h+='<div class="opt'+(x.sel?' sel':'')+'"><div'+(x.sel?' data-a="exp" style="cursor:pointer"':'')+'><div class="row"><b style="font-size:17px">'+esc(x.m.n)+'</b><span class="small">'+x.avg.toFixed(1)+'</span></div><div class="row" style="margin-top:4px">'+ptag(x.pr)+'<span class="tag">'+(x.m.q==='L'?'Long':'Quick')+'</span>'+(tag?'<span class="tag w">'+esc(tag)+'</span>':'')+'</div>'+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(x.sel&&exp){const m=x.m;h+='<div class="expd">';
-      if(m.pr.length>1)h+='<label class="f" for="up">Protein</label><select id="up" data-a2="upProt" data-k="'+k+'">'+m.pr.map(p=>'<option '+(pl.pr===p?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select>';
-      h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tap what you have. Same list as Grocery List.</div>'+groceryItems(k).map(i=>{const hv=!!S.have[k+'|'+i];return'<button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="t sp">'+esc(i)+'</span></button>'}).join('');
+      h+='<h3 style="margin-top:14px">Ingredients</h3><div class="small">Tap what you have. Same list as Grocery List.</div>'+groceryItems(k).map(i=>{const hv=isHave(k+'|'+i);return'<button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="t sp">'+esc(i)+'</span></button>'}).join('');
       h+='<h3 style="margin-top:14px">Recipe</h3><ol>'+m.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="row"><button class="link" data-a="recipe" data-m="'+m.id+'">Source &amp; ratings ›</button></div>';
       if(c.eaters.some(id=>rating(id,m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';
       h+='</div>'}
@@ -382,7 +383,7 @@ document.addEventListener('click',e=>{
     case'eQuick':editMeal(d.m,{q:d.v});break;
     case'eCook':{const c=MM[d.m].c,n=c.includes(d.p)?c.filter(x=>x!==d.p):[...c,d.p];editMeal(d.m,{c:n});break}
     case'rate':S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;break;
-    case'have':{const x=k+'|'+d.i;if(S.have[x])delete S.have[x];else S.have[x]=1;break}
+    case'have':{const x=k+'|'+d.i;S.have[x]=isHave(x)?0:1;break}
     case'fz':{const f=S.fz.find(f=>f.id==d.id);if(!f)break;if(+d.v>0){f.c++;f.rec=TODAY}else if(f.c>0)f.c--;break}
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
     case'newItem':{const n=document.getElementById('fzN').value.trim(),c=Math.max(1,parseInt(document.getElementById('fzC').value)||1);if(!n)return;const r=item(n,document.getElementById('fzP').value);if(d.v==='fz'){r.c+=c;r.rec=TODAY}else r.f=(r.f||0)+c;break}
@@ -428,7 +429,7 @@ function setStatus(t){const el=document.getElementById('sync');el.textContent=t;
 // the state is stored as many small rows so two people editing different things never clash
 function docsOf(){const d={};
   for(const[k,v]of Object.entries(S.plans))d['plan:'+k]=v;
-  for(const k of Object.keys(S.have))d['have:'+k]=1;
+  for(const[k,v]of Object.entries(S.have))d['have:'+k]=v;
   for(const[k,v]of Object.entries(S.ov))d['ov:'+k]=v;
   for(const[k,v]of Object.entries(S.src))d['src:'+k]=v;
   for(const[k,v]of Object.entries(S.edit))d['edit:'+k]=v;
@@ -439,7 +440,7 @@ function docsOf(){const d={};
   S.custom.forEach(o=>d['custom:'+o.id]=o);S.fz.forEach(f=>d['fz:'+f.id]=f);return d}
 function fromDocs(d){const n={plans:{},have:{},ov:{},src:{},edit:{},custom:[],R:{},pe:{},pc:{},fz:[],gx:{}};
   for(const[k,v]of Object.entries(d)){const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);
-    if(t==='plan')n.plans[id]=v;else if(t==='have')n.have[id]=1;else if(t==='ov')n.ov[id]=v;else if(t==='src')n.src[id]=v;else if(t==='edit')n.edit[id]=v;
+    if(t==='plan')n.plans[id]=v;else if(t==='have')n.have[id]=v;else if(t==='ov')n.ov[id]=v;else if(t==='src')n.src[id]=v;else if(t==='edit')n.edit[id]=v;
     else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
   n.fz.sort((a,b)=>a.id-b.id);n.custom.sort((a,b)=>a.id<b.id?-1:1);
   const E0=patE(PAT0),C0=patC(PAT0);P.forEach(p=>{if(!n.pe[p.id])n.pe[p.id]=E0[p.id];if(!n.pc[p.id])n.pc[p.id]=C0[p.id]});
