@@ -254,11 +254,12 @@ let fading={},undoStack=[],toastT=null;
 function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Object.values(S.gx).find(g=>g.n.toLowerCase()===name&&!g.done);
   const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
   if(r)r.keys.forEach(x=>{if(!S.have[x]){S.have[x]=1;act.keys.push(x)}});
-  Object.values(S.gx).forEach(x=>{if(x.n.toLowerCase()===name&&!x.done){x.done=1;act.gx.push(x.id)}});
-  undoStack.push(act);fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
+  Object.values(S.gx).forEach(x=>{if(x.n.toLowerCase()===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
+  undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
 function unbuy(act){act.keys.forEach(x=>delete S.have[x]);act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 function vGroc(){
+  for(const[id,g]of Object.entries(S.gx))if(g.done&&Date.now()-g.done>864e5)delete S.gx[id];
   const rows=groceryRows(),need=[],got=[];
   rows.forEach(r=>{const left=r.keys.some(x=>!S.have[x]);(left||fading[r.n.toLowerCase()]?need:got).push(r)});
   const ex=Object.values(S.gx).sort((a,b)=>a.id<b.id?-1:1),exNeed=ex.filter(g=>!g.done||fading[g.n.toLowerCase()]),exGot=ex.filter(g=>g.done&&!fading[g.n.toLowerCase()]);
@@ -269,11 +270,6 @@ function vGroc(){
   const groups={};need.forEach(r=>{(groups[r.first]=groups[r.first]||[]).push(r)});
   Object.keys(groups).sort().forEach(k=>{h+='<h2>'+(k===TODAY?'Needed tonight':'For '+esc(label(k)))+'</h2>'+groups[k].map(r=>row(r.n,esc(r.meals.join(', ')))).join('')});
   if(!need.length&&!exNeed.length)h+='<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
-  const n=got.length+exGot.length;
-  if(n)h+='<details id="gotlist"'+(UI.gotOpen?' open':'')+' style="margin-top:18px"><summary><b>Bought</b> <span class="small">'+n+' · tap to put back on the list</span></summary>'+
-    got.map(r=>'<button class="li2 done" data-a="unbuy" data-i="'+esc(r.n.toLowerCase())+'"><span class="box">✓</span><span class="t sp">'+esc(r.n)+'</span></button>').join('')+
-    exGot.map(g=>'<button class="li2 done" data-a="unbuy" data-i="'+esc(g.n.toLowerCase())+'"><span class="box">✓</span><span class="t sp">'+esc(g.n)+'</span></button>').join('')+
-    (exGot.length?'<button class="link" data-a="clearGot">Clear bought extras</button>':'')+'</details>';
   return h;
 }
 function vFreezer(){
