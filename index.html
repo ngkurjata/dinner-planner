@@ -301,6 +301,8 @@ function groceryRows(){const rows={};
   for(const k of Object.keys(S.plans).filter(k=>k>=TODAY).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m])continue;
     for(const i of groceryItems(k)){const n=i.toLowerCase(),r=rows[n]=rows[n]||{n:i,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
   return Object.values(rows)}
+// items still needed for tonight's dinner (drives the Grocery List badge)
+function tonightNeeds(){const pl=S.plans[TODAY];if(!pl||!pl.m||!MM[pl.m])return 0;return groceryItems(TODAY).filter(i=>!isHave(TODAY+'|'+i)).length}
 let fading={},undoStack=[],toastT=null,ingUndo=null;
 function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Object.values(S.gx).find(g=>g.n.toLowerCase()===name&&!g.done);
   const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
@@ -435,7 +437,7 @@ function vSheet(k){
 const NAV=[['plan','Dinner Plan'],['groc','Grocery List'],['freezer','Protein Inventory'],['meals','Meal Options']];
 function render(){
   document.getElementById('view').innerHTML=(({plan:vPlan,groc:vGroc,freezer:vFreezer,meals:vMeals})[tab]||vPlan)();
-  document.getElementById('nav').innerHTML=NAV.map(([t,n])=>{const tw=t==='freezer'?thaws().filter(x=>x.ready||x.due||x.late):[],u=tw.length,hot=tw.some(x=>x.due||x.late);return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' ready to pull"':'')+'>'+n.replace(' ','<br>')+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('');
+  document.getElementById('nav').innerHTML=NAV.map(([t,n])=>{const tw=t==='freezer'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' ready to pull')+'"':'')+'>'+n.replace(' ','<br>')+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('');
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
   if(recipe==='__add')document.getElementById('panel').innerHTML=vAddMeal();else if(recipe)document.getElementById('panel').innerHTML=vRecipe(recipe);else if(open)document.getElementById('panel').innerHTML=vSheet(open);
   save();
@@ -700,7 +702,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=25;
+const APP_V=26;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
