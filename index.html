@@ -320,7 +320,7 @@ function vFreezer(){
 function vMeals(){
   let h='<div class="row"><h1 class="sp">Meal Options</h1><button class="pri" data-a="addMeal">+ Add Meal</button></div><div class="mut">Your go-tos. Tap one to edit it.</div>';
   [...M].sort((a,b)=>avgFor(b,[])-avgFor(a,[])||a.n.localeCompare(b.n)).forEach(m=>{const lk=Object.keys(S.plans).filter(k=>S.plans[k].m===m.id&&k<TODAY).sort().pop();
-    h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span><span class="small">Last: '+(lk?esc(label(lk)):'—')+'</span></div></button>'});
+    h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span>'+(lk?'<span class="small">'+(d=>d>7?'7+ days ago':d===1?'1 day ago':d+' days ago')(diff(lk,TODAY))+'</span>':'')+'</div></button>'});
   const unused=f=>f.c>0&&!M.some(m=>(m.cuts||[]).includes(f.n));
   const ideas=IDEAS.filter(i=>!MM[i.id]).map(i=>{const f=S.fz.find(f=>(i.cuts||[]).includes(f.n)&&f.c>0);return{i,f,u:f&&unused(f)}}).sort((a,b)=>(b.u?2:b.f?1:0)-(a.u?2:a.f?1:0));
   if(ideas.length){h+='<h2>Other suggestions</h2><div class="small">Ideas that aren\'t in your list yet. The first ones use freezer items none of your meals use.</div>';
@@ -651,7 +651,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=14;
+const APP_V=15;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
