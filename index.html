@@ -303,6 +303,11 @@ function groceryRows(){const rows={};
   return Object.values(rows)}
 // items still needed for tonight's dinner (drives the Grocery List badge)
 function tonightNeeds(){const pl=S.plans[TODAY];if(!pl||!pl.m||!MM[pl.m])return 0;return groceryItems(TODAY).filter(i=>!isHave(TODAY+'|'+i)).length}
+// keep the screen awake while shopping (Screen Wake Lock); the phone drops it when the app is hidden, so re-ask on return
+let wake=null;
+async function applyWake(){try{if(UI.keepOn&&document.visibilityState==='visible'&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
+  else if(!UI.keepOn&&wake){await wake.release();wake=null}}catch(e){wake=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')applyWake()});
 let fading={},undoStack=[],toastT=null,ingUndo=null;
 function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Object.values(S.gx).find(g=>g.n.toLowerCase()===name&&!g.done);
   const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
@@ -322,6 +327,7 @@ function vGroc(){
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
   const when=k=>!k?'':k===TODAY?'Tonight':diff(TODAY,k)===1?'Tomorrow':WD[parse(k).getDay()];
   let h='<div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
+  if('wakeLock' in navigator)h+='<button class="sw'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" style="margin-top:8px"><span class="knob"></span>☀️ Keep screen on while shopping</button>';
   h+='<form id="gadd" class="row" style="margin:10px 0"><input id="gname" placeholder="Add an item…" autocomplete="off" style="flex:1"><button class="pri" type="submit">Add</button></form>';
   if(!list.length)return h+'<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
@@ -491,6 +497,7 @@ document.addEventListener('click',e=>{
     case'cal':UI.calOff=(UI.calOff||0)+(+d.v);saveUI();break;
     case'ingDel':{const m=MM[d.m],i=m.ing.indexOf(d.i);if(i<0)break;editMeal(d.m,{ing:m.ing.filter(x=>x!==d.i)});ingUndo={m:d.m,i,n:d.i};const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(d.i)+'</span><button data-a="ingUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'ingUndo':{if(!ingUndo)return;const m=MM[ingUndo.m],ing=[...m.ing];ing.splice(ingUndo.i,0,ingUndo.n);editMeal(ingUndo.m,{ing});ingUndo=null;document.getElementById('toast').hidden=true;break}
+    case'keepOn':UI.keepOn=!UI.keepOn;saveUI();applyWake();break;
     case'signout':if(sb)sb.auth.signOut().then(()=>location.reload());return;
     default:return;
   }
@@ -702,9 +709,10 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=26;
+const APP_V=27;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
+if(UI.keepOn)setTimeout(applyWake,500);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
