@@ -402,7 +402,7 @@ function vSheet(k){
   }
   h+='<h2>Quick night?</h2><div class="row"><button class="'+(c.quick?'':'on')+'" data-a="qn" data-k="'+k+'" data-v="0">No, any meal</button><button class="'+(c.quick?'on':'')+'" data-a="qn" data-k="'+k+'" data-v="1">⚡ Yes, quick only</button></div>';
   h+='<h2>Who\'s eating?</h2><div class="row">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="'+(y?'on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>';
-  h+='<h2>No store trip?</h2><div class="row"><button class="'+(c.noTrip?'':'on')+'" data-a="nt" data-k="'+k+'" data-v="0">No</button><button class="'+(c.noTrip?'on':'')+'" data-a="nt" data-k="'+k+'" data-v="1">🛒 Yes, use what we have</button></div>';
+  h+='<h2>Shopping</h2><div class="row"><button class="'+(c.noTrip?'':'on')+'" data-a="nt" data-k="'+k+'" data-v="0">🛒 Can go to the store</button><button class="'+(c.noTrip?'on':'')+'" data-a="nt" data-k="'+k+'" data-v="1">🏠 Use what we have</button></div>';
   if(c.noTrip){const have=ohSet(),base=OH_BASE.flatMap(g=>g[1]).map(normKey),usual=((S.oh&&S.oh.usual)||[]).filter(n=>!base.includes(normKey(n)));
     const chip=n=>{const on=have.has(normKey(n));return'<button class="ohc'+(on?' on':'')+'" data-a="oh" data-i="'+esc(n)+'">'+(on?'✓ ':'')+esc(n)+'</button>'};
     h+='<div class="card'+(ohOpen?'':' alert')+'" style="margin-top:10px"><div class="row" data-a="ohOpen" style="cursor:pointer"><b class="sp">On hand</b><span class="small">checked '+agoTxt(S.oh&&S.oh.at)+' '+(ohOpen?'▴':'▾')+'</span></div>';
@@ -416,7 +416,7 @@ function vSheet(k){
   // shuffle: show the next page of options in ranked order, wrapping back to the top
   const per=pl&&pl.m?2:3,all=recs(k,99),pages=Math.max(1,Math.ceil(all.length/per)),pg=more%pages;opts.push(...all.slice(pg*per,pg*per+per));
   h+='<h2>'+(pl&&pl.m?'Dinner':'Suggestions')+'</h2>'+(quickNight(c)?'<div class="small" style="margin:-4px 0 6px">⚡ Quick night: only quick meals are suggested.</div>':'');
-  if(!opts.length)h+='<div class="mut">'+(c.noTrip?'Nothing fits with what\'s ticked as on hand. Tick a few more things, or turn off No store trip.':'No meal fits. Try turning off quick night.')+'</div>';
+  if(!opts.length)h+='<div class="mut">'+(c.noTrip?'Nothing fits with what\'s ticked as on hand. Tick a few more things, or switch to Can go to the store.':'No meal fits. Try turning off quick night.')+'</div>';
   opts.forEach(x=>{let tag=x.tag||'',info='';
     if(x.sel){const f=cutOf(pl);if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}
       else if(f&&f.h)info=covered(k)?'🧊 '+esc(f.n)+' · in fridge ✓':'🧊 '+esc(f.n)+' · pull by '+slotTxt(slot(k,f.h));
@@ -708,7 +708,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=19;
+const APP_V=20;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
