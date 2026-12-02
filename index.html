@@ -272,7 +272,7 @@ function vGroc(){
   const row=(n,sub)=>{const f=!!fading[n.toLowerCase()];return'<button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n.toLowerCase())+'"><span class="box">'+(f?'✓':'')+'</span><span class="sp"><span class="t">'+esc(n)+'</span>'+(sub?'<span class="small" style="display:block">'+sub+'</span>':'')+'</span></button>'};
   if(exNeed.length)h+='<h2>Extras</h2>'+exNeed.map(g=>row(g.n,'')).join('');
   const groups={};need.forEach(r=>{(groups[r.first]=groups[r.first]||[]).push(r)});
-  Object.keys(groups).sort().forEach(k=>{h+='<h2>'+(k===TODAY?'Needed tonight':'For '+esc(label(k)))+'</h2>'+groups[k].map(r=>row(r.n,esc(r.meals.join(', ')))).join('')});
+  Object.keys(groups).sort().forEach(k=>{h+='<h2>'+(k===TODAY?'Needed tonight':'For '+esc(label(k)))+'</h2>'+groups[k].map(r=>row(r.n,'')).join('')});
   if(!need.length&&!exNeed.length)h+='<div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
   return h;
 }
@@ -496,7 +496,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=8;
+const APP_V=9;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
