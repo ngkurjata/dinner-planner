@@ -154,7 +154,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let ideaOpen=null,S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -323,8 +323,9 @@ function vMeals(){
     h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span>'+(lk?'<span class="small">'+(d=>d>7?'7+ days ago':d===1?'1 day ago':d+' days ago')(diff(lk,TODAY))+'</span>':'')+'</div></button>'});
   const unused=f=>f.c>0&&!M.some(m=>(m.cuts||[]).includes(f.n));
   const ideas=IDEAS.filter(i=>!MM[i.id]).map(i=>{const f=S.fz.find(f=>(i.cuts||[]).includes(f.n)&&f.c>0);return{i,f,u:f&&unused(f)}}).sort((a,b)=>(b.u?2:b.f?1:0)-(a.u?2:a.f?1:0));
-  if(ideas.length){h+='<h2>Other suggestions</h2><div class="small">Ideas that aren\'t in your list yet. The first ones use freezer items none of your meals use.</div>';
-    ideas.forEach(({i,f,u})=>h+='<div class="opt"><div><b style="font-size:17px">'+esc(i.n)+'</b><div class="row" style="margin-top:4px">'+i.pr.map(ptag).join('')+'<span class="tag">'+(i.q==='L'?'Long':'Quick')+'</span>'+(f?'<span class="tag" style="background:var(--accbg);color:var(--acc)">Uses your '+esc(f.n)+' ('+f.c+')</span>':'')+'</div><div class="small" style="margin-top:4px">'+esc(i.ing.join(', '))+'</div></div><button class="pri" data-a="addIdea" data-m="'+i.id+'">+ Add</button></div>')}
+  if(ideas.length){h+='<h2>Other suggestions</h2><div class="small">Ideas that aren\'t in your list yet. Tap one to see it.</div>';
+    ideas.forEach(({i,f})=>{const o=ideaOpen===i.id;h+='<div class="card idea"><div class="row" data-a="idea" data-m="'+i.id+'" style="cursor:pointer"><h3 class="sp">'+esc(i.n)+'</h3><button class="pri" data-a="addIdea" data-m="'+i.id+'">+ Add</button></div><div class="row" style="margin-top:4px" data-a="idea" data-m="'+i.id+'">'+i.pr.map(ptag).join('')+'<span class="tag">'+(i.q==='L'?'Long':'Quick')+'</span>'+(f?'<span class="small">Uses your '+esc(f.n)+'</span>':'')+'</div>'+
+      (o?'<div class="expd"><h3 style="margin-top:12px">Ingredients</h3>'+i.pr.filter(p=>p!=='None').map(p=>p==='Other'?(f?f.n:''):p).filter(Boolean).map(p=>'<div class="irow"><span class="t sp" style="padding:10px 4px">'+esc(p)+'</span></div>').join('')+i.ing.map(x=>'<div class="irow"><span class="t sp" style="padding:10px 4px">'+esc(x)+'</span></div>').join('')+'<h3 style="margin-top:12px">Recipe</h3><ol>'+i.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></div>':'')+'</div>'})}
   return h;
 }
 const rb=(pid,mid)=>{const r=rating(pid,mid);return'<div class="rb">'+[0,1,2,3,4,5].map(v=>'<button class="'+(r===v?'on':'')+'" data-a="rate" data-p="'+pid+'" data-m="'+mid+'" data-v="'+v+'" aria-label="'+v+' of 5">'+v+'</button>').join('')+'</div>'};
@@ -343,7 +344,9 @@ function vRecipe(id){
   h+='<h2>Family</h2><table><tr><th></th><th>Rating (0–5)</th><th>Can cook?</th></tr>'+P.map(p=>{const cc=m.c.includes(p.id);return'<tr><td>'+esc(p.n)+'</td><td>'+rb(p.id,id)+'</td><td><button class="'+(cc?'on':'')+'" style="width:52px" data-a="eCook" data-m="'+id+'" data-p="'+p.id+'">'+(cc?'Y':'N')+'</button></td></tr>'}).join('')+'</table><div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
   if(importNote)h+='<div class="card alert small" style="margin-top:12px">'+esc(importNote)+'</div>';
   {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
-  h+='<h2>Ingredients</h2><div class="small">One per line. Pasted a list with amounts? Tap Tidy list to shorten it to grocery names.</div><textarea id="eIng" data-a2="eIng" data-m="'+id+'" rows="'+Math.max(4,m.ing.length+1)+'">'+esc(m.ing.join('\n'))+'</textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy list</button>';
+  h+='<h2>Ingredients</h2><div class="small">✕ removes one. Add more below.</div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.join(' or '))+'</span><span class="small" style="padding-right:8px">protein</span></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
+    '<form class="row ingadd" data-m="'+id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>'+
+    '<details id="pastebox" style="margin-top:10px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="6" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button><div class="small">Amounts and prep words are removed, and duplicates skipped.</div></details>';
   h+='<h2>Recipe</h2><div class="small">One step per line.</div><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(4,m.steps.length+2)+'">'+esc(m.steps.join('\n'))+'</textarea>';
   h+='<h2>Source</h2>'+(src.note?'<div>'+esc(src.note)+'</div>':'')+(src.url?'<div><a href="'+esc(src.url)+'" target="_blank" rel="noopener">'+esc(src.url)+'</a></div>':'');
   if(b)h+=b.type.startsWith('image/')?'<img class="src" src="'+b.url+'" alt="Recipe photo">':'<div><a href="'+b.url+'" target="_blank">Open '+esc(b.name)+'</a></div>';
@@ -412,13 +415,14 @@ document.addEventListener('click',e=>{
     case'chooseAny':choose(k,document.getElementById('any').value);break;
     case'clear':delete S.plans[k];exp=false;break;
     case'fill':for(let i=0;i<3;i++){const dk=add(i);if(!S.plans[dk]||!S.plans[dk].m){const r=recs(dk,1)[0];if(r)choose(dk,r.m.id,r.pr)}}break;
-        case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
+        case'idea':if(e.target.closest('button'))return;ideaOpen=ideaOpen===d.m?null:d.m;break;
+    case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
     case'addMeal':recipe='__add';break;
     case'newMeal':{const o={id:'c'+Date.now(),n:'',pr:['None'],q:'Q',c:P.map(p=>p.id),ing:[],steps:[]};S.custom.push(o);addMeal(o);recipe=o.id;setTimeout(()=>{const n=document.getElementById('enm');if(n)n.focus()},50);break}
     case'eProt':{const pr=MM[d.m].pr,n=pr.includes(d.v)?pr.filter(x=>x!==d.v):[...pr,d.v];if(n.length)editMeal(d.m,{pr:n});break}
     case'fileDel':{const src=S.src[d.m];if(!src||!src.files)break;src.files=src.files.filter(f=>f.path!==d.p);if(sb)sb.storage.from('dinner-files').remove([d.p]);break}
     case'starter':{const st=starterFor(MM[d.m].n);if(st)editMeal(d.m,{ing:st.ing,pr:st.pr,q:st.q});break}
-    case'tidy':{const ta=document.getElementById('eIng'),raw=(ta?ta.value:MM[d.m].ing.join('\n')).split('\n').map(x=>x.trim()).filter(Boolean),seen=new Set(),out=[];
+    case'tidy':{const ta=document.getElementById('eIng'),raw=(ta?ta.value:'').split('\n').map(x=>x.trim()).filter(Boolean),seen=new Set(MM[d.m].ing.map(x=>x.toLowerCase())),out=[...MM[d.m].ing];
       raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(i)}});
       const pr=guessProteins(MM[d.m].n,raw);if(MM[d.m].pr.length===1&&MM[d.m].pr[0]==='None'&&pr[0]!=='None')editMeal(d.m,{pr});
       editMeal(d.m,{ing:out.filter(i=>!PROT_WORDS.some(([p,re])=>MM[d.m].pr.join(' ').includes(p)&&re.test(i.toLowerCase())&&i.split(' ').length<=3))});importNote='';break}
@@ -627,13 +631,13 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
   try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url}});if(error)throw error;
     if(data.error&&!data.name){const slug=decodeURIComponent((new URL(data.url||url).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'New meal')).replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(recipe|recipes)\b/gi,'').trim();
       const n=slug?slug.replace(/\b\w/g,c=>c.toUpperCase()):'New meal',o={id:'c'+Date.now(),n:n.slice(0,80),pr:guessProteins(n,[]),q:'Q',c:P.map(p=>p.id),ing:[],steps:[]};
-      S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;importNote='That site won\'t let the app read it. The link is saved. Copy the ingredient list from the recipe page, paste it into Ingredients below, then tap Tidy list.';render();return}
+      S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;importNote='That site won\'t let the app read it. The link is saved. Copy the ingredient list from the recipe page, paste it into the box below, then tap Tidy and add.';render();return}
     const raw=data.ingredients||[],pr=guessProteins(data.name||'',raw),seen=new Set(),ing=[];
     raw.map(cleanIng).forEach(i=>{if(!i)return;const k=i.toLowerCase();if(seen.has(k))return;seen.add(k);
       if(PROT_WORDS.some(([p,re])=>pr.join(' ').includes(p)&&re.test(k)&&k.split(' ').length<=3))return;ing.push(i)});
     const o={id:'c'+Date.now(),n:(data.name||'New meal').slice(0,80),pr,q:data.minutes&&data.minutes<=40?'Q':'L',c:P.map(p=>p.id),ing,steps:[]};
     S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;render();
-    if(!data.found){importNote='Couldn\'t find recipe details on that page. The link is saved. Paste the ingredients below and tap Tidy list.';render()}}
+    if(!data.found){importNote='Couldn\'t find recipe details on that page. The link is saved. Paste the ingredients into the box below and tap Tidy and add.';render()}}
   catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
 document.addEventListener('submit',e=>{if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
   if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim();if(!n)return;if(!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
@@ -651,7 +655,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=15;
+const APP_V=17;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
