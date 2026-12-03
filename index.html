@@ -302,8 +302,9 @@ function vPlan(){
   let h='<div class="row"><h1 class="sp">Dinner Plan</h1></div><div class="mut">Tap a day for details and options.</div>';
   const st=isDone(TODAY)?1:0;
   for(let d=st;d<st+3;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,q=quickNight(ctx(k));
-    if(d===0&&m)h+='<div class="drow">';
-    h+='<button class="dcard" data-a="open" data-k="'+k+'"><span class="dd">'+esc(label(k))+(q?'<span class="qn">⚡ Quick night</span>':'')+'</span><span class="dn">'+(m?esc(m.n):'<span style="color:var(--mut);font-weight:500">Undecided</span>')+'</span>'+(m?ptag(pl.pr):'')+(m&&m.q!=='Q'&&q?'<span class="tag w">Long</span>':'')+'<span class="mut">›</span></button>'+(d===0&&m?'<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>':'')}
+    const showDone=d===0&&m&&new Date().getHours()>=18;
+    if(showDone)h+='<div class="drow">';
+    h+='<button class="dcard" data-a="open" data-k="'+k+'"><span class="dd">'+esc(label(k))+(q?'<span class="qn">⚡ Quick night</span>':'')+'</span><span class="dn">'+(m?esc(m.n):'<span style="color:var(--mut);font-weight:500">Undecided</span>')+'</span>'+(m?ptag(pl.pr):'')+(m&&m.q!=='Q'&&q?'<span class="tag w">Long</span>':'')+'<span class="mut">›</span></button>'+(showDone?'<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>':'')}
   // month calendar with a dot on days that have a dinner
   const base=new Date(T0.getFullYear(),T0.getMonth()+(UI.calOff||0),1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
   h+='<div class="cal"><div class="calhd"><button data-a="cal" data-v="-1" aria-label="Previous month">‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="cal" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
@@ -753,10 +754,11 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=34;
+const APP_V=35;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if(UI.keepOn)setTimeout(applyWake,500);
+let lastHr=new Date().getHours();setInterval(()=>{const h=new Date().getHours();if(h!==lastHr){lastHr=h;if(tab==='plan'&&S)softRender()}},60000);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
