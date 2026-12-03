@@ -319,7 +319,8 @@ function vPlan(){
 }
 // one row per item name across all upcoming planned dinners; on the list if any of those dinners still needs it
 function groceryRows(){const rows={};
-  for(const k of Object.keys(S.plans).filter(k=>k>=TODAY).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||pl.done)continue;
+  // only dinners in the next 4 days (tonight + 3) feed the grocery list
+  for(const k of Object.keys(S.plans).filter(k=>k>=TODAY&&k<=add(3)).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||pl.done)continue;
     for(const i of groceryItems(k)){const n=i.toLowerCase(),r=rows[n]=rows[n]||{n:i,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
   return Object.values(rows)}
 // items still needed for tonight's dinner (drives the Grocery List badge)
@@ -754,7 +755,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=36;
+const APP_V=37;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if(UI.keepOn)setTimeout(applyWake,500);
