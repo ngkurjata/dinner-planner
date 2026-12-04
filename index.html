@@ -421,7 +421,7 @@ function vPlan(){
     if(showDone)h+='<div class="drow">';
     h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+dayWho(k)+'</div>';
     if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
-  h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>7?'<button style="flex:1;text-align:center" data-a="lessDays">Show fewer days</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show 7 more days</button></div>';
+  h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>3?'<button style="flex:1;text-align:center" data-a="lessDays">Show less</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show more</button></div>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
   for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t||'Other'):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
   h+='</details>';
@@ -690,8 +690,8 @@ document.addEventListener('click',e=>{
       const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0){f.c--;f.f=(f.f||0)+1;rec.moved=true}
       S.have[k+'|'+pl.pr]=1;pl.pulled=rec;break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
-    case'moreDays':UI.days=(UI.days||7)+7;saveUI();break;
-    case'lessDays':UI.days=7;saveUI();scrollTo(0,0);break;
+    case'moreDays':UI.days=(UI.days||7)+3;saveUI();break;
+    case'lessDays':UI.days=Math.max(3,(UI.days||7)-3);saveUI();break;
     case'planUndo':{if(!planUndo)return;if(planUndo.prev)S.plans[planUndo.k]=planUndo.prev;else delete S.plans[planUndo.k];planUndo=null;document.getElementById('toast').hidden=true;break}
     case'eQuick':editMeal(d.m,{q:d.v});break;
     case'eCook':{const c=MM[d.m].c,n=c.includes(d.p)?c.filter(x=>x!==d.p):[...c,d.p];editMeal(d.m,{c:n});break}
@@ -935,7 +935,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=98;
+const APP_V=99;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
