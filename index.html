@@ -516,7 +516,7 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case'tab':tab=d.t;open=recipe=null;try{history.pushState({t:tab},'')}catch(e){}scrollTo(0,0);break;
     case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
-    case'open':open=k;recipe=null;exp=false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
+    case'open':open=k;recipe=null;exp=(S.plans[k]&&S.plans[k].m)||false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
     case'more':more++;break;
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':if(history.state&&history.state.o){history.back();return}open=recipe=null;break;
@@ -786,7 +786,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=39;
+const APP_V=40;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
