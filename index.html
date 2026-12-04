@@ -96,7 +96,7 @@ button[disabled]{opacity:.4}
 .dcard2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:6px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left}
 .tname{flex:1;min-width:0;font-size:17px;font-weight:700;padding:4px 8px;margin:-5px 0 -5px -9px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
 .qk{font-size:.85em}
-.sec{margin-top:12px;border-top:1px solid var(--line)}.sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary h3{margin:0;flex:1}.sec>summary::after{content:'▸';color:var(--mut);font-size:14px;transition:transform .15s}.sec[open]>summary::after{transform:rotate(90deg)}
+.sec{margin-top:12px;border-top:1px solid var(--line)}.sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary h3{margin:0;flex:1}.sec>summary::after{content:'›';color:var(--mut);font-size:26px;line-height:1;width:24px;text-align:center;transform:rotate(90deg);transition:transform .15s}.sec[open]>summary::after{transform:rotate(-90deg)}
 .wc.ws{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:46px;line-height:1.2}.wcs{font-size:12px;font-weight:700;color:var(--ink)}.wc:not(.on) .wcs{color:var(--mut)}
 .sdn{margin-top:10px;align-items:center}.sdn .tname{font-size:20px;margin:0}.sdn button{flex:none}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
@@ -200,7 +200,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let changing=null,secOpen={ing:false,rec:false},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -466,7 +466,7 @@ function mealBody(id,k,sel){
   h+='<label class="f">Recipe link</label><div class="row"><input id="srcUrl" type="url" placeholder="https://…" value="'+esc(src.url)+'" style="flex:1"><button data-a="srcSave" data-m="'+id+'">Save</button></div>';
   h+='<label class="f" for="srcFile">Add a photo or PDF</label><input id="srcFile" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+(uploading===id?'<div class="small">Uploading…</div>':'');
   h+='</details>';
-  h+='<h3 style="margin-top:14px">Your rating</h3>'+rateTable(m,P.map(p=>p.id));
+  h+='<details class="sec" data-sec="rat"'+(secOpen.rat?' open':'')+'><summary><h3>Your rating</h3></summary>'+rateTable(m,P.map(p=>p.id))+'</details>';
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -555,7 +555,7 @@ document.addEventListener('click',e=>{
     case'notme':UI.me=null;saveUI();break;
     case'tab':{const from=tab;if(from===d.t&&!open&&!recipe)return;tab=d.t;open=recipe=null;try{if(from==='home')history.pushState({t:tab},'');else history.replaceState({t:tab},'')}catch(e){}scrollTo(0,0);break}
     case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
-    case'open':open=k;recipe=null;changing=null;secOpen={ing:false,rec:false};exp=false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
+    case'open':open=k;recipe=null;changing=null;secOpen={};exp=false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
     case'more':more++;break;
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':if(history.state&&history.state.o){history.back();return}open=recipe=null;break;
@@ -566,11 +566,11 @@ document.addEventListener('click',e=>{
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
     case'cook':S.ov[k]=S.ov[k]||{};S.ov[k].cook=d.p;break;
     case'choose':{const order=recs(k,999).map(r=>r.m.id),ix=order.indexOf(d.m);S.learn=S.learn||{};const L=S.learn[d.m]=S.learn[d.m]||{p:0,s:0};L.p++;
-      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});choose(k,d.m,d.p);more=0;exp=false;changing=null;secOpen={ing:false,rec:false};break}
+      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});choose(k,d.m,d.p);more=0;exp=false;changing=null;secOpen={};break}
     case'chooseAny':choose(k,document.getElementById('any').value);break;
     case'clear':delete S.plans[k];exp=false;changing=null;break;
-    case'change':changing=k;exp=false;more=0;secOpen={ing:false,rec:false};document.getElementById('panel').scrollTop=0;break;
-    case'changeNo':changing=null;secOpen={ing:false,rec:false};break;
+    case'change':changing=k;exp=false;more=0;secOpen={};document.getElementById('panel').scrollTop=0;break;
+    case'changeNo':changing=null;secOpen={};break;
     case'fill':for(let i=0;i<3;i++){const dk=add(i);if(!S.plans[dk]||!S.plans[dk].m){const r=recs(dk,1)[0];if(r)choose(dk,r.m.id,r.pr)}}break;
         case'idea':if(e.target.closest('button'))return;ideaOpen=ideaOpen===d.m?null:d.m;break;
     case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
@@ -834,7 +834,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=57;
+const APP_V=58;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
