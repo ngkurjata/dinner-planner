@@ -108,7 +108,7 @@ button[disabled]{opacity:.4}
 .xbtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;text-align:center;color:var(--mut)}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
-.r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:48px;font-size:18px;font-weight:700;text-align:center;padding:0}
+.r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
 .ohd{flex-wrap:nowrap;align-items:baseline}.ohd>b{min-width:0}
 .nev{font-size:18px;min-width:40px;text-align:center;color:var(--warn);background:none;border:0;padding:2px 4px;min-height:28px;margin-left:auto;white-space:nowrap}.nevc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--warn);border-radius:10px;background:var(--bg);font-size:14px}.nevc .sp{flex:1 1 100%}
@@ -504,7 +504,7 @@ const rb=(pid,mid)=>{const r=rating(pid,mid);return'<div class="rb">'+[0,1,2,3,4
 function rateTable(m,ids){const me=UI.me;if(!me)return rateTableAll(m,ids);
   const others=P.filter(p=>p.id!==me);
   const v=rating(me,m.id);
-  return'<div class="r5">'+[1,2,3,4,5].map(n=>'<button class="'+(v===n?'on':'')+'" data-a="rate" data-p="'+me+'" data-m="'+m.id+'" data-v="'+n+'" aria-label="'+n+' of 5" aria-pressed="'+(v===n)+'">'+n+'</button>').join('')+'</div><div class="r5l"><span>GROSS!</span><span>FRIGGEN DELICIOUS!</span></div>'}
+  return'<div class="r5">'+[1,2,3,4,5].map(n=>'<button class="'+(v===n?'on':'')+'" data-a="rate" data-p="'+me+'" data-m="'+m.id+'" data-v="'+n+'" aria-label="'+n+' of 5" aria-pressed="'+(v===n)+'">'+EMO(n)+'</button>').join('')+'</div>'}
 function rateTableAll(m,ids){return'<table><tr><th></th><th>Rating (0–5)</th></tr>'+ids.map(id=>'<tr><td>'+esc(pname(id))+'</td><td>'+rb(id,m.id)+'</td></tr>').join('')+'</table>'}
 function vAddMeal(){
   return'<div class="row"><h1 class="sp">Add a meal</h1><button data-a="closeRecipe">Close</button></div>'+
@@ -906,7 +906,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=83;
+const APP_V=84;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
