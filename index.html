@@ -180,6 +180,56 @@ const IDEAS=[
 {id:'i_pulled',n:'Pulled Pork Sandwiches',pr:['Pork'],q:'L',c:['nate','part'],cuts:['Pork Loin'],ing:['BBQ sauce','Buns','Coleslaw mix','Onion'],steps:['Slow-cook pork with onion and sauce 6 hrs.','Shred, mix with more sauce.','Serve on buns with slaw.']},
 {id:'i_shep',n:"Shepherd's Pie",pr:['Beef'],q:'L',c:['nate','part'],cuts:['Ground Beef'],ing:['Potatoes','Butter','Frozen mixed veg','Onion','Gravy mix'],steps:['Boil and mash potatoes.','Brown beef with onion, add veg and gravy.','Top with mash, bake 400°F for 25 min.']},
 {id:'i_spag',n:'Spaghetti & Meat Sauce',pr:['Beef','Pork'],q:'Q',c:['nate','part','k1'],cuts:['Ground Beef','Ground Pork'],ing:['Spaghetti','Pasta sauce','Onion','Garlic','Parmesan'],steps:['Boil pasta.','Brown meat with onion and garlic, add sauce, simmer 15 min.','Serve with parmesan.']}];
+// more ideas (added Dec 2026). nw: new, ranks a little lower until someone rates or picks it
+const MORE=[
+['n_meatloaf','Meatloaf & Mashed Potatoes','Beef','L','Ground Beef','Breadcrumbs|Eggs|Ketchup|Onion|Potatoes|Butter|Green beans','Mix beef, crumbs, egg, onion; shape in a loaf pan.|Glaze with ketchup, bake 375°F for 1 hr.|Boil and mash potatoes; steam beans.'],
+['n_sloppy','Sloppy Joes','Beef','Q','Ground Beef','Buns|Onion|Ketchup|Tomato sauce|Worcestershire sauce|Coleslaw mix','Brown beef with onion.|Stir in ketchup, tomato sauce, worcestershire; simmer 10 min.|Pile on toasted buns with slaw.'],
+['n_tacos','Beef Tacos','Beef','Q','Ground Beef','Taco shells|Taco seasoning|Lettuce|Tomatoes|Cheddar|Sour cream|Salsa','Brown beef, add seasoning and water, simmer.|Warm shells.|Set out toppings and build.'],
+['n_korean','Korean Beef Bowls','Beef','Q','Ground Beef','Rice|Soy sauce|Brown sugar|Garlic|Ginger|Green onion|Cucumber','Start rice.|Brown beef with garlic and ginger; add soy and brown sugar.|Serve over rice with cucumber and green onion.'],
+['n_beefbroc','Beef & Broccoli','Beef','Q','','Broccoli|Rice|Soy sauce|Oyster sauce|Garlic|Cornstarch','Start rice.|Slice beef thin, sear, remove.|Cook broccoli, add sauce and beef, thicken with cornstarch.'],
+['n_lasagna','Lasagna','Beef','L','Ground Beef','Lasagna noodles|Pasta sauce|Ricotta|Mozzarella|Parmesan|Caesar salad kit','Brown beef, add sauce.|Layer noodles, sauce, ricotta, mozzarella; repeat.|Bake 375°F covered 45 min, uncovered 15.'],
+['n_philly','Philly Cheesesteaks','Beef','Q','','Hoagie buns|Provolone|Onion|Green pepper|Mushrooms','Slice steak very thin.|Sauté onion, pepper, mushroom; sear steak.|Top with provolone, melt, pile into buns.'],
+['n_stuffedpep','Stuffed Peppers','Beef','L','Ground Beef','Bell peppers|Rice|Tomato sauce|Onion|Mozzarella','Cook rice; brown beef with onion.|Mix with sauce, fill halved peppers.|Top with cheese, bake 375°F for 35 min.'],
+['n_nachos','Loaded Nachos','Beef','Q','Ground Beef','Tortilla chips|Taco seasoning|Cheddar|Black beans|Salsa|Sour cream|Green onion','Brown beef with seasoning.|Layer chips, beef, beans, cheese on a tray.|Bake 400°F for 8 min; top with salsa and sour cream.'],
+['n_enchi','Beef Enchiladas','Beef','L','Ground Beef','Tortillas|Enchilada sauce|Cheddar|Onion|Black beans|Sour cream','Brown beef with onion and beans.|Roll in tortillas, cover with sauce and cheese.|Bake 375°F for 25 min.'],
+['n_meatballs','Swedish Meatballs','Beef','L','Ground Beef','Egg noodles|Beef broth|Sour cream|Breadcrumbs|Eggs|Onion','Roll meatballs, brown in batches.|Make gravy with broth; stir in sour cream.|Simmer meatballs in gravy; serve over noodles.'],
+['n_hamsoup','Hamburger Soup','Beef','L','Ground Beef','Canned tomatoes|Beef broth|Carrots|Celery|Onion|Potatoes|Macaroni','Brown beef with onion.|Add broth, tomatoes, veg; simmer 40 min.|Add macaroni for the last 10 min.'],
+['n_butter','Butter Chicken','Chicken','L','Chicken Thighs','Butter chicken sauce|Rice|Naan|Cream|Onion','Start rice.|Brown chicken pieces with onion.|Add sauce and cream; simmer 20 min. Warm naan.'],
+['n_roastch','Lemon Herb Roast Chicken','Chicken','L','','Lemon|Garlic|Potatoes|Carrots|Butter','Rub chicken with butter, garlic, lemon.|Roast at 400°F on potatoes and carrots, about 1 hr 15.|Rest 10 min, carve.'],
+['n_parm','Chicken Parmesan','Chicken','L','Chicken Breasts','Breadcrumbs|Eggs|Pasta sauce|Mozzarella|Parmesan|Spaghetti','Pound chicken thin, bread it.|Pan-fry, top with sauce and mozzarella, bake 10 min.|Serve with spaghetti.'],
+['n_sheetpan','Sheet Pan Chicken & Veggies','Chicken','L','Chicken Thighs','Baby potatoes|Broccoli|Bell pepper|Olive oil|Italian seasoning','Oven 425°F.|Toss chicken and veg with oil and seasoning on one pan.|Roast 35 min.'],
+['n_souv','Chicken Souvlaki','Chicken','L','Chicken Breasts','Pita|Tzatziki|Lemon|Cucumber|Tomatoes|Red onion|Rice','Marinate chicken in lemon, oil, oregano (1 hr+).|Skewer and grill.|Serve with pita, rice, tzatziki and Greek salad.'],
+['n_noodlesoup','Chicken Noodle Soup','Chicken','L','','Egg noodles|Chicken broth|Carrots|Celery|Onion','Simmer chicken in broth with onion, carrot, celery 30 min.|Shred chicken.|Add noodles, cook 8 min.'],
+['n_fingers','Chicken Fingers & Fries','Chicken','Q','Chicken Breasts','Breadcrumbs|Eggs|Frozen fries|Plum sauce|Cucumber','Oven 425°F, fries in.|Slice and bread chicken strips.|Bake 15–18 min; serve with plum sauce.'],
+['n_potpie','Chicken Pot Pie','Chicken','L','','Puff pastry|Frozen mixed veg|Chicken broth|Cream|Onion|Butter','Cook chicken and onion; add flour, broth, cream.|Stir in veg, pour into a dish.|Top with pastry, bake 400°F for 25 min.'],
+['n_bbqthigh','BBQ Chicken Thighs','Chicken','Q','Chicken Thighs','BBQ sauce|Corn on the cob|Coleslaw mix','Season thighs.|Grill 6 min a side, sauce at the end.|Boil corn, toss slaw.'],
+['n_shawarma','Chicken Shawarma Bowls','Chicken','Q','Chicken Thighs','Rice|Shawarma seasoning|Hummus|Cucumber|Tomatoes|Garlic sauce|Pita','Start rice.|Season and pan-fry chicken.|Build bowls with veg, hummus, garlic sauce.'],
+['n_quesa','Chicken Quesadillas','Chicken','Q','','Tortillas|Cheddar|Bell pepper|Salsa|Sour cream','Cook and slice chicken with peppers.|Fill tortillas with chicken and cheese.|Toast both sides; serve with salsa.'],
+['n_cashew','Cashew Chicken','Chicken','Q','','Cashews|Rice|Bell pepper|Soy sauce|Hoisin sauce|Garlic','Start rice.|Stir-fry chicken, then peppers and garlic.|Add sauces and cashews.'],
+['n_buffalo','Buffalo Chicken Wraps','Chicken','Q','','Tortillas|Hot sauce|Ranch|Lettuce|Cheddar|Celery','Cook chicken, toss in hot sauce.|Fill wraps with lettuce, cheese, ranch.|Roll and toast.'],
+['n_sweetsour','Sweet & Sour Pork','Pork','Q','Pork Loin','Rice|Pineapple|Bell pepper|Onion|Sweet and sour sauce|Cornstarch','Start rice.|Cube pork, coat in cornstarch, fry.|Toss with peppers, pineapple and sauce.'],
+['n_porkapple','Pork Tenderloin with Apples','Pork','L','Pork Loin','Apples|Onion|Dijon mustard|Baby potatoes|Green beans','Sear pork.|Roast at 400°F with apples and onion, 25 min.|Rest; serve with potatoes and beans.'],
+['n_carbonara','Bacon Carbonara','Pork','Q','Bacon','Spaghetti|Eggs|Parmesan|Garlic|Peas','Cook pasta.|Crisp bacon with garlic.|Off heat, toss pasta with bacon, eggs, parmesan and peas.'],
+['n_brekkie','Breakfast for Dinner','Pork','Q','Bacon','Eggs|Bread|Hash browns|Butter|Fruit','Cook bacon.|Crisp hash browns.|Scramble eggs, make toast.'],
+['n_sausage','Sausage & Peppers','Pork','Q','','Italian sausages|Bell peppers|Onion|Hoagie buns|Mustard','Brown sausages.|Add sliced peppers and onion, cook till soft.|Serve in buns.'],
+['n_schnitzel','Pork Schnitzel','Pork','Q','','Breadcrumbs|Eggs|Lemon|Baby potatoes|Cucumber salad','Pound pork thin, bread it.|Pan-fry 3 min a side.|Serve with lemon, potatoes and cucumber salad.'],
+['n_hotdogs','Hot Dogs & Fries','Pork','Q','Hot Dogs','Hot dog buns|Frozen fries|Relish|Mustard|Onion','Fries in the oven.|Grill or boil hot dogs.|Build with toppings.'],
+['n_perogies','Perogies & Sausage','Pork','Q','','Perogies|Kielbasa|Onion|Sour cream|Butter','Boil perogies.|Fry with sliced kielbasa and onion in butter.|Serve with sour cream.'],
+['n_ham','Ham & Scalloped Potatoes','Pork','L','','Ham|Potatoes|Milk|Cheddar|Onion|Peas','Slice potatoes and onion thin.|Layer with cheese sauce, bake 375°F for 1 hr.|Warm ham; serve with peas.'],
+['n_salmon','Baked Salmon & Rice','Fish','Q','','Salmon|Rice|Lemon|Asparagus|Butter','Start rice.|Season salmon, bake 400°F for 12–15 min.|Roast asparagus alongside.'],
+['n_teriyaki','Teriyaki Salmon Bowls','Fish','Q','','Salmon|Rice|Teriyaki sauce|Edamame|Cucumber|Green onion','Start rice.|Glaze salmon with teriyaki, bake 12 min.|Build bowls with veg.'],
+['n_fishtaco','Fish Tacos','Fish','Q','','White fish|Tortillas|Cabbage|Lime|Chipotle mayo|Cilantro','Season and pan-fry fish.|Shred cabbage, squeeze lime.|Build tacos with chipotle mayo.'],
+['n_fishchips','Fish & Chips','Fish','L','','White fish|Flour|Beer or soda water|Potatoes|Tartar sauce|Lemon','Cut and oven-bake chips.|Batter fish.|Fry fish 4–5 min; serve with tartar and lemon.'],
+['n_shrimppasta','Garlic Butter Shrimp Pasta','Shrimp','Q','','Shrimp|Linguine|Butter|Garlic|Parmesan|Lemon|Parsley','Cook pasta.|Sauté garlic in butter, add shrimp 3 min.|Toss with pasta, lemon and parmesan.'],
+['n_shrimpcurry','Coconut Shrimp Curry','Shrimp','Q','','Shrimp|Coconut milk|Curry paste|Rice|Bell pepper|Spinach','Start rice.|Fry curry paste, add coconut milk and pepper.|Add shrimp and spinach, simmer 4 min.'],
+['n_shrimpfried','Shrimp Fried Rice','Shrimp','Q','','Shrimp|Day-old rice|Eggs|Peas & carrots|Soy sauce|Green onion','Cook shrimp, set aside.|Scramble eggs.|Fry rice with veg and soy; fold everything in.'],
+['n_mac','Mac & Cheese','None','Q','','Macaroni|Cheddar|Milk|Butter|Flour|Broccoli','Cook macaroni.|Make cheese sauce with butter, flour, milk, cheddar.|Stir together; serve with broccoli.'],
+['n_grilled','Grilled Cheese & Tomato Soup','None','Q','','Bread|Cheddar|Butter|Tomato soup','Butter bread, fill with cheese.|Grill till golden.|Heat soup.'],
+['n_burritos','Bean & Cheese Burritos','None','Q','','Tortillas|Refried beans|Cheddar|Rice|Salsa|Sour cream','Warm beans and rice.|Fill tortillas with beans, rice, cheese.|Roll, toast, serve with salsa.'],
+['n_potatobar','Baked Potato Bar','None','L','','Russet potatoes|Sour cream|Cheddar|Bacon bits|Green onion|Broccoli','Bake potatoes 400°F for 1 hr.|Steam broccoli.|Set out toppings.'],
+['n_frittata','Veggie Frittata','None','Q','','Eggs|Spinach|Bell pepper|Onion|Feta|Bread','Sauté veg in an oven-safe pan.|Pour in beaten eggs, add feta.|Finish under the broiler 4 min.'],
+].map(([id,n,pr,q,cut,ing,steps])=>({id,n,pr:[pr],q,c:['nate','part','k1','k2'],...(cut?{cuts:[cut]}:pr==='None'?{}:{}),ing:ing.split('|'),steps:steps.split('|'),nw:1}));
+IDEAS.push(...MORE);
 function addMeal(o){if(MM[o.id])return;M.push(o);MM[o.id]=o;if(S&&S.R&&!S.R[o.id])S.R[o.id]=[3,3,3,3]}
 function editMeal(id,patch){Object.assign(MM[id],patch);S.edit[id]=Object.assign(S.edit[id]||{},patch)}
 // ratings 5 Love / 3 OK / 1 No — nate, part, k1, k2 (sample)
@@ -242,6 +292,7 @@ function score(k,m,c){
     if(cp.st==='late'){sc-=3;tag='Too late to thaw · buy '+buyName(m,pr).toLowerCase()}
     else if(cp.st==='none'){sc-=1.5;tag='None in freezer · buy '+buyName(m,pr).toLowerCase()}
     if(isPasta(m)){const dp2=nearest(k,pl=>pl.m&&isPasta(MM[pl.m]));sc-=dp2<=1?7:dp2===2?2.5:dp2===3?1:0;if(dp2<=1){clash=1;if(!tag)tag='Pasta the night before or after'}}
+    if(m.nw&&!((S.learn||{})[m.id]||{}).p&&(S.R[m.id]||[]).every(v=>v===3))sc-=3;
     const L=(S.learn||{})[m.id];if(L)sc+=Math.max(-1.5,Math.min(1.5,L.p*0.5-L.s*0.12));
     if(!best||sc>best.sc)best={m,pr,sc,avg,tag,clash};
   }
@@ -522,7 +573,7 @@ function vSheet(k){
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(ix===1&&pl&&pl.m&&!x.unfit)h+='<h2 style="margin-top:18px">Other options</h2>';
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+(exp===x.m.id?'<input class="tname" data-a2="eName" data-m="'+x.m.id+'" value="'+esc(x.m.n)+'" aria-label="Meal name" placeholder="Meal name">':'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>')+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'">🚫 Never</button>')+'</div>'+(tag&&!/thaw|freezer/i.test(tag)?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>'+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'">🚫 Never</button>')+'</div>'+(tag&&!/thaw|freezer/i.test(tag)?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -837,7 +888,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=63;
+const APP_V=65;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
