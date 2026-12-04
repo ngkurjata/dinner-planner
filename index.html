@@ -233,7 +233,7 @@ function score(k,m,c){
   const avg=avgFor(m,c.eaters),dm=nearest(k,pl=>pl.m===m.id);let best=null;
   for(const pr of m.pr){
     const dp=Math.min(...parts(pr).map(x=>nearest(k,pl=>parts(pl.pr).includes(x))),...(pr==='None'?[4]:[]));
-    let clash=0,sc=avg*2+Math.min(dm,30)/5+Math.min(dp,4)*1.5-0.35*Math.min(6,m.ing.filter(i=>!LH.has(normKey(i))).length),tag='';
+    let clash=0,sc=avg*3+Math.min(dm,30)/5+Math.min(dp,4)*1.5-0.35*Math.min(6,m.ing.filter(i=>!LH.has(normKey(i))).length),tag='';
     const cp=cutPlan(m,pr,k);
     if(cp.st==='late'){sc-=3;tag='Too late to thaw · buy '+buyName(m,pr).toLowerCase()}
     else if(cp.st==='none'){sc-=1.5;tag='None in freezer · buy '+buyName(m,pr).toLowerCase()}
@@ -286,10 +286,8 @@ function recs(k,n=3){
   LH=likelyHave();const c=ctx(k),cur=S.plans[k]&&S.plans[k].m,out=[];
   for(const m of M){if(m.id===cur||(S.hide||{})[m.id]||!m.n)continue;if(!canMake(m,c))continue;if(c.eaters.some(id=>rating(id,m.id)<=1))continue;out.push(score(k,m,c))}
   out.sort((a,b)=>b.sc-a.sc);
-  const pick=[],seen=new Set(cur?parts(S.plans[k].pr):[]);
-  for(const r of out)if(pick.length<n&&!r.clash&&!parts(r.pr).some(x=>seen.has(x))){pick.push(r);parts(r.pr).forEach(x=>seen.add(x))}
-  for(const r of out)if(pick.length<n&&!pick.includes(r))pick.push(r);
-  return pick;
+  // straight ranking: the score already blends ratings of who's eating, recency, protein spacing and freezer
+  return out.slice(0,n);
 }
 // ready-made items only count for meals that name them
 const SPECIFIC=new Set(['Chicken Burgers','Hot Dogs','Smokies','Bacon','Fish Fingers','Tortellini']);
@@ -821,7 +819,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=55;
+const APP_V=56;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
