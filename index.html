@@ -63,7 +63,7 @@ button[disabled]{opacity:.4}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px;text-align:center}.cw{font-size:12px;color:var(--mut);padding:4px 0}
 .cd{position:relative;min-height:42px;padding:0;border:0;border-radius:10px;background:none;text-align:center;font-size:15px}.cd.past{color:var(--mut)}.cd.today{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
 .dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}.dot.pd{background:var(--mut)}
-.ilg{margin:4px 0 0;padding-left:18px}.ilg li{margin:2px 0}
+.ilg{margin:4px 0 0;padding:0;list-style:none}.ilg li{margin:2px 0}
 .ihd{display:flex;align-items:flex-end;font-size:11px;font-weight:600;color:var(--mut);margin-top:10px;padding:0 0 2px 2px;border-bottom:1px solid var(--line)}.ihd span:last-child{width:44px;text-align:center}
 .irow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.irow .gi{border-bottom:0;flex:1}.ix{border:0;background:none;color:var(--mut);width:44px;min-height:44px;text-align:center;font-size:16px}
 .li2 .t,.gi .t,.irow .t{text-transform:uppercase;letter-spacing:.02em}
@@ -800,7 +800,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=43;
+const APP_V=44;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
