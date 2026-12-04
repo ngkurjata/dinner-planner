@@ -534,8 +534,8 @@ function vMeals(){
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
-  let h='<div class="row"><span class="small sp">Meal · changes save automatically</span><button data-a="closeRecipe">'+(open?'Back':'Close')+'</button></div>';
-  h+='<label class="f" for="enm">Name</label><input id="enm" data-a2="eName" data-m="'+id+'" placeholder="e.g. Jambalaya" value="'+esc(m.n)+'" style="width:100%;font-weight:700;font-size:18px">';
+  let h='<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+(m.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+'<button data-a="closeRecipe">'+(open?'Back':'Close')+'</button></div>';
+  if(m.n)h+='<div class="who"><div class="whol">Family ratings</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id);return'<button type="button" tabindex="-1" class="wc ws on" style="cursor:default"><span>'+esc(p.n)+'</span><span class="wcs">'+(sc>=1?'★ '+sc:'–')+'</span></button>'}).join('')+'</div></div>';
   if(m.n){const chip=(k,lbl)=>{const pl=S.plans[k],cur=pl&&pl.m&&MM[pl.m],mine=pl&&pl.m===id;return'<button class="dchip'+(mine?' on':'')+'" data-a="planOn" data-k="'+k+'" data-m="'+id+'"><b>'+lbl+'</b><span>'+(mine?'✓ Planned':cur?esc(cur.n):'Open')+'</span></button>'};
     const later=Object.keys(S.plans).filter(k=>k>add(3)&&S.plans[k].m===id).sort()[0];
     h+='<div class="planrow"><div class="small" style="margin:10px 0 6px"><b>📅 Have it on…</b></div><div class="dchips">'+chip(add(0),'Tonight')+chip(add(1),'Tomorrow')+chip(add(2),WD[parse(add(2)).getDay()])+chip(add(3),WD[parse(add(3)).getDay()])+
@@ -908,7 +908,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=73;
+const APP_V=74;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
