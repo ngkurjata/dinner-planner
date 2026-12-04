@@ -398,7 +398,7 @@ function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
 const EMO=v=>['–','🤮','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
-function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+(y?'✓ ':'')+esc(p.n)+'</span></button>'}).join('')+'</span>'}
+function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid&&y?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 function vPlan(){
   let h='<div class="row"><h1 class="sp">Dinner Plans</h1><button data-a="tab" data-t="meals">All meals</button><button class="pri" data-a="addMeal">+ Add</button></div>';
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
@@ -568,7 +568,7 @@ function vSheet(k){
   const c=ctx(k),pl=S.plans[k],past=k<TODAY||isDone(k);
   let h='<div class="row"><h1 class="sp" style="font-size:20px">'+esc(dlabel(k))+'</h1><button class="xbtn" data-a="close" aria-label="Close">✕</button></div>';
   const cm=pl&&pl.m&&MM[pl.m]?MM[pl.m]:null;
-  const whoBox=withScore=>'<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y',sc=withScore?rating(p.id,cm.id):null;return'<button class="wc'+(y?' on':'')+(withScore?' ws':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'"'+(withScore?' aria-label="'+esc(p.n)+(y?' eating':' not eating')+', rates it '+sc+'"':'')+'><span>'+(y?'✓ ':'')+esc(p.n)+'</span>'+(withScore?'<span class="wcs emo">'+EMO(sc)+'</span>':'')+'</button>'}).join('')+'</div></div>';
+  const whoBox=withScore=>'<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y',sc=withScore?rating(p.id,cm.id):null;return'<button class="wc'+(y?' on':'')+(withScore?' ws':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'"'+(withScore?' aria-label="'+esc(p.n)+(y?' eating':' not eating')+', rates it '+sc+'"':'')+'><span>'+esc(p.n)+'</span>'+(withScore?'<span class="wcs emo">'+EMO(sc)+'</span>':'')+'</button>'}).join('')+'</div></div>';
   if(past){
     if(k===TODAY)h+='<div class="small" style="margin-top:6px">Marked done. <button class="link" data-a="undone" data-k="'+k+'">Not done yet</button></div>';
     h+='<label class="f" for="pm">What did you have?</label><select id="pm" data-a2="pastMeal" data-k="'+k+'"><option value="">Not logged</option>'+M.map(m=>'<option value="'+m.id+'" '+(pl&&pl.m===m.id?'selected':'')+'>'+esc(m.n)+'</option>').join('')+['Leftovers','Takeout','Other'].map(t=>'<option value="t:'+t+'" '+(pl&&!pl.m&&pl.t===t?'selected':'')+'>'+t+'</option>').join('')+'</select>';
@@ -908,7 +908,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=86;
+const APP_V=87;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
