@@ -466,7 +466,7 @@ function mealBody(id,k,sel){
   if(src.url)h+='<div style="margin-top:6px"><a href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the recipe online ›</a></div>';
   files.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(f.type.startsWith('image/')?(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img class="src" src="'+esc(u)+'" alt="Recipe photo"></a>':'<div class="small">Loading photo…</div>'):(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>'))+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
   h+='<label class="f">Recipe link</label><div class="row"><input id="srcUrl" type="url" placeholder="https://…" value="'+esc(src.url)+'" style="flex:1"><button data-a="srcSave" data-m="'+id+'">Save</button></div>';
-  h+='<div class="rbtns"><label class="findr" for="srcFile">📷 Add photo</label><input id="srcFile" class="vh" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+
+  h+='<div class="rbtns"><label class="findr" for="srcFile">📷 Take picture</label><input id="srcFile" class="vh" type="file" accept="image/*" capture="environment" data-m="'+id+'">'+
     (m.n?'<a class="findr" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Search online</a>':'')+'</div>'+(uploading===id?'<div class="small">Uploading…</div>':'');
   h+='</details>';
   h+='<details class="sec" data-sec="rat"'+(secOpen.rat?' open':'')+'><summary><h3>Your rating</h3></summary>'+rateTable(m,P.map(p=>p.id))+'</details>';
@@ -806,7 +806,7 @@ async function uploadFile(id,file){if(!sb)return;uploading=id;render();
   const f=await shrink(file),ext=(f.type==='application/pdf'?'pdf':(f.type.split('/')[1]||'jpg')).replace('jpeg','jpg'),path=id+'/'+Date.now()+'.'+ext;
   const{error}=await sb.storage.from('dinner-files').upload(path,f,{contentType:f.type,upsert:false});uploading='';
   if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
-  S.src[id]=S.src[id]||{};S.src[id].files=[...(S.src[id].files||[]),{path,name:file.name,type:f.type}];render()}
+  S.src[id]=S.src[id]||{};S.src[id].files=[...(S.src[id].files||[]),{path,name:file.name,type:f.type}];secOpen.rec=true;render();alertMsg('Photo saved to '+MM[id].n)}
 function alertMsg(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},5000)}
 function starterFor(name){const n=(name||'').toLowerCase();for(const[re,pr,q,ing]of STARTERS)if(new RegExp(re).test(n))return{pr,q,ing:ing.split('|')};return null}
 async function importRecipe(url){const msg=document.getElementById('impmsg');msg.textContent='Reading the recipe…';
@@ -837,7 +837,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=61;
+const APP_V=62;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
