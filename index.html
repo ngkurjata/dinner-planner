@@ -102,7 +102,7 @@ button[disabled]{opacity:.4}
 .rbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .findr{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;cursor:pointer;background:var(--bg);border:1.5px solid var(--acc);border-radius:10px;color:var(--acc);font-weight:700;text-decoration:none;font-size:15px}
 .tag.g{color:var(--ok);border:1px solid var(--ok);background:none}
-.mrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;text-align:left;font-size:16px;min-height:52px}.mrow[hidden]{display:none}.mst{font-size:13px;color:var(--mut);white-space:nowrap}.mchev{color:var(--mut);font-size:22px;line-height:1}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;text-align:left;font-size:16px;min-height:52px}.mrow[hidden],.mwrap[hidden]{display:none}.mrow{cursor:pointer}.mst{font-size:13px;color:var(--mut);white-space:nowrap}.mchev{color:var(--mut);font-size:22px;line-height:1}
 .dwho{display:flex;gap:4px;width:100%;margin-top:8px}.dw{flex:1;min-width:0;min-height:30px;padding:2px;font-size:12px;border-radius:7px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);background:var(--bg)}.dw.on{color:var(--acc);border-color:var(--acc)}
 .chg{flex:none;min-height:30px;padding:2px 12px;font-size:13px;border-radius:8px;background:var(--bg)}.dcard2{cursor:pointer}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
@@ -531,9 +531,10 @@ function vMeals(){
   const hid=S.hide||{},me=UI.me,list=M.filter(m=>m.n&&!hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n)),gone=M.filter(m=>m.n&&hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n));
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><div class="row"><h1 class="sp">All meals</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' meals…" autocomplete="off" style="width:100%;margin:6px 0 4px">';
-  h+='<div id="meallist">'+list.map(m=>{const r=me?rating(me,m.id):0,ph=((S.src[m.id]||{}).files||[]).length;return'<button class="mrow" data-a="recipe" data-m="'+m.id+'" data-q="'+esc(m.n.toLowerCase())+'"><span class="sp"><b>'+esc(m.n)+'</b>'+(m.q==='Q'?' <span class="qk">⚡</span>':'')+(ph?' <span aria-label="has photos">📷</span>':'')+'</span><span class="mst">'+(r>=1?'★ '+r:'not rated')+'</span><span class="mchev" aria-hidden="true">›</span></button>'}).join('')+'</div>';
+  h+='<div id="meallist">'+list.map(m=>{const r=me?rating(me,m.id):0,ph=((S.src[m.id]||{}).files||[]).length;return'<div class="mwrap" data-q="'+esc(m.n.toLowerCase())+'"><div class="mrow" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><b>'+esc(m.n)+'</b>'+(m.q==='Q'?' <span class="qk">⚡</span>':'')+(ph?' <span aria-label="has photos">📷</span>':'')+'</span><span class="mst">'+(r>=1?'★ '+r:'not rated')+'</span><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">🚫</button></div>'+
+    (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">Delete <b>'+esc(m.n)+'</b>? It moves to Deleted meals at the bottom.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">No meal matches.</div>';
-  if(gone.length)h+='<details id="hidden"'+(UI.hidOpen?' open':'')+' style="margin-top:18px"><summary><b>Removed meals</b> <span class="small">'+gone.length+'</span></summary>'+gone.map(m=>'<div class="mrow" style="cursor:default"><span class="sp mut">'+esc(m.n)+'</span><button data-a="unhide" data-m="'+m.id+'">Bring back</button></div>').join('')+'</details>';
+  if(gone.length)h+='<details id="hidden"'+(UI.hidOpen?' open':'')+' style="margin-top:18px"><summary><b>Deleted meals</b> <span class="small">'+gone.length+'</span></summary>'+gone.map(m=>'<div class="mrow" style="cursor:default"><span class="sp mut">'+esc(m.n)+'</span><button data-a="unhide" data-m="'+m.id+'">Bring back</button></div>').join('')+'</details>';
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -690,7 +691,7 @@ document.addEventListener('click',e=>{
   }
   render();
 });
-function filterMeals(){const q=(document.getElementById('mealq').value||'').trim().toLowerCase();let n=0;document.querySelectorAll('#meallist .mrow').forEach(b=>{const v=!q||b.dataset.q.includes(q);b.hidden=!v;if(v)n++});const no=document.getElementById('mealnone');if(no)no.hidden=n>0}
+function filterMeals(){const q=(document.getElementById('mealq').value||'').trim().toLowerCase();let n=0;document.querySelectorAll('#meallist .mwrap').forEach(b=>{const v=!q||b.dataset.q.includes(q);b.hidden=!v;if(v)n++});const no=document.getElementById('mealnone');if(no)no.hidden=n>0}
 document.addEventListener('input',e=>{if(e.target.id==='mealq')filterMeals()});
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.k;
@@ -900,7 +901,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=75;
+const APP_V=76;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
