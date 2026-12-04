@@ -96,6 +96,10 @@ button[disabled]{opacity:.4}
 .dcard2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:6px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left}
 .tname{flex:1;min-width:0;font-size:17px;font-weight:700;padding:4px 8px;margin:-5px 0 -5px -9px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
+.r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:48px;font-size:18px;font-weight:700;text-align:center;padding:0}
+.r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
+.ohd{flex-wrap:nowrap;align-items:baseline}.ohd>b{min-width:0}
+.nev{font-size:13px;color:var(--warn);background:none;border:0;padding:2px 4px;min-height:28px;margin-left:auto;white-space:nowrap}.nevc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--warn);border-radius:10px;background:var(--bg);font-size:14px}.nevc .sp{flex:1 1 100%}
 .myrate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.myrate .rb{width:100%}
 .whobtn{width:100%;min-height:64px;font-size:20px;font-weight:700;margin-top:10px;border-radius:14px}
 .drow .dcard2{margin:0;flex:1}.dd2{font-size:13px;color:var(--mut);font-weight:600}.dn2{font-size:17px;font-weight:700}
@@ -192,7 +196,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -435,9 +439,8 @@ function vMeals(){
 const rb=(pid,mid)=>{const r=rating(pid,mid);return'<div class="rb">'+[0,1,2,3,4,5].map(v=>'<button class="'+(r===v?'on':'')+'" data-a="rate" data-p="'+pid+'" data-m="'+mid+'" data-v="'+v+'" aria-label="'+v+' of 5">'+v+'</button>').join('')+'</div>'};
 function rateTable(m,ids){const me=UI.me;if(!me)return rateTableAll(m,ids);
   const others=P.filter(p=>p.id!==me);
-  return'<div class="myrate"><b>Your rating</b> <span class="small">('+esc(pname(me))+')</span>'+rb(me,m.id)+'</div>'+
-    '<div class="small" style="margin-top:8px">'+others.map(p=>esc(p.n)+' <b>'+rating(p.id,m.id)+'</b>').join(' · ')+'</div>'+
-    '<details style="margin-top:6px"><summary class="small">Rate for someone else</summary>'+rateTableAll(m,others.map(p=>p.id))+'</details>'}
+  const v=rating(me,m.id);
+  return'<div class="r5">'+[1,2,3,4,5].map(n=>'<button class="'+(v===n?'on':'')+'" data-a="rate" data-p="'+me+'" data-m="'+m.id+'" data-v="'+n+'" aria-label="'+n+' of 5" aria-pressed="'+(v===n)+'">'+n+'</button>').join('')+'</div><div class="r5l"><span>GROSS!</span><span>FRIGGEN DELICIOUS!</span></div>'}
 function rateTableAll(m,ids){return'<table><tr><th></th><th>Rating (0–5)</th></tr>'+ids.map(id=>'<tr><td>'+esc(pname(id))+'</td><td>'+rb(id,m.id)+'</td></tr>').join('')+'</table>'}
 function vAddMeal(){
   return'<div class="row"><h1 class="sp">Add a meal</h1><button data-a="closeRecipe">Close</button></div>'+
@@ -462,8 +465,7 @@ function mealBody(id,k,sel){
   h+='<label class="f" for="srcFile">Add a photo or PDF</label><input id="srcFile" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+(uploading===id?'<div class="small">Uploading…</div>':'');
   h+='<h3 style="margin-top:14px">Protein</h3><div class="row" style="margin-top:6px">'+['Beef','Pork','Chicken','Fish','Shrimp','Shrimp + Pork','Other','None'].map(p=>'<button class="'+(m.pr.includes(p)?'on':'')+'" data-a="eProt" data-m="'+id+'" data-v="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div>';
   h+='<div class="row" style="margin-top:12px"><b class="sp">Quick?</b><button class="'+(m.q==='Q'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="Q">Yes</button><button class="'+(m.q==='L'?'on':'')+'" data-a="eQuick" data-m="'+id+'" data-v="L">No</button></div>';
-  h+='<h3 style="margin-top:14px">Ratings</h3>'+rateTable(m,P.map(p=>p.id))+'<div class="small">0–1 means they won\'t eat it; it\'s skipped on nights they\'re eating.</div>';
-  h+='<button class="link" style="color:var(--warn);margin-top:10px" data-a="hideMeal" data-m="'+id+'">🚫 We never eat this. Remove it from suggestions</button>';
+  h+='<h3 style="margin-top:14px">Your rating</h3>'+rateTable(m,P.map(p=>p.id));
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -506,7 +508,7 @@ function vSheet(k){
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(ix===1&&pl&&pl.m&&!x.unfit)h+='<h2 style="margin-top:18px">Other options</h2>';
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row">'+(exp===x.m.id?'<input class="tname" data-a2="eName" data-m="'+x.m.id+'" value="'+esc(x.m.n)+'" aria-label="Meal name" placeholder="Meal name">':'<b style="font-size:17px">'+esc(x.m.n)+'</b>')+'<span class="small">'+x.avg.toFixed(1)+'</span></div>'+(tag?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+(exp===x.m.id?'<input class="tname" data-a2="eName" data-m="'+x.m.id+'" value="'+esc(x.m.n)+'" aria-label="Meal name" placeholder="Meal name">':'<b style="font-size:17px">'+esc(x.m.n)+'</b>')+'<span class="small">'+x.avg.toFixed(1)+'</span>'+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'">🚫 Never</button>')+'</div>'+(tag?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -575,7 +577,9 @@ document.addEventListener('click',e=>{
     case'done':{const pl=S.plans[k];if(!pl)break;pl.done=1;pl.o='yes';useCut(k);doneUndo=k;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(MM[pl.m]?MM[pl.m].n:'Dinner')+' done. On to tomorrow</span><button data-a="doneUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'undone':{const pl=S.plans[k];if(pl){unuseCut(k);delete pl.done;delete pl.o}break}
     case'doneUndo':{const pl=S.plans[doneUndo];if(pl){unuseCut(doneUndo);delete pl.done;delete pl.o}doneUndo=null;document.getElementById('toast').hidden=true;break}
-    case'hideMeal':{S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' hidden</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'neverAsk':neverAsk=neverAsk===d.m?null:d.m;break;
+    case'neverNo':neverAsk=null;break;
+    case'hideMeal':{neverAsk=null;S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' hidden</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+7;saveUI();break;
     case'planUndo':{if(!planUndo)return;if(planUndo.prev)S.plans[planUndo.k]=planUndo.prev;else delete S.plans[planUndo.k];planUndo=null;document.getElementById('toast').hidden=true;break}
@@ -817,7 +821,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=49;
+const APP_V=50;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
