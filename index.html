@@ -397,7 +397,7 @@ function unuseCut(k){const pl=S.plans[k],u=pl&&pl.used;if(!u)return;const f=S.fz
 function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r){r={id:Date.now()+Math.floor(Math.random()*1e3),n,p,c:0,f:0,h:24,rec:TODAY};S.fz.push(r)}return r}
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
-const EMO=v=>['–','😡','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
+const EMO=v=>['–','🤮','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+(y?'✓ ':'')+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 function vPlan(){
   let h='<div class="row"><h1 class="sp">Dinner Plans</h1><button data-a="tab" data-t="meals">All meals</button><button class="pri" data-a="addMeal">+ Add</button></div>';
@@ -585,7 +585,7 @@ function vSheet(k){
   opts.forEach((x,ix)=>{let tag=x.tag||'';
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>'+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'" aria-label="Never suggest '+esc(x.m.n)+'">🚫</button>')+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood='<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>'+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood='<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -668,7 +668,9 @@ document.addEventListener('click',e=>{
     case'planUndo':{if(!planUndo)return;if(planUndo.prev)S.plans[planUndo.k]=planUndo.prev;else delete S.plans[planUndo.k];planUndo=null;document.getElementById('toast').hidden=true;break}
     case'eQuick':editMeal(d.m,{q:d.v});break;
     case'eCook':{const c=MM[d.m].c,n=c.includes(d.p)?c.filter(x=>x!==d.p):[...c,d.p];editMeal(d.m,{c:n});break}
-    case'rate':S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;break;
+    case'rate':{S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;
+      if(S.R[d.m].every(v=>v===1)&&!(S.hide||{})[d.m]){S.hide=S.hide||{};S.hide[d.m]=1;const el=document.getElementById('toast');el.innerHTML='<span>Everyone 🤮 '+esc(MM[d.m].n)+'. Moved to Deleted meals</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},7000)}
+      break}
     case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=(isP?proteinReady(k):isHave(x))?0:1;if(S.have[x])logSeen(d.i);break}
     case'fz':{const f=S.fz.find(f=>f.id==d.id);if(!f)break;if(+d.v>0){f.c++;f.rec=TODAY}else if(f.c>0)f.c--;break}
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
@@ -906,7 +908,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=84;
+const APP_V=86;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
