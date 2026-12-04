@@ -405,7 +405,7 @@ const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 const EMO=v=>['–','🤮','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid&&y?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 function vPlan(){
-  let h='<div class="row phd"><h1 class="sp">Dinner Plans</h1>'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob" data-a="tab" data-t="todo">To do'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button data-a="tab" data-t="meals">Meals</button><button class="pri" data-a="addMeal" aria-label="Add a meal" style="font-size:20px;padding:2px 14px">+</button></div>';
+  let h='<div class="row phd"><h1 class="sp">Dinner Plans</h1>'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob" data-a="tab" data-t="todo">To Do'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button data-a="tab" data-t="meals">Edit Meals</button></div>';
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=18;
@@ -541,13 +541,13 @@ function todoItems(){const out=[];
   for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Pull '+pl.pulled.n+' from the freezer',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · thawing in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function vTodo(){const it=todoItems();
-  let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To do</h1>';
+  let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To Do</h1>';
   if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
   h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 function vMeals(){
   const hid=S.hide||{},me=UI.me,list=M.filter(m=>m.n&&!hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n)),gone=M.filter(m=>m.n&&hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n));
-  let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><div class="row"><h1 class="sp">All meals</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
+  let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><div class="row"><h1 class="sp">Edit Meals</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' meals…" autocomplete="off" style="width:100%;margin:6px 0 4px">';
   h+='<div id="meallist">'+list.map(m=>{const rs=P.map(p=>rating(p.id,m.id)).filter(v=>v>=1),r=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0,ph=((S.src[m.id]||{}).files||[]).length;return'<div class="mwrap" data-q="'+esc(m.n.toLowerCase())+'"><div class="mrow" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><b>'+esc(m.n)+'</b>'+(m.q==='Q'?' <span class="qk">⚡</span>':'')+(ph?' <span aria-label="has photos">📷</span>':'')+'</span><span class="mst" aria-label="Family average '+(r?r.toFixed(1):'not rated')+'">'+(r?'★ '+r.toFixed(1):'–')+'</span><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">🚫</button></div>'+
     (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">Delete <b>'+esc(m.n)+'</b>? It moves to Deleted meals at the bottom.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'}).join('')+'</div>';
@@ -926,7 +926,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=94;
+const APP_V=95;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
