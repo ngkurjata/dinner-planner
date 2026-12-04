@@ -575,7 +575,6 @@ function vSheet(k){
     return h;
   }
   h+=whoBox(false);
-  if(cm)h+='<div class="row" style="margin-top:10px"><span class="small sp">Pick a different dinner, or tap ✓ to clear it.</span><button data-a="changeNo">Keep '+esc(cm.n)+'</button></div>';
   const opts=[];if(pl&&pl.m&&MM[pl.m])opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
   opts.push(...recs(k,999));
   // meals that don't fit tonight still show, at the very bottom, with the reason
@@ -907,7 +906,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=68;
+const APP_V=69;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
