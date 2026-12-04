@@ -16,7 +16,11 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.wrap{max-width:560px;margin:0 auto;padding:14px 14px 96px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.homegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.homebtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:14px 8px;border-radius:16px;text-align:center;font-size:18px;line-height:1.2}
+.homebtn .hico{font-size:40px}.homebtn .small{font-size:13px}.homebtn .badge{top:8px;right:8px;font-size:13px;min-width:24px;height:24px;line-height:24px;border-radius:12px}
+.homeback{background:none;border:0;padding:4px 0;min-height:36px;color:var(--acc);font-size:15px}
 h1{font-size:22px;margin:4px 0 2px}h2{font-size:18px;margin:22px 0 8px}h3{font-size:16px;margin:0}
 .mut{color:var(--mut);font-size:14px}.small{font-size:13px;color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
@@ -53,7 +57,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .li2{display:flex;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:13px 4px;font-size:17px;transition:background .3s}
 .li2.got{background:light-dark(#dcfce7,#14351f)}.li2.got .t{text-decoration:line-through}.li2.got .box{background:var(--ok);border-color:var(--ok);color:#fff}
 .li2.done .t{text-decoration:line-through;color:var(--mut)}.li2.done .box{background:var(--line);color:var(--mut)}
-.toast{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:12;background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:15px;max-width:92vw}.toast[hidden]{display:none}.toast button{background:none;border:0;color:light-dark(#fdba74,#c2410c);font-weight:700;min-height:40px}
+.toast{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:12;background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:15px;max-width:92vw}.toast[hidden]{display:none}.toast button{background:none;border:0;color:light-dark(#fdba74,#c2410c);font-weight:700;min-height:40px}
 button[disabled]{opacity:.4}
 .cal{margin:18px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.calhd{display:flex;align-items:center;justify-content:space-between}.calhd button{width:44px;text-align:center;font-size:20px}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px;text-align:center}.cw{font-size:12px;color:var(--mut);padding:4px 0}
@@ -88,7 +92,7 @@ button[disabled]{opacity:.4}
 .drow .dcard2{margin:0;flex:1}.dd2{font-size:13px;color:var(--mut);font-weight:600}.dn2{font-size:17px;font-weight:700}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
-nav button{position:relative}.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
+.badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
 .panel{position:absolute;left:0;right:0;bottom:0;top:5vh;max-width:560px;margin:0 auto;background:var(--bg);border-radius:16px 16px 0 0;overflow:auto;padding:14px 14px 40px}
@@ -106,7 +110,6 @@ img.src{max-width:100%;border-radius:8px;margin-top:8px}
 <div id="toast" class="toast" hidden></div>
 <div class="wrap"><div id="view"></div></div>
 <form id="gadd" class="gbar" hidden><input id="gname" placeholder="Add an item…" autocomplete="off" enterkeyhint="done"><button class="pri" type="submit">Add</button></form>
-<nav id="nav"></nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -178,7 +181,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let ideaOpen=null,S,tab='plan',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -312,7 +315,7 @@ function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
 function vPlan(){
-  let h='<div class="row"><h1 class="sp">Dinner Plans</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
+  let h='<button class="homeback" data-a="home">‹ Home</button><div class="row"><h1 class="sp">Dinner Plans</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=18;
@@ -362,7 +365,7 @@ function vGroc(){
   const ord=S.gord||[],pos=n=>{const i=ord.indexOf(n);return i<0?-1:i};
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
   const when=k=>!k?'':k===TODAY?'Tonight':diff(TODAY,k)===1?'Tomorrow':WD[parse(k).getDay()];
-  let h='<div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
+  let h='<button class="homeback" data-a="home">‹ Home</button><div class="row"><h1 class="sp">Grocery List</h1><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if('wakeLock' in navigator)h+='<button class="sw'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" style="margin-top:8px"><span class="knob"></span>☀️ Keep screen on while shopping</button>';
   if(!list.length)return h+'<div id="gaddslot"></div><div class="card mut">Nothing to buy. Ingredients you haven\'t ticked on a planned dinner show up here.</div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
@@ -489,11 +492,18 @@ function vSheet(k){
     h+='</div>'});
   return h;
 }
-const NAV=[['plan','Dinner Plans'],['groc','Grocery List']];
+function vHome(){
+  const tw=thaws().filter(x=>x.ready||x.due||x.late),pu=tw.length,phot=tw.some(x=>x.due||x.late),tn=tonightNeeds();
+  const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
+  const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:'Undecided'),sub2=tn?tn+' needed tonight':'Nothing needed tonight';
+  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b><span class="small">'+esc(sub)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
+  return '<h1 style="text-align:center;margin:18px 0 22px">Dinner Planner</h1><div class="homegrid">'+
+    btn('plan','🍽️','Dinner Plans',pu?'🧊 '+pu+' to pull from freezer':sub1,pu,phot,'to pull from the freezer')+
+    btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed tonight')+'</div>';
+}
 function render(){
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
-  document.getElementById('view').innerHTML=(({plan:vPlan,groc:vGroc})[tab]||vPlan)();
-  document.getElementById('nav').innerHTML=NAV.map(([t,n])=>{const tw=t==='plan'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);return'<button class="'+(tab===t?'on':'')+'" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'>'+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('');
+  document.getElementById('view').innerHTML=(({home:vHome,plan:vPlan,groc:vGroc})[tab]||vHome)();
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -504,11 +514,12 @@ const cyc=(c,id)=>COOKS.includes(id)?{L:'Q',Q:'H',H:'A',A:'L'}[c]:{H:'A',A:'H',L
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,k=d.k;
   switch(d.a){
-    case'tab':tab=d.t;open=recipe=null;break;
-    case'open':open=k;recipe=null;exp=false;more=0;break;
+    case'tab':tab=d.t;open=recipe=null;try{history.pushState({t:tab},'')}catch(e){}scrollTo(0,0);break;
+    case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
+    case'open':open=k;recipe=null;exp=false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
     case'more':more++;break;
     case'exp':exp=exp===d.m?false:d.m;break;
-    case'close':open=recipe=null;break;
+    case'close':if(history.state&&history.state.o){history.back();return}open=recipe=null;break;
     case'recipe':recipe=d.m;break;
     case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}recipe=null;importNote='';break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
@@ -775,7 +786,8 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=38;
+const APP_V=39;
+addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 if(UI.keepOn)setTimeout(applyWake,500);
