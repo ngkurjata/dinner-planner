@@ -108,6 +108,7 @@ button[disabled]{opacity:.4}
 .xbtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;text-align:center;color:var(--mut)}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
 .stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.delm{color:var(--warn);border-color:var(--warn);background:var(--bg);min-height:44px;padding:6px 22px;font-weight:600}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -559,10 +560,10 @@ function vRecipe(id){
       h+='</div><div class="small" style="margin-top:6px">A dot means that day already has a dinner. Picking it replaces that dinner.</div></div>'}
     h+='</div>'}
   h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
-  if(m.n&&!rk&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
-    h+=gone?'<div class="row" style="margin-top:16px"><span class="sp mut">Removed from suggestions.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
-      :(neverAsk===id?'<div class="nevc" style="margin-top:16px"><span class="sp">Remove <b>'+esc(m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>'
-      :'<button class="link" style="color:var(--warn);margin-top:16px" data-a="neverAsk" data-m="'+id+'">🚫 Never suggest this meal</button>')}
+  if(m.n&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
+    h+=gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
+      :(neverAsk===id?'<div class="nevc" style="margin-top:16px"><span class="sp">Delete <b>'+esc(m.n)+'</b>? It moves to Deleted meals on the All meals page.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">Delete</button><button data-a="neverNo">Cancel</button></div>'
+      :'<div style="text-align:center;margin-top:22px"><button class="delm" data-a="neverAsk" data-m="'+id+'">🗑 Delete meal</button></div>')}
   return h;
 }
 function vSheet(k){
@@ -662,7 +663,7 @@ document.addEventListener('click',e=>{
     case'doneUndo':{const pl=S.plans[doneUndo];if(pl){unuseCut(doneUndo);delete pl.done;delete pl.o}doneUndo=null;document.getElementById('toast').hidden=true;break}
     case'neverAsk':neverAsk=neverAsk===d.m?null:d.m;break;
     case'neverNo':neverAsk=null;break;
-    case'hideMeal':{neverAsk=null;S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' hidden</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'hideMeal':{neverAsk=null;if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+7;saveUI();break;
     case'lessDays':UI.days=7;saveUI();scrollTo(0,0);break;
@@ -909,7 +910,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=88;
+const APP_V=89;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
