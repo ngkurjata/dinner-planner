@@ -99,7 +99,8 @@ button[disabled]{opacity:.4}
 .sec{margin-top:12px;border-top:1px solid var(--line)}.sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary h3{margin:0;flex:1}.sec>summary::after{content:'›';color:var(--mut);font-size:26px;line-height:1;width:24px;text-align:center;transform:rotate(90deg);transition:transform .15s}.sec[open]>summary::after{transform:rotate(-90deg)}
 .wc.ws{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:46px;line-height:1.2}.wcs{font-size:12px;font-weight:700;color:var(--ink)}.wc:not(.on) .wcs{color:var(--mut)}
 .sdn{margin-top:10px;align-items:center}.sdn .tname{font-size:20px;margin:0}.sdn button{flex:none}
-.findr{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 10px;border:1.5px solid var(--acc);border-radius:10px;color:var(--acc);font-weight:700;text-decoration:none;font-size:15px}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.findr{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;cursor:pointer;background:var(--bg);border:1.5px solid var(--acc);border-radius:10px;color:var(--acc);font-weight:700;text-decoration:none;font-size:15px}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:48px;font-size:18px;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -461,11 +462,12 @@ function mealBody(id,k,sel){
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('');
   h+='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>'+(k?'':
     '<details style="margin-top:8px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="5" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button></details>');
-  h+='</details><details class="sec" data-sec="rec"'+(secOpen.rec?' open':'')+'><summary><h3>Recipe</h3></summary>'+(m.n?'<a class="findr" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Search recipes for '+esc(m.n)+'</a>':'')+'<textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(3,m.steps.length+1)+'" placeholder="One step per line">'+esc(m.steps.join('\n'))+'</textarea>';
+  h+='</details><details class="sec" data-sec="rec"'+(secOpen.rec?' open':'')+'><summary><h3>Recipe</h3></summary><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(3,m.steps.length+1)+'" placeholder="One step per line">'+esc(m.steps.join('\n'))+'</textarea>';
   if(src.url)h+='<div style="margin-top:6px"><a href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the recipe online ›</a></div>';
   files.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(f.type.startsWith('image/')?(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img class="src" src="'+esc(u)+'" alt="Recipe photo"></a>':'<div class="small">Loading photo…</div>'):(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>'))+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
   h+='<label class="f">Recipe link</label><div class="row"><input id="srcUrl" type="url" placeholder="https://…" value="'+esc(src.url)+'" style="flex:1"><button data-a="srcSave" data-m="'+id+'">Save</button></div>';
-  h+='<label class="f" for="srcFile">Add a photo or PDF</label><input id="srcFile" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+(uploading===id?'<div class="small">Uploading…</div>':'');
+  h+='<div class="rbtns"><label class="findr" for="srcFile">📷 Add photo</label><input id="srcFile" class="vh" type="file" accept="image/*,application/pdf" data-m="'+id+'">'+
+    (m.n?'<a class="findr" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Search online</a>':'')+'</div>'+(uploading===id?'<div class="small">Uploading…</div>':'');
   h+='</details>';
   h+='<details class="sec" data-sec="rat"'+(secOpen.rat?' open':'')+'><summary><h3>Your rating</h3></summary>'+rateTable(m,P.map(p=>p.id))+'</details>';
   return h}
@@ -835,7 +837,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=60;
+const APP_V=61;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
