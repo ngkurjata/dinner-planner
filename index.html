@@ -109,6 +109,7 @@ button[disabled]{opacity:.4}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
 .stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
 .delm{color:var(--warn);border-color:var(--warn);background:var(--bg);min-height:44px;padding:6px 22px;font-weight:600}
+.pullrow{align-items:center;margin-top:2px}.pulled{flex:none;min-height:32px;padding:2px 12px;font-size:13px;font-weight:700;color:var(--ok);border-color:var(--ok);background:var(--bg)}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -260,7 +261,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let pullUndo=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -407,7 +408,7 @@ function vPlan(){
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=18;
     if(showDone)h+='<div class="drow">';
-    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+(t?'<span class="pull'+(t.due||t.late?' hot':'')+'">🧊 Pull '+esc(t.f.n)+(t.due||t.late?' now':' by '+slotTxt(t.s))+'</span>':'')+dayWho(k)+'</div>';
+    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+(t?'<span class="drw pullrow"><span class="pull sp'+(t.due||t.late?' hot':'')+'">🧊 Pull '+esc(t.f.n)+(t.due||t.late?' now':' by '+slotTxt(t.s))+'</span><button class="pulled" data-a="pulled" data-k="'+k+'" data-f="'+t.f.id+'">✓ Pulled</button></span>':'')+dayWho(k)+'</div>';
     if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
   h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>7?'<button style="flex:1;text-align:center" data-a="lessDays">Show fewer days</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show 7 more days</button></div>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
@@ -664,6 +665,10 @@ document.addEventListener('click',e=>{
     case'neverAsk':neverAsk=neverAsk===d.m?null:d.m;break;
     case'neverNo':neverAsk=null;break;
     case'hideMeal':{neverAsk=null;if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'pulled':{const pl=S.plans[k],f=S.fz.find(x=>String(x.id)===d.f);if(!pl)break;const prev={k,pr:pl.pr,fid:f&&f.id,moved:false};
+      if(f&&f.c>0){f.c--;f.f=(f.f||0)+1;prev.moved=true}S.have[k+'|'+pl.pr]=1;pullUndo=prev;
+      const el=document.getElementById('toast');el.innerHTML='<span>'+esc(f?f.n:pl.pr)+' is thawing in the fridge</span><button data-a="pullUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'pullUndo':{const u=pullUndo;if(!u)return;S.have[u.k+'|'+u.pr]=0;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}pullUndo=null;document.getElementById('toast').hidden=true;break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+7;saveUI();break;
     case'lessDays':UI.days=7;saveUI();scrollTo(0,0);break;
@@ -910,7 +915,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=92;
+const APP_V=93;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
