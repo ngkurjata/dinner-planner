@@ -110,6 +110,7 @@ button[disabled]{opacity:.4}
 .stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
 .delm{color:var(--warn);border-color:var(--warn);background:var(--bg);min-height:44px;padding:6px 22px;font-weight:600}
 .pullrow{align-items:center;margin-top:2px}.pulled{flex:none;min-height:32px;padding:2px 12px;font-size:13px;font-weight:700;color:var(--ok);border-color:var(--ok);background:var(--bg)}
+.phd{flex-wrap:nowrap;gap:6px}.phd h1{font-size:21px;white-space:nowrap}.phd button{padding:6px 10px;font-size:14px;white-space:nowrap}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -261,7 +262,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let pullUndo=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -391,6 +392,7 @@ function tasksAll(){const now=new Date(),out=[];
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||pl.done||proteinReady(k))continue;const f=cutOf(pl);if(!f||!f.h)continue;
     const s=slot(k,f.h),din=parse(k);din.setHours(18);if(din<now)continue;out.push({k,f,s,due:now>=s,ready:now>=s-24*36e5,late:(din-now)<f.h*36e5})}
   out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);const left={};S.fz.forEach(r=>left[r.n.toLowerCase()]=(left[r.n.toLowerCase()]||0)+(r.f||0));
+  for(const[k,pl]of Object.entries(S.plans))if(pl.pulled&&pl.pulled.moved&&!pl.done&&!pl.used){const f=S.fz.find(x=>x.id===pl.pulled.fid);if(f)left[f.n.toLowerCase()]=(left[f.n.toLowerCase()]||0)-1}
   out.forEach(t=>{const n=t.f.n.toLowerCase();if(left[n]>0){left[n]--;t.cov=true}});return out}
 const thaws=()=>tasksAll().filter(t=>!t.cov).sort((a,b)=>a.s-b.s);
 const covered=k=>tasksAll().some(t=>t.k===k&&t.cov);
@@ -403,12 +405,12 @@ const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 const EMO=v=>['–','🤮','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid&&y?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 function vPlan(){
-  let h='<div class="row"><h1 class="sp">Dinner Plans</h1><button data-a="tab" data-t="meals">All meals</button><button class="pri" data-a="addMeal">+ Add</button></div>';
+  let h='<div class="row phd"><h1 class="sp">Dinner Plans</h1>'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob" data-a="tab" data-t="todo">To do'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button data-a="tab" data-t="meals">Meals</button><button class="pri" data-a="addMeal" aria-label="Add a meal" style="font-size:20px;padding:2px 14px">+</button></div>';
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=18;
     if(showDone)h+='<div class="drow">';
-    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+(t?'<span class="drw pullrow"><span class="pull sp'+(t.due||t.late?' hot':'')+'">🧊 Pull '+esc(t.f.n)+(t.due||t.late?' now':' by '+slotTxt(t.s))+'</span><button class="pulled" data-a="pulled" data-k="'+k+'" data-f="'+t.f.id+'">✓ Pulled</button></span>':'')+dayWho(k)+'</div>';
+    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+dayWho(k)+'</div>';
     if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
   h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>7?'<button style="flex:1;text-align:center" data-a="lessDays">Show fewer days</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show 7 more days</button></div>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
@@ -492,7 +494,7 @@ function vFreezer(){
   h+='<div class="card" style="margin-top:20px"><h3>Add new item</h3><div class="row" style="margin-top:8px"><input id="fzN" placeholder="e.g. Chicken Breasts" style="flex:1 1 180px"><select id="fzP">'+PROT.filter(p=>!['None','Shrimp + Pork'].includes(p)).map(p=>'<option>'+p+'</option>').join('')+'</select></div><div class="row" style="margin-top:8px"><input id="fzC" type="number" min="1" value="1" style="width:64px" aria-label="Count"><button class="pri" data-a="newItem" data-v="fz">Add to freezer</button><button data-a="newItem" data-v="fr">Add to fridge</button></div><div class="small" style="margin-top:6px">If the item already exists, its count goes up.</div></div>';
   return h;
 }
-function vMeals(){
+function vMealsOld(){
   let h='<div class="row"><h1 class="sp">Meal Options</h1><button class="pri" data-a="addMeal">+ Add Meal</button></div><div class="mut">Your go-tos. Tap one to edit it.</div>';
   [...M].sort((a,b)=>avgFor(b,[])-avgFor(a,[])||a.n.localeCompare(b.n)).forEach(m=>{const lk=Object.keys(S.plans).filter(k=>S.plans[k].m===m.id&&(k<TODAY||(k===TODAY&&S.plans[k].done))).sort().pop();
     h+='<button class="card" style="display:block;width:100%" data-a="recipe" data-m="'+m.id+'"><div class="row"><h3 class="sp">'+esc(m.n)+'</h3><b>'+avgFor(m,[]).toFixed(1)+'</b></div><div class="row" style="margin-top:4px">'+m.pr.map(ptag).join('')+'<span class="tag">'+(m.q==='L'?'Long':'Quick')+'</span>'+(lk?'<span class="small">'+(d=>d>7?'7+ days ago':d===1?'1 day ago':d+' days ago')(diff(lk,TODAY))+'</span>':'')+'</div></button>'});
@@ -533,6 +535,15 @@ function mealBody(id,k,sel){
     (m.n?'<a class="findr" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Search online</a>':'')+'</div>'+(uploading===id?'<div class="small">Uploading…</div>':'');
   h+='</details>';
   h+='<details class="sec" data-sec="rat"'+(secOpen.rat?' open':'')+'><summary><h3>Your rating</h3></summary>'+rateTable(m,P.map(p=>p.id))+'</details>';
+  return h}
+function todoItems(){const out=[];
+  thaws().forEach(t=>{const pl=S.plans[t.k];out.push({k:t.k,f:t.f.id,done:false,txt:'Pull '+t.f.n+' from the freezer',sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
+  for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Pull '+pl.pulled.n+' from the freezer',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · thawing in the fridge'});
+  return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
+function vTodo(){const it=todoItems();
+  let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To do</h1>';
+  if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
+  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 function vMeals(){
   const hid=S.hide||{},me=UI.me,list=M.filter(m=>m.n&&!hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n)),gone=M.filter(m=>m.n&&hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n));
@@ -607,10 +618,10 @@ function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are y
 function render(){
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
-  document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals})[tab]||vHome)();
+  document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||!UI.me;nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);const on=tab===t||(t==='plan'&&tab==='meals');return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -624,7 +635,7 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case'me':UI.me=d.p;saveUI();tab='home';break;
     case'notme':UI.me=null;saveUI();break;
-    case'tab':{const from=tab;if(from===d.t&&!open&&!recipe)return;tab=d.t;open=recipe=null;try{if(from==='home'||tab==='meals')history.pushState({t:tab},'');else if(from==='meals'&&tab==='plan'&&history.state&&history.state.t==='meals'){history.back();return}else history.replaceState({t:tab},'')}catch(e){}scrollTo(0,0);break}
+    case'tab':{const from=tab;if(from===d.t&&!open&&!recipe)return;tab=d.t;open=recipe=null;try{if(from==='home'||tab==='meals'||tab==='todo')history.pushState({t:tab},'');else if((from==='meals'||from==='todo')&&tab==='plan'&&history.state&&history.state.t===from){history.back();return}else history.replaceState({t:tab},'')}catch(e){}scrollTo(0,0);break}
     case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
     case'open':{const pl=S.plans[k];secOpen={};exp=false;more=0;changing=null;if(pl&&pl.m&&MM[pl.m]){recipe=pl.m;recipeK=k;open=null}else{open=k;recipe=null;recipeK=null}}try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
     case'more':more++;break;
@@ -665,10 +676,10 @@ document.addEventListener('click',e=>{
     case'neverAsk':neverAsk=neverAsk===d.m?null:d.m;break;
     case'neverNo':neverAsk=null;break;
     case'hideMeal':{neverAsk=null;if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
-    case'pulled':{const pl=S.plans[k],f=S.fz.find(x=>String(x.id)===d.f);if(!pl)break;const prev={k,pr:pl.pr,fid:f&&f.id,moved:false};
-      if(f&&f.c>0){f.c--;f.f=(f.f||0)+1;prev.moved=true}S.have[k+'|'+pl.pr]=1;pullUndo=prev;
-      const el=document.getElementById('toast');el.innerHTML='<span>'+esc(f?f.n:pl.pr)+' is thawing in the fridge</span><button data-a="pullUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
-    case'pullUndo':{const u=pullUndo;if(!u)return;S.have[u.k+'|'+u.pr]=0;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}pullUndo=null;document.getElementById('toast').hidden=true;break}
+    case'todoChk':{const pl=S.plans[k];if(!pl)break;
+      if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}S.have[k+'|'+pl.pr]=0;delete pl.pulled;break}
+      const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0){f.c--;f.f=(f.f||0)+1;rec.moved=true}
+      S.have[k+'|'+pl.pr]=1;pl.pulled=rec;break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+7;saveUI();break;
     case'lessDays':UI.days=7;saveUI();scrollTo(0,0);break;
@@ -915,7 +926,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=93;
+const APP_V=94;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
