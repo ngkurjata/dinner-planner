@@ -580,7 +580,7 @@ function vSheet(k){
   // meals that don't fit tonight still show, at the very bottom, with the reason
   {const ids=new Set(opts.map(o=>o.m.id));LH=likelyHave();M.filter(m=>m.n&&!ids.has(m.id)&&!(S.hide||{})[m.id]).forEach(m=>{const r=score(k,m,c),no=c.eaters.filter(id=>rating(id,m.id)<=1).map(pname);
     opts.push(Object.assign(r,{unfit:1,tag:no.length?no.join(' & ')+' won\'t eat it':'Long meal, quick night'}))})}
-  h+='<h2>'+(pl&&pl.m?'Dinner':'Choose a dinner')+'</h2><div class="small" style="margin:-4px 0 6px">'+(pl&&pl.m?'Below are the other options, best first.':'Every meal, best match first. Tap a meal to see or edit it; tick the box to choose it.')+'</div>';
+  if(!cm)h+='<h2>'+(pl&&pl.m?'Dinner':'Choose a dinner')+'</h2><div class="small" style="margin:-4px 0 6px">'+(pl&&pl.m?'Below are the other options, best first.':'Every meal, best match first. Tap a meal to see or edit it; tick the box to choose it.')+'</div>';
   if(!opts.length)h+='<div class="mut">No meal fits. Try turning off Only quick meals.</div>';
   opts.forEach((x,ix)=>{let tag=x.tag||'';
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
@@ -906,7 +906,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=70;
+const APP_V=71;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
