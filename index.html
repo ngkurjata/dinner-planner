@@ -97,6 +97,8 @@ button[disabled]{opacity:.4}
 .tname{flex:1;min-width:0;font-size:17px;font-weight:700;padding:4px 8px;margin:-5px 0 -5px -9px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
 .qk{font-size:.85em}
 .sec{margin-top:12px;border-top:1px solid var(--line)}.sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary h3{margin:0;flex:1}.sec>summary::after{content:'▸';color:var(--mut);font-size:14px;transition:transform .15s}.sec[open]>summary::after{transform:rotate(90deg)}
+.wc.ws{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:46px;line-height:1.2}.wcs{font-size:12px;font-weight:700;color:var(--ink)}.wc:not(.on) .wcs{color:var(--mut)}
+.sdn{margin-top:10px;align-items:center}.sdn .tname{font-size:20px;margin:0}.sdn button{flex:none}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:48px;font-size:18px;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -198,7 +200,7 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let changing=null,secOpen={ing:false,rec:false},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -451,14 +453,14 @@ function mealBody(id,k,sel){
   const m=MM[id],src=S.src[id]||{},files=src.files||[],pl=k&&S.plans[k];let h='';
   h+='<label class="f">Name</label><input data-a2="eName" data-m="'+id+'" class="enm" value="'+esc(m.n)+'" placeholder="e.g. Jambalaya" style="width:100%;font-weight:700">';
   {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
-  h+='<details class="sec" data-sec="ing"'+(UI.secIng!==false?' open':'')+'><summary><h3>Ingredients</h3></summary>';
+  h+='<details class="sec" data-sec="ing"'+(secOpen.ing?' open':'')+'><summary><h3>Ingredients</h3></summary>';
   if(sel){h+='<div class="ihd"><span>Have it?</span><span class="sp"></span><span>Remove ingredient</span></div>'+groceryItems(k).map(i=>{
       if(i===pl.pr){const st=proteinStatus(k),hv=proteinReady(k),fzNote=!hv&&!/On list/.test(st.txt);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="cart" aria-hidden="true">'+(hv||fzNote?'':'🛒')+'</span><span class="sp"><span class="t">'+esc(i)+'</span>'+(fzNote?'<span class="pst'+(st.ok?' ok':st.warn?' warn':'')+'">'+esc(st.txt)+'</span>':'')+'</span></button><button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button></div>'}
       const hv=isHave(k+'|'+i);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="cart" aria-hidden="true">'+(hv?'':'🛒')+'</span><span class="t sp">'+esc(i)+'</span></button><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>'}).join('')}
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('');
   h+='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>'+
     '<details style="margin-top:8px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="5" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button></details>';
-  h+='</details><details class="sec" data-sec="rec"'+(UI.secRec?' open':'')+'><summary><h3>Recipe</h3></summary><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(3,m.steps.length+1)+'" placeholder="One step per line">'+esc(m.steps.join('\n'))+'</textarea>';
+  h+='</details><details class="sec" data-sec="rec"'+(secOpen.rec?' open':'')+'><summary><h3>Recipe</h3></summary><textarea data-a2="eSteps" data-m="'+id+'" rows="'+Math.max(3,m.steps.length+1)+'" placeholder="One step per line">'+esc(m.steps.join('\n'))+'</textarea>';
   if(src.url)h+='<div style="margin-top:6px"><a href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the recipe online ›</a></div>';
   files.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(f.type.startsWith('image/')?(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img class="src" src="'+esc(u)+'" alt="Recipe photo"></a>':'<div class="small">Loading photo…</div>'):(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>'))+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
   h+='<label class="f">Recipe link</label><div class="row"><input id="srcUrl" type="url" placeholder="https://…" value="'+esc(src.url)+'" style="flex:1"><button data-a="srcSave" data-m="'+id+'">Save</button></div>';
@@ -494,7 +496,18 @@ function vSheet(k){
     if(pl&&pl.m)h+='<h2>How was it?</h2>'+rateTable(MM[pl.m],c.eaters)+'<button class="link" data-a="recipe" data-m="'+pl.m+'">View recipe ›</button>';
     return h;
   }
-  h+='<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="wc'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>'+'</div>';
+  const cm=pl&&pl.m&&MM[pl.m]?MM[pl.m]:null;
+  const whoBox=withScore=>'<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y',sc=withScore?rating(p.id,cm.id):null;return'<button class="wc'+(y?' on':'')+(withScore?' ws':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'"'+(withScore?' aria-label="'+esc(p.n)+(y?' eating':' not eating')+', rates it '+sc+'"':'')+'><span>'+(y?'✓ ':'')+esc(p.n)+'</span>'+(withScore?'<span class="wcs">'+(sc>=1?'★ '+sc:'–')+'</span>':'')+'</button>'}).join('')+'</div></div>';
+  // a dinner is chosen: show just that dinner, with a Change button
+  if(cm&&changing!==k){
+    h+='<div class="row ohd sdn"><input class="tname" data-a2="eName" data-m="'+cm.id+'" value="'+esc(cm.n)+'" aria-label="Meal name">'+(cm.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+'<button data-a="change" data-k="'+k+'">Change</button></div>';
+    h+=whoBox(true);
+    if(c.eaters.some(id=>rating(id,cm.id)<=1))h+='<div class="small" style="color:var(--warn);margin-top:6px">Heads up: someone eating rated this 1.</div>';
+    h+=mealBody(cm.id,k,true).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');
+    return h;
+  }
+  h+=whoBox(false);
+  if(cm)h+='<div class="row" style="margin-top:10px"><span class="small sp">Pick a different dinner, or tap ✓ to clear it.</span><button data-a="changeNo">Keep '+esc(cm.n)+'</button></div>';
   const opts=[];if(pl&&pl.m&&MM[pl.m])opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
   opts.push(...recs(k,999));
   // meals that don't fit tonight still show, at the very bottom, with the reason
@@ -542,7 +555,7 @@ document.addEventListener('click',e=>{
     case'notme':UI.me=null;saveUI();break;
     case'tab':{const from=tab;if(from===d.t&&!open&&!recipe)return;tab=d.t;open=recipe=null;try{if(from==='home')history.pushState({t:tab},'');else history.replaceState({t:tab},'')}catch(e){}scrollTo(0,0);break}
     case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
-    case'open':open=k;recipe=null;exp=(S.plans[k]&&S.plans[k].m)||false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
+    case'open':open=k;recipe=null;changing=null;secOpen={ing:false,rec:false};exp=false;more=0;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}break;
     case'more':more++;break;
     case'exp':exp=exp===d.m?false:d.m;break;
     case'close':if(history.state&&history.state.o){history.back();return}open=recipe=null;break;
@@ -553,9 +566,11 @@ document.addEventListener('click',e=>{
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
     case'cook':S.ov[k]=S.ov[k]||{};S.ov[k].cook=d.p;break;
     case'choose':{const order=recs(k,999).map(r=>r.m.id),ix=order.indexOf(d.m);S.learn=S.learn||{};const L=S.learn[d.m]=S.learn[d.m]||{p:0,s:0};L.p++;
-      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});choose(k,d.m,d.p);more=0;exp=d.m;break}
+      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});choose(k,d.m,d.p);more=0;exp=false;changing=null;secOpen={ing:false,rec:false};break}
     case'chooseAny':choose(k,document.getElementById('any').value);break;
-    case'clear':delete S.plans[k];exp=false;break;
+    case'clear':delete S.plans[k];exp=false;changing=null;break;
+    case'change':changing=k;exp=false;more=0;secOpen={ing:false,rec:false};document.getElementById('panel').scrollTop=0;break;
+    case'changeNo':changing=null;secOpen={ing:false,rec:false};break;
     case'fill':for(let i=0;i<3;i++){const dk=add(i);if(!S.plans[dk]||!S.plans[dk].m){const r=recs(dk,1)[0];if(r)choose(dk,r.m.id,r.pr)}}break;
         case'idea':if(e.target.closest('button'))return;ideaOpen=ideaOpen===d.m?null:d.m;break;
     case'addIdea':{const o=JSON.parse(JSON.stringify(IDEAS.find(i=>i.id===d.m)));S.custom.push(o);addMeal(o);break}
@@ -627,7 +642,7 @@ document.addEventListener('change',e=>{
   }
   render();
 });
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){const o=e.target.open;if(e.target.dataset.sec==='ing')UI.secIng=o;else UI.secRec=o;saveUI();return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){secOpen[e.target.dataset.sec]=e.target.open;return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
 document.getElementById('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){open=recipe=null;render()}});
 // ---------- shared storage (Supabase) ----------
 const SB_URL='https://ocnadquwtochpjcfyqbp.supabase.co',SB_KEY='sb_publishable_NAF_zaQVYAtBOI9ZgrjP6A_VG5Q08gD';
@@ -819,7 +834,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=56;
+const APP_V=57;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
