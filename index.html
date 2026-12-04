@@ -37,7 +37,7 @@ select,input{font:inherit;font-size:16px;min-height:40px;padding:6px 8px;border-
 .tag.acc{background:var(--accbg);color:var(--acc)}.tag.w{background:transparent;border:1px solid var(--warn);color:var(--warn)}
 .dayhd{display:flex;gap:8px;align-items:baseline}
 .alert{border-color:var(--acc);background:var(--accbg)}.late{border-color:var(--warn)}
-.past{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.past{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
 nav button{flex:1;max-width:200px;border:0;border-radius:0;background:none;font-size:12px;line-height:1.2;padding:6px 2px;min-height:56px;color:var(--mut);text-align:center}
 .fhd{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;align-items:end;margin-top:20px;border-bottom:2px solid var(--ink);padding-bottom:4px}.fhd h2{margin:0}.fhd span{text-align:center;font-size:12px;color:var(--mut)}.fhd span b{font-size:15px;color:var(--ink)}
@@ -402,7 +402,7 @@ function vPlan(){
     if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
   h+='<button style="width:100%;text-align:center;margin-top:4px" data-a="moreDays">Show 7 more days</button>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to correct it or rate it</span></summary>';
-  for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t||'Other'):'<span class="mut">Not logged</span>')+'</span><span>'+(pl&&pl.pr?ptag(pl.pr):'')+'</span></div>'}
+  for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t||'Other'):'<span class="mut">Not logged</span>')+'</span></div>'}
   h+='</details>';
   return h;
 }
@@ -557,15 +557,18 @@ function vRecipe(id){
 function vSheet(k){
   const c=ctx(k),pl=S.plans[k],past=k<TODAY||isDone(k);
   let h='<div class="row"><h1 class="sp" style="font-size:20px">'+esc(dlabel(k))+'</h1><button data-a="close">Close</button></div>';
-  if(past){
-    if(k===TODAY)h+='<div class="small" style="margin-top:6px">Marked done. <button class="link" data-a="undone" data-k="'+k+'">Not done yet</button></div>';
-    h+='<label class="f" for="pm">What you had</label><select id="pm" data-a2="pastMeal" data-k="'+k+'"><option value="">Not logged</option>'+M.map(m=>'<option value="'+m.id+'" '+(pl&&pl.m===m.id?'selected':'')+'>'+esc(m.n)+'</option>').join('')+['Leftovers','Takeout','Other'].map(t=>'<option value="t:'+t+'" '+(pl&&!pl.m&&pl.t===t?'selected':'')+'>'+t+'</option>').join('')+'</select>';
-    h+='<label class="f" for="pp">Main protein</label><select id="pp" data-a2="pastProt" data-k="'+k+'"><option value="">—</option>'+PROT.map(p=>'<option '+(pl&&pl.pr===p?'selected':'')+'>'+p+'</option>').join('')+'</select>';
-    if(pl&&pl.m)h+='<h2>How was it?</h2>'+rateTable(MM[pl.m],c.eaters)+'<button class="link" data-a="recipe" data-m="'+pl.m+'">View recipe ›</button>';
-    return h;
-  }
   const cm=pl&&pl.m&&MM[pl.m]?MM[pl.m]:null;
   const whoBox=withScore=>'<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y',sc=withScore?rating(p.id,cm.id):null;return'<button class="wc'+(y?' on':'')+(withScore?' ws':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'"'+(withScore?' aria-label="'+esc(p.n)+(y?' eating':' not eating')+', rates it '+sc+'"':'')+'><span>'+(y?'✓ ':'')+esc(p.n)+'</span>'+(withScore?'<span class="wcs">'+(sc>=1?'★ '+sc:'–')+'</span>':'')+'</button>'}).join('')+'</div></div>';
+  if(past){
+    if(k===TODAY)h+='<div class="small" style="margin-top:6px">Marked done. <button class="link" data-a="undone" data-k="'+k+'">Not done yet</button></div>';
+    if(cm&&changing!==k){
+      h+='<div class="row ohd sdn"><input class="tname" data-a2="eName" data-m="'+cm.id+'" value="'+esc(cm.n)+'" aria-label="Meal name">'+(cm.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+'<button data-a="change" data-k="'+k+'">Change</button></div>';
+      h+=whoBox(true)+mealBody(cm.id,k,false).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');
+      return h}
+    h+='<label class="f" for="pm">What did you have?</label><select id="pm" data-a2="pastMeal" data-k="'+k+'"><option value="">Not logged</option>'+M.map(m=>'<option value="'+m.id+'" '+(pl&&pl.m===m.id?'selected':'')+'>'+esc(m.n)+'</option>').join('')+['Leftovers','Takeout','Other'].map(t=>'<option value="t:'+t+'" '+(pl&&!pl.m&&pl.t===t?'selected':'')+'>'+t+'</option>').join('')+'</select>';
+    if(cm)h+='<button style="margin-top:10px" data-a="changeNo">Done</button>';
+    return h;
+  }
   // a dinner is chosen: show just that dinner, with a Change button
   if(cm&&changing!==k){
     h+='<div class="row ohd sdn"><input class="tname" data-a2="eName" data-m="'+cm.id+'" value="'+esc(cm.n)+'" aria-label="Meal name">'+(cm.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+'<button data-a="change" data-k="'+k+'">Change</button></div>';
@@ -706,7 +709,7 @@ document.addEventListener('change',e=>{
     case'eName':{const v=t.value.trim();if(v)editMeal(t.dataset.m,{n:v});save();setTimeout(softRender,0);return}
     case'eIng':editMeal(t.dataset.m,{ing:lines(t.value)});save();return;
     case'eSteps':editMeal(t.dataset.m,{steps:lines(t.value)});save();return;
-    case'pastMeal':{const v=t.value;if(!v){delete S.plans[k];break}if(v.startsWith('t:'))S.plans[k]={m:null,t:v.slice(2),pr:(S.plans[k]||{}).pr||'Other'};else S.plans[k]={m:v,pr:MM[v].pr[0]};break}
+    case'pastMeal':{changing=null;const v=t.value;if(!v){delete S.plans[k];break}if(v.startsWith('t:'))S.plans[k]={m:null,t:v.slice(2),pr:(S.plans[k]||{}).pr||'Other'};else S.plans[k]={m:v,pr:MM[v].pr[0]};break}
     case'pastProt':S.plans[k]=S.plans[k]||{m:null,t:'Other'};S.plans[k].pr=t.value;break;
     case'upProt':{const pl=S.plans[k];pl.pr=t.value;pl.cut=cutPlan(MM[pl.m],pl.pr,k).cut;break}
     case'upCut':{const pl=S.plans[k];pl.cut=t.value===''?null:+t.value;break}
@@ -906,7 +909,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=71;
+const APP_V=72;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
