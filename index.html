@@ -103,7 +103,7 @@ button[disabled]{opacity:.4}
 .findr{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;cursor:pointer;background:var(--bg);border:1.5px solid var(--acc);border-radius:10px;color:var(--acc);font-weight:700;text-decoration:none;font-size:15px}
 .tag.g{color:var(--ok);border:1px solid var(--ok);background:none}
 .mrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;text-align:left;font-size:16px;min-height:52px}.mrow[hidden],.mwrap[hidden]{display:none}.mrow{cursor:pointer}.mst{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}.mchev{color:var(--mut);font-size:22px;line-height:1}
-.dwho{display:flex;gap:4px;width:100%;margin-top:8px}.dwe{display:block;font-size:24px;line-height:1.15}.dw{flex:1;min-width:0;min-height:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:12px;border-radius:7px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);background:var(--bg)}.dw.on{color:var(--acc);border-color:var(--acc)}
+.dwho{display:flex;gap:4px;width:100%;margin-top:8px}.dwe{display:block;font-size:24px;line-height:1;height:24px;margin-bottom:3px}.dw{flex:1;min-width:0;min-height:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:12px;border-radius:7px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);background:var(--bg)}.dw.on{color:var(--acc);border-color:var(--acc)}
 .chg{flex:none;min-height:30px;padding:2px 12px;font-size:13px;border-radius:8px;background:var(--bg)}.dcard2{cursor:pointer}
 .xbtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;text-align:center;color:var(--mut)}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
@@ -112,6 +112,7 @@ button[disabled]{opacity:.4}
 .pullrow{align-items:center;margin-top:2px}.pulled{flex:none;min-height:32px;padding:2px 12px;font-size:13px;font-weight:700;color:var(--ok);border-color:var(--ok);background:var(--bg)}
 .phd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.phd .hb{min-height:44px;text-align:center;font-weight:600;white-space:nowrap}.ghd{flex-wrap:nowrap;gap:6px}.ghd h1{white-space:nowrap;font-size:21px}.ghd button{padding:6px 9px;white-space:nowrap}
 .wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
+.dw:has(.dwe){padding:6px 2px;gap:0}.dw:has(.dwe)>span:last-child{line-height:1.2}.wc.ws{padding:6px 2px}.wc.ws .wcs.emo{line-height:1;height:24px;margin-top:3px}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -936,7 +937,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=104;
+const APP_V=105;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
