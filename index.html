@@ -95,6 +95,7 @@ button[disabled]{opacity:.4}
 .donebtn{flex:none;border:2px solid var(--ok);color:var(--ok);background:var(--bg);font-weight:700;border-radius:12px;padding:0 12px;text-align:center}
 .dcard2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:6px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left}
 .tname{flex:1;min-width:0;font-size:17px;font-weight:700;padding:4px 8px;margin:-5px 0 -5px -9px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
+.qk{font-size:.85em}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:48px;font-size:18px;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -216,7 +217,7 @@ function ctx(k){
   // per day: who's eating (Y/N) and whether it's a quick night. Everyone eats unless changed.
   const ov=S.ov[k]||{},e=ov.e||{},eat={};
   P.forEach(p=>{eat[p.id]=e[p.id]==='N'?'N':'Y'});
-  const quick=ov.q!==undefined?!!ov.q:Object.values(e).includes('Q');
+  const quick=false; // quick-night switch removed; quick meals are marked with ⚡ instead
   return{eat,eaters:P.filter(p=>eat[p.id]==='Y').map(p=>p.id),cs:[],quick};
 }
 // nearest other day (past or planned future) matching a test
@@ -339,7 +340,7 @@ function vPlan(){
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=18;
     if(showDone)h+='<div class="drow">';
-    h+='<button class="dcard2" data-a="open" data-k="'+k+'"><span class="dd2">'+esc(dlabel(k))+'</span><span class="drw"><span class="dn2">'+(m?esc(m.n):'<span class="mut">Undecided</span>')+'</span>'+(m&&pl.by?'<span class="by">'+esc(pname(pl.by))+'\'s choice</span>':'')+'</span>'+(t?'<span class="pull'+(t.due||t.late?' hot':'')+'">🧊 Pull '+esc(t.f.n)+(t.due||t.late?' now':' by '+slotTxt(t.s))+'</span>':'')+'</button>';
+    h+='<button class="dcard2" data-a="open" data-k="'+k+'"><span class="dd2">'+esc(dlabel(k))+'</span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+(m&&pl.by?'<span class="by">'+esc(pname(pl.by))+'\'s choice</span>':'')+'</span>'+(t?'<span class="pull'+(t.due||t.late?' hot':'')+'">🧊 Pull '+esc(t.f.n)+(t.due||t.late?' now':' by '+slotTxt(t.s))+'</span>':'')+'</button>';
     if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
   h+='<button style="width:100%;text-align:center;margin-top:4px" data-a="moreDays">Show 7 more days</button>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to correct it or rate it</span></summary>';
@@ -495,8 +496,7 @@ function vSheet(k){
     if(pl&&pl.m)h+='<h2>How was it?</h2>'+rateTable(MM[pl.m],c.eaters)+'<button class="link" data-a="recipe" data-m="'+pl.m+'">View recipe ›</button>';
     return h;
   }
-  h+='<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="wc'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>'+
-    '<button class="sw qsw'+(c.quick?' on':'')+'" data-a="qn" data-k="'+k+'" data-v="'+(c.quick?0:1)+'" aria-pressed="'+c.quick+'"><span class="knob"></span>⚡ Only quick meals</button></div>';
+  h+='<div class="who"><div class="whol">Who\'s eating?</div><div class="whos">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="wc'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'">'+(y?'✓ ':'')+esc(p.n)+'</button>'}).join('')+'</div>'+'</div>';
   const opts=[];if(pl&&pl.m&&MM[pl.m])opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
   opts.push(...recs(k,999));
   // meals that don't fit tonight still show, at the very bottom, with the reason
@@ -508,7 +508,7 @@ function vSheet(k){
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(ix===1&&pl&&pl.m&&!x.unfit)h+='<h2 style="margin-top:18px">Other options</h2>';
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+(exp===x.m.id?'<input class="tname" data-a2="eName" data-m="'+x.m.id+'" value="'+esc(x.m.n)+'" aria-label="Meal name" placeholder="Meal name">':'<b style="font-size:17px">'+esc(x.m.n)+'</b>')+'<span class="small">'+x.avg.toFixed(1)+'</span>'+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'">🚫 Never</button>')+'</div>'+(tag&&!/thaw|freezer/i.test(tag)?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+(exp===x.m.id?'<input class="tname" data-a2="eName" data-m="'+x.m.id+'" value="'+esc(x.m.n)+'" aria-label="Meal name" placeholder="Meal name">':'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>')+'<span class="small">'+x.avg.toFixed(1)+'</span>'+(x.sel?'':'<button class="nev" data-a="neverAsk" data-m="'+x.m.id+'">🚫 Never</button>')+'</div>'+(tag&&!/thaw|freezer/i.test(tag)?'<div class="row" style="margin-top:4px"><span class="tag w">'+esc(tag)+'</span></div>':'')+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -821,7 +821,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=53;
+const APP_V=54;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
