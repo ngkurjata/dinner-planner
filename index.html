@@ -107,6 +107,7 @@ button[disabled]{opacity:.4}
 .chg{flex:none;min-height:30px;padding:2px 12px;font-size:13px;border-radius:8px;background:var(--bg)}.dcard2{cursor:pointer}
 .xbtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;text-align:center;color:var(--mut)}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
+.stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -574,13 +575,13 @@ function vSheet(k){
     h+='<label class="f" for="pm">What did you have?</label><select id="pm" data-a2="pastMeal" data-k="'+k+'"><option value="">Not logged</option>'+M.map(m=>'<option value="'+m.id+'" '+(pl&&pl.m===m.id?'selected':'')+'>'+esc(m.n)+'</option>').join('')+['Leftovers','Takeout','Other'].map(t=>'<option value="t:'+t+'" '+(pl&&!pl.m&&pl.t===t?'selected':'')+'>'+t+'</option>').join('')+'</select>';
     return h;
   }
-  h+=whoBox(false);
+  h='<div class="stick">'+h+whoBox(false)+'</div>';
   const opts=[];if(pl&&pl.m&&MM[pl.m])opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
   opts.push(...recs(k,999));
   // meals that don't fit tonight still show, at the very bottom, with the reason
   {const ids=new Set(opts.map(o=>o.m.id));LH=likelyHave();M.filter(m=>m.n&&!ids.has(m.id)&&!(S.hide||{})[m.id]).forEach(m=>{const r=score(k,m,c),no=c.eaters.filter(id=>rating(id,m.id)<=1).map(pname);
     opts.push(Object.assign(r,{unfit:1,tag:no.length?no.join(' & ')+' won\'t eat it':'Long meal, quick night'}))})}
-  h+='<h2>Choose a dinner</h2><div class="small" style="margin:-4px 0 6px">Best match first. Tap a meal to see it; tick the box to choose it.</div>';
+  h+='<h2>Choose a dinner</h2>';
   if(!opts.length)h+='<div class="mut">No meal fits. Try turning off Only quick meals.</div>';
   opts.forEach((x,ix)=>{let tag=x.tag||'';
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
@@ -908,7 +909,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=87;
+const APP_V=88;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
