@@ -599,7 +599,7 @@ function vSheet(k){
   }
   h='<div class="stick">'+h+whoBox(false)+'</div>';
   const opts=[];if(pl&&pl.m&&MM[pl.m])opts.push({sel:1,m:MM[pl.m],pr:pl.pr,avg:avgFor(MM[pl.m],c.eaters)});
-  opts.push(...recs(k,999));
+  {const rs=recs(k,999),pv=pl&&pl.prev,ix=pv?rs.findIndex(x=>x.m.id===pv):-1;if(ix>0){const [x]=rs.splice(ix,1);rs.unshift(x)}if(ix>=0)rs[0].tag='Previous pick';opts.push(...rs)}
   // meals that don't fit tonight still show, at the very bottom, with the reason
   {const ids=new Set(opts.map(o=>o.m.id));LH=likelyHave();M.filter(m=>m.n&&!ids.has(m.id)&&!(S.hide||{})[m.id]).forEach(m=>{const r=score(k,m,c),no=c.eaters.filter(id=>rating(id,m.id)<=1).map(pname);
     opts.push(Object.assign(r,{unfit:1,tag:no.length?no.join(' & ')+' won\'t eat it':'Long meal, quick night'}))})}
@@ -608,7 +608,7 @@ function vSheet(k){
   opts.forEach((x,ix)=>{let tag=x.tag||'';
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>'+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood='<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+(x.m.q==='Q'?' <span class="qk" title="Quick" aria-label="Quick">⚡</span>':'')+'</b>'+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood='<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':/^Previous/.test(tag)?'':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">Remove <b>'+esc(x.m.n)+'</b> from suggestions for good?</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Yes, never</button><button data-a="neverNo">Cancel</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -657,7 +657,7 @@ document.addEventListener('click',e=>{
     case'qn':{const o=S.ov[k]=S.ov[k]||{};o.q=d.v==='1';if(o.e)for(const p in o.e)if(o.e[p]==='Q')o.e[p]='Y';break}
     case'cook':S.ov[k]=S.ov[k]||{};S.ov[k].cook=d.p;break;
     case'choose':{const order=recs(k,999).map(r=>r.m.id),ix=order.indexOf(d.m);S.learn=S.learn||{};const L=S.learn[d.m]=S.learn[d.m]||{p:0,s:0};L.p++;
-      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});choose(k,d.m,d.p);more=0;exp=false;changing=null;secOpen={};const nm=MM[d.m].n,lbl=dlabel(k);open=null;recipe=null;recipeK=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
+      order.slice(0,Math.min(ix,5)).forEach(id=>{const o=S.learn[id]=S.learn[id]||{p:0,s:0};o.s++});{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m,d.p);if(was&&was!==d.m)S.plans[k].prev=was}more=0;exp=false;changing=null;secOpen={};const nm=MM[d.m].n,lbl=dlabel(k);open=null;recipe=null;recipeK=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
     case'chooseAny':choose(k,document.getElementById('any').value);break;
     case'clear':delete S.plans[k];exp=false;changing=null;break;
     case'change':open=k;recipe=null;recipeK=null;changing=k;exp=false;more=0;secOpen={};try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}setTimeout(()=>{document.getElementById('panel').scrollTop=0},0);break;
@@ -935,7 +935,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=96;
+const APP_V=97;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
