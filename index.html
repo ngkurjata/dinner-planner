@@ -395,7 +395,7 @@ function slotTxt(s){const k=key(s),d=diff(TODAY,k);return(d===0?'Today':d===1?'T
 const proteinReady=k=>{const pl=S.plans[k];return!!(pl&&pl.pr&&S.have[k+'|'+pl.pr])};
 function proteinStatus(k){const pl=S.plans[k],m=MM[pl.m];if(proteinReady(k))return{ok:1,txt:'Ready'};
   const f=cutOf(pl);if(f&&!f.h)return{ok:1,txt:'Cook from frozen'};
-  if(f){if(covered(k))return{ok:1,txt:'In fridge, thawing'};const t=thaws().find(x=>x.k===k);return{txt:'🧊 Pull '+f.n+' '+(t&&(t.due||t.late)?'now':'by '+slotTxt(t?t.s:slot(k,f.h)))+'. Tick once it\'s in the fridge',warn:!!(t&&t.late)}}
+  if(f){const t=tasksAll().find(x=>x.k===k);return{txt:'🧊 Pull '+f.n+' '+(t&&(t.due||t.late)?'now':'by '+slotTxt(t?t.s:slot(k,f.h)))+'. Tick once it\'s in the fridge',warn:!!(t&&t.late)}}
   if(m.nofz)return{txt:'🛒 On list'};
   const st=cutPlan(m,pl.pr,k).st;return{txt:st==='late'?'Too late to thaw from the freezer. Buy it, or tick if you already have it ready':'🛒 On list. None in the freezer',warn:st==='late'}}
 const isDone=k=>{const pl=S.plans[k];return!!(pl&&pl.done)};
@@ -550,9 +550,9 @@ function mealBody(id,k,sel){
 // freezer to-dos: every chosen dinner in the next 3 days whose meat lives in the freezer gets one, and it stays until
 // someone checks it off. Ones further out show up once their thaw time is close.
 function todoItems(){const out=[],soon=add(3);
-  tasksAll().forEach(t=>{if(t.cov&&t.k>soon)return;const pl=S.plans[t.k];
-    out.push({k:t.k,f:t.f.id,mv:!t.cov,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
-      sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.cov?'one may already be in the fridge, check':(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':'')),hot:!t.cov&&(t.due||t.late)})});
+  tasksAll().forEach(t=>{const pl=S.plans[t.k];
+    out.push({k:t.k,f:t.f.id,mv:true,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
+      sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
   for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+pl.pulled.n+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function vTodo(){const it=todoItems();
@@ -941,7 +941,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=106;
+const APP_V=107;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
