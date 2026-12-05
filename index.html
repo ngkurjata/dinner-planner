@@ -403,7 +403,7 @@ function tasksAll(){const now=new Date(),out=[];
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||pl.done||proteinReady(k))continue;const f=cutOf(pl);if(!f||!f.h)continue;
     const s=slot(k,f.h),din=parse(k);din.setHours(18);if(din<now)continue;out.push({k,f,s,due:now>=s,ready:now>=s-24*36e5,late:(din-now)<f.h*36e5})}
   out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);const left={};S.fz.forEach(r=>left[r.n.toLowerCase()]=(left[r.n.toLowerCase()]||0)+(r.f||0));
-  for(const[k,pl]of Object.entries(S.plans))if(pl.pulled&&pl.pulled.moved&&!pl.done&&!pl.used){const f=S.fz.find(x=>x.id===pl.pulled.fid);if(f)left[f.n.toLowerCase()]=(left[f.n.toLowerCase()]||0)-1}
+  for(const[k,pl]of Object.entries(S.plans))if(pl.pulled&&pl.pulled.fid!=null&&!pl.done&&!pl.used){const f=S.fz.find(x=>x.id===pl.pulled.fid);if(f)left[f.n.toLowerCase()]=(left[f.n.toLowerCase()]||0)-1}
   out.forEach(t=>{const n=t.f.n.toLowerCase();if(left[n]>0){left[n]--;t.cov=true}});return out}
 const thaws=()=>tasksAll().filter(t=>!t.cov).sort((a,b)=>a.s-b.s);
 const covered=k=>tasksAll().some(t=>t.k===k&&t.cov);
@@ -547,14 +547,18 @@ function mealBody(id,k,sel){
   h+='</details>';
   h+='<details class="sec" data-sec="rat"'+(secOpen.rat?' open':'')+'><summary><h3>Your rating</h3></summary>'+rateTable(m,P.map(p=>p.id))+'</details>';
   return h}
-function todoItems(){const out=[];
-  thaws().forEach(t=>{const pl=S.plans[t.k];out.push({k:t.k,f:t.f.id,done:false,txt:'Pull '+t.f.n+' from the freezer',sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
-  for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Pull '+pl.pulled.n+' from the freezer',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · thawing in the fridge'});
+// freezer to-dos: every chosen dinner in the next 3 days whose meat lives in the freezer gets one, and it stays until
+// someone checks it off. Ones further out show up once their thaw time is close.
+function todoItems(){const out=[],soon=add(3);
+  tasksAll().forEach(t=>{if(t.cov&&t.k>soon)return;const pl=S.plans[t.k];
+    out.push({k:t.k,f:t.f.id,mv:!t.cov,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
+      sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.cov?'one may already be in the fridge, check':(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':'')),hot:!t.cov&&(t.due||t.late)})});
+  for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+pl.pulled.n+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function vTodo(){const it=todoItems();
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To Do List</h1>';
   if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
-  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
+  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 function vMeals(){
   const hid=S.hide||{},me=UI.me,list=M.filter(m=>m.n&&!hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n)),gone=M.filter(m=>m.n&&hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n));
@@ -617,7 +621,7 @@ function vSheet(k){
   return h;
 }
 function vHome(){
-  const tw=thaws().filter(x=>x.ready||x.due||x.late),pu=tw.length,phot=tw.some(x=>x.due||x.late),tn=tonightNeeds();
+  const tw=todoItems().filter(x=>!x.done),pu=tw.length,phot=tw.some(x=>x.hot),tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:'Undecided'),sub2=tn?tn+' needed tonight':'Nothing needed tonight';
   const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b><span class="small">'+esc(sub)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
@@ -632,7 +636,7 @@ function render(){
   document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||!UI.me;nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?thaws().filter(x=>x.ready||x.due||x.late):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.due||x.late);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -689,7 +693,7 @@ document.addEventListener('click',e=>{
     case'hideMeal':{neverAsk=null;if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'todoChk':{const pl=S.plans[k];if(!pl)break;
       if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}S.have[k+'|'+pl.pr]=0;delete pl.pulled;break}
-      const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0){f.c--;f.f=(f.f||0)+1;rec.moved=true}
+      const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
       S.have[k+'|'+pl.pr]=1;pl.pulled=rec;break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+3;saveUI();break;
@@ -937,7 +941,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=105;
+const APP_V=106;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
