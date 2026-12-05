@@ -439,7 +439,12 @@ function groceryRows(){const rows={};
     for(const i of groceryItems(k)){const n=i.toLowerCase(),r=rows[n]=rows[n]||{n:i,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
   return Object.values(rows)}
 // items still needed for tonight's dinner (drives the Grocery List badge)
-function tonightNeeds(){const pl=S.plans[TODAY];if(!pl||!pl.m||!MM[pl.m]||pl.done)return 0;return groceryItems(TODAY).filter(i=>!isHave(TODAY+'|'+i)).length}
+// grocery items still to get, split by when they're first needed (manual adds count as "other")
+function grocCounts(){const c={today:0,tom:0,other:0},tm=add(1);
+  groceryRows().forEach(r=>{const need=r.keys.filter(x=>!isHave(x));if(!need.length)return;const k=need.map(x=>x.slice(0,x.indexOf('|'))).sort()[0];if(k===TODAY)c.today++;else if(k===tm)c.tom++;else c.other++});
+  const seen=new Set(groceryRows().map(r=>r.n.toLowerCase()));Object.values(S.gx).forEach(g=>{if(!g.done&&!seen.has(g.n.toLowerCase()))c.other++});return c}
+// badge: anything needed today or tomorrow
+function tonightNeeds(){const c=grocCounts();return c.today+c.tom}
 // keep the screen awake while shopping (Screen Wake Lock); the phone drops it when the app is hidden, so re-ask on return
 let wake=null;
 async function applyWake(){try{if(UI.keepOn&&document.visibilityState==='visible'&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
@@ -629,11 +634,11 @@ function vSheet(k){
 function vHome(){
   const tw=todoItems().filter(x=>!x.done),pu=tw.length,phot=tw.some(x=>x.hot),tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
-  const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:'Undecided'),sub2=tn?tn+' needed tonight':'Nothing needed tonight';
+  const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
   const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b><span class="small">'+esc(sub)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
-    btn('plan','🍽️','Dinner Plans',pu?'🧊 '+pu+' to pull from freezer':sub1,pu,phot,'to pull from the freezer')+
-    btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed tonight')+'</div>';
+    btn('plan','🍽️','Dinner Plans',pu?'🧊 '+pu+' on the To Do List':sub1,pu,phot,'to pull from the freezer')+
+    btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>';
 }
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 function render(){
@@ -642,7 +647,7 @@ function render(){
   document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||!UI.me;nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed tonight':' to pull from the freezer')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' on the to do list')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -947,7 +952,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=111;
+const APP_V=112;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
