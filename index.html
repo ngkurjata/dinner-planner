@@ -104,7 +104,7 @@ button[disabled]{opacity:.4}
 .tag.g{color:var(--ok);border:1px solid var(--ok);background:none}
 .mrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:12px 4px;text-align:left;font-size:16px;min-height:52px}.mrow[hidden],.mwrap[hidden]{display:none}.mrow{cursor:pointer}.mst{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}.mchev{color:var(--mut);font-size:22px;line-height:1}
 .dwho{display:flex;gap:4px;width:100%;margin-top:8px}.dwe{display:block;font-size:24px;line-height:1;height:24px;margin-bottom:3px}.dw{flex:1;min-width:0;min-height:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:12px;border-radius:7px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);background:var(--bg)}.dw.on{color:var(--acc);border-color:var(--acc)}
-.chg{flex:none;min-height:30px;padding:2px 12px;font-size:13px;border-radius:8px;background:var(--bg)}.dcard2{cursor:pointer}
+.chg.dn{color:var(--ok);border-color:var(--ok);font-weight:700;margin-right:6px}.chg{flex:none;min-height:30px;padding:2px 12px;font-size:13px;border-radius:8px;background:var(--bg)}.dcard2{cursor:pointer}
 .xbtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;text-align:center;color:var(--mut)}
 .moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}.md{display:flex;flex-direction:column;align-items:center;color:var(--ink);min-width:0}.md .me{font-size:28px;line-height:1.1}.md .mn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.md.off{opacity:.35}.wcs.emo{font-size:24px;line-height:1.1}
 .stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
@@ -424,9 +424,8 @@ function vPlan(){
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR;
-    if(showDone)h+='<div class="drow">';
-    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span><button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+dayWho(k)+'</div>';
-    if(showDone)h+='<button class="donebtn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button></div>'}
+    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span>'+(showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+'<button class="chg" data-a="change" data-k="'+k+'">'+(m?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+dayWho(k)+'</div>';
+  }
   h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>3?'<button style="flex:1;text-align:center" data-a="lessDays">Show less</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show more</button></div>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
   for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t||'Other'):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
@@ -948,7 +947,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=110;
+const APP_V=111;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
