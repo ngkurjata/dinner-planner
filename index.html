@@ -111,7 +111,7 @@ button[disabled]{opacity:.4}
 .delm{color:var(--warn);border-color:var(--warn);background:var(--bg);min-height:44px;padding:6px 22px;font-weight:600}
 .pullrow{align-items:center;margin-top:2px}.pulled{flex:none;min-height:32px;padding:2px 12px;font-size:13px;font-weight:700;color:var(--ok);border-color:var(--ok);background:var(--bg)}
 .phd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.phd .hb{min-height:44px;text-align:center;font-weight:600;white-space:nowrap}.ghd{flex-wrap:nowrap;gap:6px}.ghd h1{white-space:nowrap;font-size:21px}.ghd button{padding:6px 9px;white-space:nowrap}
-.wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.gi.maybe .box{background:#f4b400;border-color:#f4b400;color:#111;font-weight:800}.mby{display:inline-block;font-size:11px;font-weight:700;text-transform:none;color:#8a5a00;background:#fff3cd;border:1px solid #f4b400;border-radius:8px;padding:0 6px;vertical-align:2px}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
+.wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.gi.maybe .box{background:#f4b400;border-color:#f4b400;color:#111;font-weight:800}.mbe{font-size:20px;line-height:1;vertical-align:-2px;margin-left:4px}.mby{display:inline-block;font-size:11px;font-weight:700;text-transform:none;color:#8a5a00;background:#fff3cd;border:1px solid #f4b400;border-radius:8px;padding:0 6px;vertical-align:2px}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
 .dw:has(.dwe){padding:6px 2px;gap:0}.dw:has(.dwe)>span:last-child{line-height:1.2}.wc.ws{padding:6px 2px}.wc.ws .wcs.emo{line-height:1;height:24px;margin-top:3px}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
@@ -476,7 +476,7 @@ function vGroc(){
   let h='<div class="row ghd"><h1 class="sp">Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Unchecked ingredients for upcoming selected dinners are automatically added to this list.</div><div id="gaddslot"></div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
-    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.mb&&!f?' <span class="mby" title="You might already have this">? maybe</span>':'')+'</span>'+(w?'<span class="when'+(w==='Tonight'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
+    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">🤔</span>':'')+'</span>'+(w?'<span class="when'+(w==='Tonight'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
   return h+'<div class="small mut" style="margin:10px 0 8px">Unchecked ingredients for upcoming selected dinners are automatically added to this list.</div><div id="gaddslot"></div>';
 }
 // drag to reorder (works with touch and mouse via pointer events)
@@ -952,7 +952,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=112;
+const APP_V=113;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
