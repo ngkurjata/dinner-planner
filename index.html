@@ -130,6 +130,7 @@ nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .panel{position:absolute;left:0;right:0;bottom:0;top:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:0;padding-top:calc(14px + env(safe-area-inset-top)) !important;overflow:auto;padding:14px 14px 40px}
 .gi{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px}
 .box{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;flex:none;display:grid;place-items:center;font-size:14px}
+.ing3 .box{width:36px;height:36px;border-radius:9px;font-size:19px;font-weight:800}.ing3.need .box{font-size:18px}.ing3{gap:14px}
 .gi.have .box{background:var(--acc);border-color:var(--acc);color:#fff}.gi.have .t{text-decoration:line-through;color:var(--mut)}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px 3px;text-align:center;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 td button{min-height:36px;padding:2px 6px;font-size:12px;width:100%;text-align:center}
@@ -369,7 +370,7 @@ function cutPlan(m,pr,k){
   // a meal that names its cuts only uses those (Ribs never borrow Pork Loin)
   const order=m.cuts&&m.cuts.length?m.cuts.map(n=>S.fz.find(f=>f.n===n)).filter(Boolean):S.fz.filter(f=>!SPECIFIC.has(f.n));
   let f=order.find(f=>has(f)&&intime(f));if(f)return{cut:f.id,st:'ok'};
-  return order.find(has)?{cut:null,st:'late'}:{cut:null,st:'none'};
+  f=order.find(has);return f?{cut:f.id,st:'late'}:{cut:null,st:'none'};
 }
 function choose(k,mid,pr){const m=MM[mid];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};if(typeof UI!=='undefined'&&UI.me)S.plans[k].by=UI.me}
 // an added ingredient that is really the meat (a freezer item like "Bacon", or just "beef") becomes the meal's protein,
@@ -386,14 +387,14 @@ const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
 // the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
 function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],items=[...m.ing];if(pl.pr&&pl.pr!=='None'&&!items.some(i=>i.toLowerCase()===pl.pr.toLowerCase()))items.unshift(pl.pr);return items}
 const isMaybe=x=>S.have[x]===2;
-function isHave(x){if(x in S.have&&S.have[x]){if(S.have[x]===2)return false;return true}const i=x.indexOf('|'),k=x.slice(0,i),n=x.slice(i+1),pl=S.plans[k];return!!(pl&&pl.pr===n&&cutOf(pl))}
+function isHave(x){if(x in S.have)return S.have[x]===1||S.have[x]===true;const i=x.indexOf('|'),k=x.slice(0,i),n=x.slice(i+1),pl=S.plans[k];return!!(pl&&pl.pr===n&&cutOf(pl))}
 const cutOf=pl=>pl.cut==null?null:S.fz.find(f=>f.id===pl.cut);
 function slot(k,h){const t=parse(k);t.setHours(18);t.setTime(t-h*36e5);const s=new Date(t);
   if(t.getHours()>=20)s.setHours(20,0,0,0);else if(t.getHours()>=7)s.setHours(7,0,0,0);else{s.setDate(s.getDate()-1);s.setHours(20,0,0,0)}return s}
 function slotTxt(s){const k=key(s),d=diff(TODAY,k);return(d===0?'Today':d===1?'Tomorrow':WD[s.getDay()])+' '+(s.getHours()===20?'8 PM':'7 AM')}
 // pull tasks for planned meals; a task is covered once that item is already in the fridge
 // the protein row on a dinner is the single answer to "is the meat ready?" Ticking it overrides freezer and buy warnings.
-const proteinReady=k=>{const pl=S.plans[k];return!!(pl&&pl.pr&&S.have[k+'|'+pl.pr]===1)};
+const proteinReady=k=>{const pl=S.plans[k];return!!(pl&&pl.pr&&isHave(k+'|'+pl.pr))};
 function proteinStatus(k){const pl=S.plans[k],m=MM[pl.m];if(proteinReady(k))return{ok:1,txt:'Ready'};
   const f=cutOf(pl);if(f&&!f.h)return{ok:1,txt:'Cook from frozen'};
   if(f){const t=tasksAll().find(x=>x.k===k);return{txt:'🧊 Pull '+f.n+' '+(t&&(t.due||t.late)?'now':'by '+slotTxt(t?t.s:slot(k,f.h)))+'. Tick once it\'s in the fridge',warn:!!(t&&t.late)}}
@@ -401,7 +402,7 @@ function proteinStatus(k){const pl=S.plans[k],m=MM[pl.m];if(proteinReady(k))retu
   const st=cutPlan(m,pl.pr,k).st;return{txt:st==='late'?'Too late to thaw from the freezer. Buy it, or tick if you already have it ready':'🛒 On list. None in the freezer',warn:st==='late'}}
 const isDone=k=>{const pl=S.plans[k];return!!(pl&&pl.done)};
 function tasksAll(){const now=new Date(),out=[];
-  for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||pl.done||proteinReady(k))continue;const f=cutOf(pl);if(!f||!f.h)continue;
+  for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||pl.done||!proteinReady(k)||pl.pulled||pl.bought)continue;const f=cutOf(pl);if(!f||!f.h)continue;
     const s=slot(k,f.h),din=parse(k);din.setHours(18);if(din<now)continue;out.push({k,f,s,due:now>=s,ready:now>=s-24*36e5,late:(din-now)<f.h*36e5})}
   out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);const left={};S.fz.forEach(r=>left[r.n.toLowerCase()]=(left[r.n.toLowerCase()]||0)+(r.f||0));
   for(const[k,pl]of Object.entries(S.plans))if(pl.pulled&&pl.pulled.fid!=null&&!pl.done&&!pl.used){const f=S.fz.find(x=>x.id===pl.pulled.fid);if(f)left[f.n.toLowerCase()]=(left[f.n.toLowerCase()]||0)-1}
@@ -450,12 +451,13 @@ function buy(name){const r=groceryRows().find(r=>r.n.toLowerCase()===name),g=Obj
   logSeen(name);
   act.fz=[];
   if(r)r.keys.forEach(x=>{const i=x.indexOf('|'),dk=x.slice(0,i),nm=x.slice(i+1),pl=S.plans[dk];
+    if(pl&&pl.m&&nm===pl.pr&&!pl.bought){pl.bought=1;(act.bought=act.bought||[]).push(dk)}
     if(pl&&pl.m&&nm===pl.pr&&!proteinReady(dk)&&!(pl.cut!=null&&cutOf(pl))){const f=item(buyName(MM[pl.m],pl.pr),parts(pl.pr)[0]);f.f=(f.f||0)+1;act.fz.push(f.id);pl.cut=f.id}
     if(!isHave(x)){act.keys.push([x,x in S.have?S.have[x]:undefined]);S.have[x]=1}});
   if(!r){const f=S.fz.find(f=>normKey(f.n)===normKey(name));if(f){f.f=(f.f||0)+1;act.fz.push(f.id)}}
   Object.values(S.gx).forEach(x=>{if(x.n.toLowerCase()===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
   undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
-function unbuy(act){(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
+function unbuy(act){(act.bought||[]).forEach(dk=>{if(S.plans[dk])delete S.plans[dk].bought});(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[act.label.toLowerCase()]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 // one list in store-walk order (S.gord, shared). Items never placed yet show at the top.
 function vGroc(){
@@ -528,14 +530,17 @@ function vAddMeal(){
     '<h2>Have a recipe link?</h2><form id="imp" class="row"><input id="impurl" type="text" inputmode="url" placeholder="Paste a recipe link" autocomplete="off" style="flex:1"><button class="pri" type="submit">Import</button></form><div id="impmsg" class="small" style="margin-top:6px">Fills in the name, protein, quick and ingredients, and saves the link.</div>'+
     '<h2>No link?</h2><button style="width:100%;text-align:center" data-a="newMeal">Start from a name</button><div class="small" style="margin-top:6px">Type the name and you\'ll get a starting list of ingredients for common dishes. You can add a photo of the recipe there too.</div>';
 }
+// one ingredient row: the box says it all: ✓ have it, ? maybe, 🛒 need to buy
+function ingRow(k,i,label,xbtn){const x=k+'|'+i,hv=isHave(x),mb=!hv&&isMaybe(x);
+  return'<div class="irow"><button class="gi ing3'+(hv?' have':mb?' maybe':' need')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'" aria-label="'+esc(label)+': '+(hv?'have it':mb?'maybe have it':'need to buy')+'"><span class="box">'+(hv?'✓':mb?'?':'🛒')+'</span><span class="t sp">'+esc(label)+'</span></button>'+xbtn+'</div>'}
 function mealBody(id,k,sel){
   const m=MM[id],src=S.src[id]||{},files=src.files||[],pl=k&&S.plans[k];let h='';
   h+='<label class="f">Name</label><input data-a2="eName" data-m="'+id+'" class="enm" value="'+esc(m.n)+'" placeholder="e.g. Jambalaya" style="width:100%;font-weight:700">';
   {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
   h+='<details class="sec" data-sec="ing"'+(secOpen.ing?' open':'')+'><summary><h3>Ingredients</h3></summary>';
   if(sel){h+='<div class="ihd"><span>Have it?</span><span class="sp"></span><span>Remove ingredient</span></div>'+groceryItems(k).map(i=>{
-      if(i===pl.pr){const st=proteinStatus(k),hv=proteinReady(k),fzNote=!hv&&!/On list/.test(st.txt);return'<div class="irow"><button class="gi'+(hv?' have':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'"><span class="box">'+(hv?'✓':'')+'</span><span class="cart" aria-hidden="true">'+(hv||fzNote?'':'🛒')+'</span><span class="sp"><span class="t">'+esc(buyName(m,pl.pr))+'</span>'+(fzNote?'<span class="pst'+(st.ok?' ok':st.warn?' warn':'')+'">'+esc(st.txt)+'</span>':'')+'</span></button><button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button></div>'}
-      const hv=isHave(k+'|'+i),mb=!hv&&isMaybe(k+'|'+i);return'<div class="irow"><button class="gi'+(hv?' have':mb?' maybe':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'" aria-label="'+esc(i)+': '+(hv?'have it':mb?'maybe have it':'need it')+'"><span class="box">'+(hv?'✓':mb?'?':'')+'</span><span class="cart" aria-hidden="true">'+(hv?'':'🛒')+'</span><span class="t sp">'+esc(i)+'</span></button><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>'}).join('')}
+      if(i===pl.pr)return ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>');
+      return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')}
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('');
   h+='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1"><button type="submit">Add</button></form>'+(k?'':
     '<details style="margin-top:8px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="5" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button></details>');
@@ -693,9 +698,9 @@ document.addEventListener('click',e=>{
     case'neverNo':neverAsk=null;break;
     case'hideMeal':{neverAsk=null;if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'todoChk':{const pl=S.plans[k];if(!pl)break;
-      if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}S.have[k+'|'+pl.pr]=0;delete pl.pulled;break}
+      if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}delete pl.pulled;break}
       const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
-      S.have[k+'|'+pl.pr]=1;pl.pulled=rec;break}
+      pl.pulled=rec;break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+3;saveUI();break;
     case'lessDays':UI.days=Math.max(3,(UI.days||7)-3);saveUI();break;
@@ -705,7 +710,7 @@ document.addEventListener('click',e=>{
     case'rate':{S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;
       if(S.R[d.m].every(v=>v===1)&&!(S.hide||{})[d.m]){S.hide=S.hide||{};S.hide[d.m]=1;const el=document.getElementById('toast');el.innerHTML='<span>Everyone 🤮 '+esc(MM[d.m].n)+'. Moved to Deleted meals</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},7000)}
       break}
-    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isP?(proteinReady(k)?0:1):(isHave(x)?2:isMaybe(x)?0:1);if(S.have[x]===1)logSeen(d.i);break}
+    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isHave(x)?2:isMaybe(x)?0:1;if(S.have[x]===1)logSeen(d.i);break}
     case'fz':{const f=S.fz.find(f=>f.id==d.id);if(!f)break;if(+d.v>0){f.c++;f.rec=TODAY}else if(f.c>0)f.c--;break}
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
     case'newItem':{const n=document.getElementById('fzN').value.trim(),c=Math.max(1,parseInt(document.getElementById('fzC').value)||1);if(!n)return;const r=item(n,document.getElementById('fzP').value);if(d.v==='fz'){r.c+=c;r.rec=TODAY}else r.f=(r.f||0)+c;break}
@@ -942,7 +947,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=108;
+const APP_V=109;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
