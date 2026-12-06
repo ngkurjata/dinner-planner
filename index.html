@@ -382,7 +382,15 @@ function cutPlan(m,pr,k){
   let f=order.find(f=>has(f)&&intime(f));if(f)return{cut:f.id,st:'ok'};
   f=order.find(has);return f?{cut:f.id,st:'late'}:{cut:null,st:'none'};
 }
-function choose(k,mid,pr){const m=MM[mid];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};if(typeof UI!=='undefined'&&UI.me)S.plans[k].by=UI.me}
+// when a dinner moves to another day, bring along what was already ticked (have / maybe / buy) and a meat already pulled
+function carryOver(k,mid){const m=MM[mid];if(!m)return;const items=[...m.ing,...m.pr];let best=null;
+  for(let off=1;off<=7&&!best;off++)for(const sg of[-1,1]){const d=add(diff(TODAY,k)+sg*off);if(d===k)continue;const pl=S.plans[d];
+    if(pl&&pl.m===mid)continue;const was=pl&&pl.was&&pl.was.m===mid;if(was||items.some(i=>(d+'|'+i)in S.have)){best={d,was};break}}
+  if(!best)return;const {d}=best;
+  items.forEach(i=>{const from=d+'|'+i,to=k+'|'+i;if(from in S.have&&!(to in S.have))S.have[to]=S.have[from]});
+  const src=S.plans[d];if(src&&src.was&&src.was.m===mid){if(src.was.pulled&&!S.plans[k].pulled)S.plans[k].pulled=src.was.pulled;delete src.was}}
+function choose(k,mid,pr){const m=MM[mid],old=S.plans[k];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};if(typeof UI!=='undefined'&&UI.me)S.plans[k].by=UI.me;
+  if(old&&old.m&&old.m!==mid)S.plans[k].was={m:old.m,pulled:old.pulled||null};carryOver(k,mid)}
 // an added ingredient that is really the meat (a freezer item like "Bacon", or just "beef") becomes the meal's protein,
 // so freezer pulls, the to-do list and the grocery list treat it like any other meat
 function asProtein(id,n){const m=MM[id];if(!m||!(m.pr.every(p=>p==='None'||p==='Other')))return false;
@@ -685,7 +693,7 @@ document.addEventListener('click',e=>{
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
     case'pickOther':pickAsk='day';break;
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
-    case'out':{S.plans[k]={t:'Eating out'};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'out':{const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
     case'mealDayAsk':mealDayOpen=!mealDayOpen;break;
     case'mealDay':mealDay=k;mealDayOpen=false;break;
     case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}const back=!!open;recipe=null;recipeK=null;importNote='';if(!back&&history.state&&history.state.o){history.back();return}break}
@@ -972,7 +980,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=116;
+const APP_V=117;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
