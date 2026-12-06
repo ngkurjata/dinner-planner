@@ -466,7 +466,7 @@ function vPlan(){
       (out&&pl.t==='Eating out'?'<input class="dwhere" data-a2="where" data-k="'+k+'" value="'+esc(pl.w||'')+'" placeholder="Where?" aria-label="Where are you eating" autocomplete="off">':'')+
       dayWho(k)+'</div>';
   }
-  h+='<button class="pri mkplan" data-a="tab" data-t="meals">＋ Make a plan</button>';
+  h+='<button class="pri mkplan" data-a="tab" data-t="meals">＋ Add more dinner plans</button>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
   for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.t||'Other')+(pl.w?' · '+pl.w:'')):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
   h+='</details>';
@@ -1005,7 +1005,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=121;
+const APP_V=122;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
