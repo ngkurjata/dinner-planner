@@ -93,7 +93,7 @@ button[disabled]{opacity:.4}
 .dchip.on{border:2px solid var(--ok)}.dchip.open{border-color:var(--acc)}.cd.mine{background:var(--ok);color:#fff;font-weight:700}.dchip.on span{color:var(--ok);font-weight:600}
 .drow{display:flex;gap:8px;align-items:stretch;margin:6px 0}.drow .dcard{margin:0;flex:1}
 .donebtn{flex:none;border:2px solid var(--ok);color:var(--ok);background:var(--bg);font-weight:700;border-radius:12px;padding:0 12px;text-align:center}
-.dcard2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:6px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left}
+.dcard2{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin:10px 0;padding:16px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left}
 .tname{flex:1;min-width:0;font-size:17px;font-weight:700;padding:4px 8px;margin:-5px 0 -5px -9px;border:1px dashed var(--line);border-radius:8px;background:var(--bg)}
 .qk{font-size:.85em}
 .sec{margin-top:12px;border-top:1px solid var(--line)}.sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:44px}.sec>summary::-webkit-details-marker{display:none}.sec>summary h3{margin:0;flex:1}.sec>summary::after{content:'›';color:var(--mut);font-size:26px;line-height:1;width:24px;text-align:center;transform:rotate(90deg);transition:transform .15s}.sec[open]>summary::after{transform:rotate(-90deg)}
@@ -122,7 +122,8 @@ button[disabled]{opacity:.4}
 .nev{font-size:18px;min-width:40px;text-align:center;color:var(--warn);background:none;border:0;padding:2px 4px;min-height:28px;margin-left:auto;white-space:nowrap}.nevc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--warn);border-radius:10px;background:var(--bg);font-size:14px}.nevc{justify-content:center;text-align:center}.nevc .sp{flex:1 1 100%}.nevc button{flex:0 0 130px;text-align:center}
 .myrate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.myrate .rb{width:100%}
 .whobtn{width:100%;min-height:64px;font-size:20px;font-weight:700;margin-top:10px;border-radius:14px}
-.drow .dcard2{margin:0;flex:1}.dd2{font-size:13px;color:var(--mut);font-weight:600}.dn2{font-size:17px;font-weight:700}
+.drow .dcard2{margin:0;flex:1}.dd2{font-size:14px;color:var(--mut);font-weight:600}.dn2{font-size:20px;font-weight:700}
+.dtime{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--mut);font-weight:600}.dtime input{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;padding:3px 6px;min-height:32px}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
 nav[hidden]{display:none}nav{gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav button.nb{flex:1;max-width:260px;min-height:50px;border:1.5px solid var(--acc);border-radius:12px;background:var(--bg);color:var(--acc);font-size:16px;font-weight:700;padding:6px 8px}nav button.nb.on{background:var(--acc);color:#fff;border-top:1.5px solid var(--acc)}nav button{position:relative}body.hasnav .wrap{padding-bottom:110px}body.hasnav .toast{bottom:84px}
@@ -372,7 +373,11 @@ function recs(k,n=3){
 }
 // ready-made items only count for meals that name them
 const SPECIFIC=new Set(['Chicken Burgers','Hot Dogs','Smokies','Bacon','Fish Fingers','Tortellini']);
-const hoursUntil=k=>{const d=parse(k);d.setHours(18);return(d-new Date())/36e5};
+// dinner time for a day: shared per day (S.ov[k].dt, minutes after midnight), 6:00 PM unless someone changes it
+const dinMin=k=>{const v=(S.ov[k]||{}).dt;return typeof v==='number'?v:1080};
+const dinAt=k=>{const d=parse(k);d.setHours(0,dinMin(k),0,0);return d};
+const dinTxt=k=>{const m=dinMin(k),h=Math.floor(m/60),mm=m%60;return((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
+const hoursUntil=k=>(dinAt(k)-new Date())/36e5;
 // choose a freezer cut that can thaw in time; 'late' = we have it but it can't thaw by dinner
 function cutPlan(m,pr,k){
   if(m.nofz||pr==='None')return{cut:null,st:'na'};
@@ -408,7 +413,7 @@ function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],items=[...m.ing];if(pl.p
 const isMaybe=x=>x in S.have?S.have[x]===2:!isHave(x);
 function isHave(x){if(x in S.have)return S.have[x]===1||S.have[x]===true;const i=x.indexOf('|'),k=x.slice(0,i),n=x.slice(i+1),pl=S.plans[k];return!!(pl&&pl.pr===n&&cutOf(pl))}
 const cutOf=pl=>pl.cut==null?null:S.fz.find(f=>f.id===pl.cut);
-function slot(k,h){const t=parse(k);t.setHours(18);t.setTime(t-h*36e5);const s=new Date(t);
+function slot(k,h){const t=dinAt(k);t.setTime(t-h*36e5);const s=new Date(t);
   if(t.getHours()>=20)s.setHours(20,0,0,0);else if(t.getHours()>=7)s.setHours(7,0,0,0);else{s.setDate(s.getDate()-1);s.setHours(20,0,0,0)}return s}
 function slotTxt(s){const k=key(s),d=diff(TODAY,k);return(d===0?'Today':d===1?'Tomorrow':WD[s.getDay()])+' '+(s.getHours()===20?'8 PM':'7 AM')}
 // pull tasks for planned meals; a task is covered once that item is already in the fridge
@@ -422,7 +427,7 @@ function proteinStatus(k){const pl=S.plans[k],m=MM[pl.m];if(proteinReady(k))retu
 const isDone=k=>{const pl=S.plans[k];return!!(pl&&pl.done)};
 function tasksAll(){const now=new Date(),out=[];
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||pl.done||!proteinReady(k)||pl.pulled||pl.bought)continue;const f=cutOf(pl);if(!f||!f.h)continue;
-    const s=slot(k,f.h),din=parse(k);din.setHours(18);if(din<now)continue;out.push({k,f,s,due:now>=s,ready:now>=s-24*36e5,late:(din-now)<f.h*36e5})}
+    const s=slot(k,f.h),din=dinAt(k);if(din<now)continue;out.push({k,f,s,due:now>=s,ready:now>=s-24*36e5,late:(din-now)<f.h*36e5})}
   out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);const left={};S.fz.forEach(r=>left[r.n.toLowerCase()]=(left[r.n.toLowerCase()]||0)+(r.f||0));
   for(const[k,pl]of Object.entries(S.plans))if(pl.pulled&&pl.pulled.fid!=null&&!pl.done&&!pl.used){const f=S.fz.find(x=>x.id===pl.pulled.fid);if(f)left[f.n.toLowerCase()]=(left[f.n.toLowerCase()]||0)-1}
   out.forEach(t=>{const n=t.f.n.toLowerCase();if(left[n]>0){left[n]--;t.cov=true}});return out}
@@ -442,7 +447,7 @@ function vPlan(){
   const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,t=urgent.find(t=>t.k===k);
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR;
-    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span>'+(showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+''+(!m&&!(pl&&pl.t)?'<button class="chg" style="margin-right:6px" data-a="out" data-k="'+k+'">🍴 Out</button>':'')+'<button class="chg" data-a="change" data-k="'+k+'">'+(m||(pl&&pl.t)?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):pl&&pl.t?'🍴 '+esc(pl.t):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+dayWho(k)+'</div>';
+    h+='<div class="dcard2" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="drw"><span class="dd2 sp">'+esc(dlabel(k))+'</span>'+(showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+''+(!m&&!(pl&&pl.t)?'<button class="chg" style="margin-right:6px" data-a="out" data-k="'+k+'">🍴 Out</button>':'')+'<button class="chg" data-a="change" data-k="'+k+'">'+(m||(pl&&pl.t)?'Change':'Choose')+'</button></span><span class="drw"><span class="dn2">'+(m?esc(m.n)+(m.q==='Q'?' <span class="qk" aria-label="Quick">⚡</span>':''):pl&&pl.t?'🍴 '+esc(pl.t):'<span class="mut">Undecided</span>')+'</span>'+'</span>'+'<label class="dtime" title="Dinner time">🕕 Dinner ~<input type="time" step="900" data-a2="dtime" data-k="'+k+'" value="'+String(Math.floor(dinMin(k)/60)).padStart(2,'0')+':'+String(dinMin(k)%60).padStart(2,'0')+'" aria-label="Dinner time for '+esc(dlabel(k))+'"></label>'+dayWho(k)+'</div>';
   }
   h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>3?'<button style="flex:1;text-align:center" data-a="lessDays">Show less</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show more</button></div>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
@@ -679,6 +684,7 @@ function render(){fairC={};
 const cyc=(c,id)=>COOKS.includes(id)?{L:'Q',Q:'H',H:'A',A:'L'}[c]:{H:'A',A:'H',L:'A',Q:'A'}[c];
 document.addEventListener('click',e=>{
   if(e.target.matches('input,textarea,select')&&!e.target.dataset.a)return;
+  if(e.target.closest('.dtime'))return;
   const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,k=d.k;
   switch(d.a){
     case'me':UI.me=d.p;saveUI();tab='home';break;
@@ -777,6 +783,7 @@ document.addEventListener('change',e=>{
   if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
   const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
   switch(t.dataset.a2){
+    case'dtime':{const[hh,mm]=t.value.split(':').map(Number);if(isNaN(hh))return;const o=S.ov[k]=S.ov[k]||{};o.dt=hh*60+(mm||0);save();setTimeout(softRender,0);return}
     case'eName':{const v=t.value.trim();if(v)editMeal(t.dataset.m,{n:v});save();setTimeout(softRender,0);return}
     case'eIng':editMeal(t.dataset.m,{ing:lines(t.value)});save();return;
     case'eSteps':editMeal(t.dataset.m,{steps:lines(t.value)});save();return;
@@ -980,7 +987,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=117;
+const APP_V=118;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
