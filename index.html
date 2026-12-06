@@ -126,7 +126,7 @@ button[disabled]{opacity:.4}
 .dwhere{display:block;margin-top:6px;width:100%;font-size:16px;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .dd2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtime{flex:none;display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}
 .dtime select{min-width:78px;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;padding:2px 4px;min-height:28px;appearance:none;-webkit-appearance:none}
-.dtop{display:flex;align-items:center;gap:6px;width:100%}.dcard2 .dn2{margin-top:2px}.dcard2.open{border-style:dashed}
+.dtop{display:flex;align-items:center;gap:6px;width:100%}.dcard2 .dn2{margin-top:2px}.mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
 nav[hidden]{display:none}nav{gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav button.nb{flex:1;max-width:260px;min-height:50px;border:1.5px solid var(--acc);border-radius:12px;background:var(--bg);color:var(--acc);font-size:16px;font-weight:700;padding:6px 8px}nav button.nb.on{background:var(--acc);color:#fff;border-top:1.5px solid var(--acc)}nav button{position:relative}body.hasnav .wrap{padding-bottom:110px}body.hasnav .toast{bottom:84px}
@@ -451,11 +451,11 @@ function timeChip(k){const cur=dinMin(k),opts=[];for(let v=960;v<=1260;v+=15)opt
   return'<label class="dtime"><span aria-hidden="true">'+CLK(Math.floor(cur/60),cur%60)+'</span><select data-a2="dtime" data-k="'+k+'" aria-label="Dinner time">'+opts.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+lab(v)+'</option>').join('')+'</select></label>'}
 function vPlan(){
   let h='<h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals">Meal Options</button></div>';
-  const st=isDone(TODAY)?1:0,n=UI.days||7,urgent=thaws().filter(t=>t.ready||t.due||t.late);
-  let shownOpen=false,hidden=0;
+  const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
+
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,out=!m&&pl&&pl.t;
     // only the next open day shows as a card; later blank days stay out of the way
-    if(!m&&!out){if(shownOpen){hidden++;continue}shownOpen=true}
+    if(!m&&!out)continue;
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR;
     h+='<div class="dcard2'+(!m&&!out?' open':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
       '<div class="dtop"><span class="dd2 sp">'+esc(dlabel(k))+'</span>'+
@@ -466,8 +466,7 @@ function vPlan(){
       (out&&pl.t==='Eating out'?'<input class="dwhere" data-a2="where" data-k="'+k+'" value="'+esc(pl.w||'')+'" placeholder="Where?" aria-label="Where are you eating" autocomplete="off">':'')+
       dayWho(k)+'</div>';
   }
-  if(hidden)h+='<div class="small mut" style="text-align:center;margin:2px 0 8px">'+hidden+' more open day'+(hidden>1?'s':'')+'. Plan them from Meal Options.</div>';
-  h+='<div class="row" style="margin-top:4px;flex-wrap:nowrap">'+(n>3?'<button style="flex:1;text-align:center" data-a="lessDays">Show less</button>':'')+'<button style="flex:1;text-align:center" data-a="moreDays">Show more</button></div>';
+  h+='<button class="pri mkplan" data-a="tab" data-t="meals">＋ Make a plan</button>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
   for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.t||'Other')+(pl.w?' · '+pl.w:'')):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
   h+='</details>';
@@ -618,7 +617,7 @@ function vMeals(){
   const list=recs(k,999);
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><div class="row"><h1 class="sp">Meal Options</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
   h+='<div class="stick2"><div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>';
-  h+='<div class="small" style="margin:8px 2px 0">Ranked for <b>'+esc(dlabel(k))+'</b> · <button class="link" style="font-size:13px" data-a="mealDayAsk">'+(mealDayOpen?'Cancel':'Change day')+'</button></div>';
+  h+='<div class="row small" style="margin:8px 2px 0;flex-wrap:nowrap;gap:6px"><span class="sp">Ranked for <b>'+esc(dlabel(k))+'</b> · <button class="link" style="font-size:13px" data-a="mealDayAsk">'+(mealDayOpen?'Cancel':'Change day')+'</button></span><button class="chg" data-a="out" data-k="'+k+'">🍴 Eating out</button></div>';
   if(mealDayOpen){h+='<div class="dchips" style="margin-top:6px">';for(let d=isDone(TODAY)?1:0,n=0;n<10;d++,n++){const dk=add(d),pl=S.plans[dk],cur=pl&&pl.m&&MM[pl.m];h+='<button class="dchip'+(dk===k?' on':'')+'" data-a="mealDay" data-k="'+dk+'"><b>'+esc(n===0&&d===0?'Today':d===1?'Tomorrow':WD[parse(dk).getDay()]+' '+parse(dk).getDate())+'</b><span>'+(cur?esc(cur.n):'Open')+'</span></button>'}h+='</div>'}
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' meals…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
   h+='<div id="meallist">'+list.map(x=>{const m=x.m,ph=((S.src[m.id]||{}).files||[]).length;
@@ -717,7 +716,7 @@ document.addEventListener('click',e=>{
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
     case'pickOther':pickAsk='day';break;
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
-    case'out':{const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'out':{if(tab==='meals')mealDay=null;const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
     case'mealDayAsk':mealDayOpen=!mealDayOpen;break;
     case'mealDay':mealDay=k;mealDayOpen=false;break;
     case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}const back=!!open;recipe=null;recipeK=null;importNote='';if(!back&&history.state&&history.state.o){history.back();return}break}
@@ -1006,7 +1005,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=120;
+const APP_V=121;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
