@@ -666,12 +666,12 @@ function vMeals(){
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   const rk=recipeK,rpl=rk&&S.plans[rk],isPlanned=!!(rpl&&rpl.m===id),rpast=rk&&(rk<TODAY||isDone(rk));
-  let h='<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+(m.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+'<button class="xbtn" data-a="closeRecipe" aria-label="'+(open?'Back':'Close')+'">✕</button></div>';
+  const ckr=rk&&isPlanned&&!rpast;
+  let h=(ckr?'<div class="ckr" style="margin:0 0 12px"><button data-a="change" data-k="'+rk+'">🔄<span>Change it</span></button><button data-a="unplan" data-k="'+rk+'">✕<span>Cancel it</span></button><button class="on" data-a="closeRecipe">✓<span>Keep it</span></button></div>':'')+'<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+(m.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+''+(ckr?'':'<button class="xbtn" data-a="closeRecipe" aria-label="'+(open?'Back':'Close')+'">✕</button>')+'</div>';
   if(m.ev){const pl=Object.entries(S.plans).find(([k,p])=>p.m===id);if(pl)h+='<div class="small" style="margin:4px 2px 0">🎉 '+esc(dlabel(pl[0]))+' · '+dinTxt(pl[0])+'</div>';
     h+='<details class="sec" data-sec="dishes"'+(secOpen.dishes?' open':'')+'><summary><h3>Dishes</h3></summary>'+((m.dishes||[]).length?(m.dishes||[]).filter(x=>MM[x]).map(x=>'<div class="irow"><span class="t sp" style="padding:10px 4px">'+esc(MM[x].n)+'</span><button class="ix" data-a="evDelDish" data-m="'+id+'" data-v="'+x+'" aria-label="Remove '+esc(MM[x].n)+'">✕</button></div>').join(''):'<div class="small mut" style="margin:4px 0 8px">Add the dishes you\'re making. Their ingredients go into the list below.</div>')+
       '<select data-a2="evDish" data-m="'+id+'" style="width:100%;margin-top:6px"><option value="">＋ Add a dish from our meals…</option>'+M.filter(x=>x.n&&!x.ev&&!(S.hide||{})[x.id]).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>'<option value="'+x.id+'">'+esc(x.n)+'</option>').join('')+'</select></details>'}
   let rat='';if(m.n&&!m.ev)rat='<div class="who"><div class="whol">Family ratings · tap a name to change</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc>=1&&sc<5?sc+1:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
-  if(rk&&isPlanned&&!rpast)h+='<div class="ckr"><button data-a="change" data-k="'+rk+'">🔄<span>Change it</span></button><button data-a="unplan" data-k="'+rk+'">✕<span>Cancel it</span></button><button class="on" data-a="closeRecipe">✓<span>Keep it</span></button></div>';
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]){const tk=mealDay||nextOpen();
     if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this dinner</button>';
@@ -1064,7 +1064,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=138;
+const APP_V=139;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
