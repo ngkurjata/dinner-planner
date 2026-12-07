@@ -899,14 +899,16 @@ function applyMeals(){M.splice(ORIG.length);for(const id of Object.keys(MM))if(!
   M.forEach((m,i)=>{for(const k of Object.keys(m))delete m[k];Object.assign(m,JSON.parse(JSON.stringify(ORIG[i])))});
   S.custom.forEach(addMeal);IDEAS.forEach(i=>{if(!MM[i.id])addMeal(JSON.parse(JSON.stringify(i)))});for(const[id,e]of Object.entries(S.edit))if(MM[id])Object.assign(MM[id],e)}
 function fixPlans(){for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||!MM[pl.m])continue;const m=MM[pl.m],f=cutOf(pl);if(f&&m.cuts&&!m.cuts.includes(f.n))pl.cut=cutPlan(m,pl.pr,k).cut}}
-function schedulePush(){if(!sb||!user)return;clearTimeout(pushT);pushT=setTimeout(push,250)}
+function schedulePush(){if(!sb||!user)return;clearTimeout(pushT);pushT=setTimeout(push,700)}
 async function push(){const d=docsOf(),up=[],del=[];
   for(const[k,v]of Object.entries(d)){const j=JSON.stringify(v);if(last[k]!==j){up.push({k,v,updated_at:new Date().toISOString()});last[k]=j}}
   for(const k of Object.keys(last))if(!(k in d)){del.push(k);delete last[k]}
-  if(!up.length&&!del.length)return;setStatus('Saving…');
+  if(!up.length&&!del.length)return;
+  // saving is normally instant: only mention it if it's taking a while
+  const slow=setTimeout(()=>setStatus('Saving…'),2000);
   try{if(up.length){const{error}=await sb.from('dinner_kv').upsert(up);if(error)throw error}
-    if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}setStatus('')}
-  catch(e){up.forEach(r=>delete last[r.k]);del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
+    if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}clearTimeout(slow);setStatus('')}
+  catch(e){clearTimeout(slow);up.forEach(r=>delete last[r.k]);del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
 function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}render()}
 document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},50));
@@ -1056,7 +1058,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=130;
+const APP_V=131;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
