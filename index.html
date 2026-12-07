@@ -698,7 +698,7 @@ function vRecipe(id){
   let rat='';if(m.n&&!m.ev)rat='<div class="who"><div class="whol">Family ratings · tap a name to change</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc>=1&&sc<5?sc+1:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]){const tk=mealDay||nextOpen();
-    if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this dinner</button>';
+    if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this '+(m.rest?'restaurant':'dinner')+'</button>';
     else if(pickAsk==='yn')h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:10px">Have <b>'+esc(m.n)+'</b> for <b>'+esc(dlabel(tk))+'</b>?</div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="pri" style="flex:1" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">Yes</button><button style="flex:1" data-a="pickOther">No, another day</button></div></div>';
     else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"');
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
@@ -1097,7 +1097,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=142;
+const APP_V=143;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
