@@ -295,7 +295,8 @@ function fresh(){
   IDEAS.forEach(i=>{if(!MM[i.id])addMeal(JSON.parse(JSON.stringify(i)))});
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedulePush()};
-const rating=(pid,mid)=>S.R[mid][P.findIndex(p=>p.id===pid)];
+// unrated counts as the middle (😐) until someone changes it
+const rating=(pid,mid)=>{const v=(S.R[mid]||[])[P.findIndex(p=>p.id===pid)];return v>=1?v:3};
 const parts=pr=>pr?pr.split(' + '):[];
 function ctx(k){
   // per day: who's eating (Y/N) and whether it's a quick night. Everyone eats unless changed.
@@ -1051,7 +1052,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=128;
+const APP_V=129;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
