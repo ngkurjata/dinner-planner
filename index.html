@@ -135,6 +135,7 @@ button[disabled]{opacity:.4}
 .dc .dtime{border:0;background:none;padding:0;margin:0;gap:0;color:var(--mut)}.dc .dtime select{color:var(--mut);font-weight:600;min-width:0;padding:0 2px}
 .dc .dwho{margin-top:0}.dw{min-height:34px!important;flex-direction:row!important;gap:4px!important;font-size:13px!important;padding:2px 4px!important}.dw .dwe{font-size:17px!important;height:auto!important;margin:0!important;line-height:1!important}.dw:not(.on){background:none!important;opacity:.5}
 .newplan{min-height:48px;padding:8px 28px;font-size:17px;font-weight:700;border-radius:999px}
+.chgbig{display:block;width:100%;margin-top:10px;min-height:48px;font-size:16px;font-weight:700;text-align:center;border:1.5px solid var(--acc);color:var(--acc);background:none;border-radius:12px}
 .mkev{margin-top:8px!important;display:block;width:100%;min-height:48px;margin:0 0 4px;font-size:16px;font-weight:600;text-align:center;border-radius:12px;border:1.5px dashed var(--acc);background:none;color:var(--acc)}
 .mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
@@ -668,6 +669,7 @@ function vRecipe(id){
     h+='<details class="sec" data-sec="dishes"'+(secOpen.dishes?' open':'')+'><summary><h3>Dishes</h3></summary>'+((m.dishes||[]).length?(m.dishes||[]).filter(x=>MM[x]).map(x=>'<div class="irow"><span class="t sp" style="padding:10px 4px">'+esc(MM[x].n)+'</span><button class="ix" data-a="evDelDish" data-m="'+id+'" data-v="'+x+'" aria-label="Remove '+esc(MM[x].n)+'">✕</button></div>').join(''):'<div class="small mut" style="margin:4px 0 8px">Add the dishes you\'re making. Their ingredients go into the list below.</div>')+
       '<select data-a2="evDish" data-m="'+id+'" style="width:100%;margin-top:6px"><option value="">＋ Add a dish from our meals…</option>'+M.filter(x=>x.n&&!x.ev&&!(S.hide||{})[x.id]).sort((a,b)=>a.n.localeCompare(b.n)).map(x=>'<option value="'+x.id+'">'+esc(x.n)+'</option>').join('')+'</select></details>'}
   if(m.n&&!m.ev)h+='<div class="who"><div class="whol">Family ratings · tap a name to change</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc>=1&&sc<5?sc+1:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
+  if(rk&&isPlanned&&!rpast)h+='<button class="chgbig" data-a="change" data-k="'+rk+'">🔄 Change '+esc(dlabel(rk).replace(/ \(.*/,''))+'\'s dinner</button>';
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]){const tk=mealDay||nextOpen();
     if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this dinner</button>';
@@ -679,7 +681,7 @@ function vRecipe(id){
   if(m.n&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
     h+=gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
       :(neverAsk===id?'<div class="nevc" style="margin-top:16px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this meal option going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>'
-      :'<div style="text-align:center;margin-top:22px"><button class="delm" data-a="neverAsk" data-m="'+id+'">🗑 Delete meal</button></div>')}
+      :'<div style="text-align:center;margin-top:22px">'+(rk&&isPlanned&&!rpast?'<button class="delm" style="color:var(--ink);border-color:var(--line);margin-bottom:10px" data-a="unplan" data-k="'+rk+'">Take it off '+esc(dlabel(rk).replace(/ \(.*/,''))+'</button><br>':'')+'<button class="delm" data-a="neverAsk" data-m="'+id+'">🗑 Delete from meal options</button></div>')}
   return h;
 }
 function vSheet(k){
@@ -751,6 +753,7 @@ document.addEventListener('click',e=>{
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
     case'pickOther':{pickAsk='day';const d0=parse(mealDay||nextOpen());calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth();break}
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'unplan':{const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
     case'undoPast':{if(pastUndo&&pastUndo.k===k)S.plans[k]=pastUndo.prev;pastUndo=null;document.getElementById('toast').hidden=true;break}
     case'out':{if(tab==='meals')mealDay=null;const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
@@ -1058,7 +1061,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=131;
+const APP_V=132;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
