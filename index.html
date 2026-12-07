@@ -419,7 +419,7 @@ function isHave(x){if(x in S.have)return S.have[x]===1||S.have[x]===true;const i
 const cutOf=pl=>pl.cut==null?null:S.fz.find(f=>f.id===pl.cut);
 function slot(k,h){const t=dinAt(k);t.setTime(t-h*36e5);const s=new Date(t);
   if(t.getHours()>=20)s.setHours(20,0,0,0);else if(t.getHours()>=7)s.setHours(7,0,0,0);else{s.setDate(s.getDate()-1);s.setHours(20,0,0,0)}return s}
-function slotTxt(s){const k=key(s),d=diff(TODAY,k);return(d===0?'Today':d===1?'Tomorrow':WD[s.getDay()])+' '+(s.getHours()===20?'8 PM':'7 AM')}
+function slotTxt(s){const k=key(s),d=diff(TODAY,k);return(d===0?'today':d===1?'tomorrow':WD[s.getDay()]+', '+MO[s.getMonth()]+' '+s.getDate())+' at '+(s.getHours()===20?'8 PM':'7 AM')}
 // pull tasks for planned meals; a task is covered once that item is already in the fridge
 // the protein row on a dinner is the single answer to "is the meat ready?" Ticking it overrides freezer and buy warnings.
 const proteinReady=k=>{const pl=S.plans[k];return!!(pl&&pl.pr&&isHave(k+'|'+pl.pr))};
@@ -602,7 +602,8 @@ function mealBody(id,k,sel){
 // freezer to-dos: every chosen dinner in the next 3 days whose meat lives in the freezer gets one, and it stays until
 // someone checks it off. Ones further out show up once their thaw time is close.
 function todoItems(){const out=[],soon=add(3);
-  tasksAll().forEach(t=>{const pl=S.plans[t.k];
+  // shows up once the dinner is within 3 days, or sooner if that meat needs a longer thaw
+  tasksAll().forEach(t=>{if(t.k>soon&&!t.ready)return;const pl=S.plans[t.k];
     out.push({k:t.k,f:t.f.id,mv:true,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
       sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
   for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+pl.pulled.n+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
@@ -1013,7 +1014,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=124;
+const APP_V=125;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
