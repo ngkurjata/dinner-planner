@@ -480,7 +480,7 @@ function vPlan(){
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.q==='Q'&&!ev?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+(pl.w?esc(pl.w):esc(pl.t)))+'</div>'+
       (out&&pl.t==='Eating out'&&!pl.w?'<input class="dwhere" data-a2="where" data-k="'+k+'" placeholder="Where are you going?" aria-label="Where are you eating" autocomplete="off">':'')+
-      dayWho(k)+'</div>';
+      (ev?'':dayWho(k))+'</div>';
     if(isEv){evH+=card;evN++}else h+=card;
   }
   // later special dinners (beyond the window) still belong in the special section
@@ -1064,7 +1064,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=139;
+const APP_V=140;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
