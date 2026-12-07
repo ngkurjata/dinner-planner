@@ -463,7 +463,7 @@ function unuseCut(k){const pl=S.plans[k],u=pl&&pl.used;if(!u)return;const f=S.fz
 function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r){r={id:Date.now()+Math.floor(Math.random()*1e3),n,p,c:0,f:0,h:24,rec:TODAY};S.fz.push(r)}return r}
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
-const EMO=v=>['–','🤮','😢','😐','🙂','🤩'][v>=1&&v<=5?v:0];
+const EMO=v=>['–','🤮','😢','😐','🙂','😋'][v>=1&&v<=5?v:0];
 const DONE_HR=16; // the Done button on tonight's dinner shows from 4 PM
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]&&!MM[pl.m].ev?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+(mid&&y?'<span class="dwe">'+EMO(rating(p.id,mid))+'</span>':'')+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 const CLK=(h,m)=>String.fromCodePoint((m>=30?0x1F55C:0x1F550)+(((h%12)||12)-1));
@@ -1110,7 +1110,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=155;
+const APP_V=156;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
