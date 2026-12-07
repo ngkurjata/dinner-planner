@@ -134,7 +134,8 @@ button[disabled]{opacity:.4}
 .dname{font-size:21px;font-weight:700;margin:4px 0 8px;line-height:1.25}
 .dc .dtime{border:0;background:none;padding:0;margin:0;gap:0;color:var(--mut)}.dc .dtime select{color:var(--mut);font-weight:600;min-width:0;padding:0 2px}
 .dc .dwho{margin-top:0}.dw{min-height:34px!important;flex-direction:row!important;gap:4px!important;font-size:13px!important;padding:2px 4px!important}.dw .dwe{font-size:17px!important;height:auto!important;margin:0!important;line-height:1!important}.dw:not(.on){background:none!important;opacity:.5}
-.mkev{display:block;width:100%;min-height:48px;margin:0 0 4px;font-size:16px;font-weight:600;text-align:center;border-radius:12px;border:1.5px dashed var(--acc);background:none;color:var(--acc)}
+.newplan{min-height:48px;padding:8px 28px;font-size:17px;font-weight:700;border-radius:999px}
+.mkev{margin-top:8px!important;display:block;width:100%;min-height:48px;margin:0 0 4px;font-size:16px;font-weight:600;text-align:center;border-radius:12px;border:1.5px dashed var(--acc);background:none;color:var(--acc)}
 .mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
@@ -462,21 +463,26 @@ function vPlan(){
   let h='<h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals">Meal Options</button></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
 
-  let lastSec='';
+  h+='<div style="text-align:center;margin:12px 0 2px"><button class="pri newplan" data-a="tab" data-t="meals">＋ New Plan</button></div>';
+  let lastSec='',evH='',evN=0;
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,out=!m&&pl&&pl.t;
     if(!m&&!out)continue;
-    const sec=d<7?'This week':'Coming up';if(sec!==lastSec){h+='<div class="dsec">'+sec+'</div>';lastSec=sec}
+    const isEv=m&&m.ev;
+    if(!isEv){const sec=d<7?'This week':'Coming up';if(sec!==lastSec){h+='<div class="dsec">'+sec+'</div>';lastSec=sec}}
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=d===0?'Today':d===1?'Tomorrow':WD[dd.getDay()],sub=MO[dd.getMonth()]+' '+dd.getDate();
-    h+='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
+    const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
       '<div class="dch"><span class="dday">'+day+'</span><span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '<button class="chg" data-a="change" data-k="'+k+'">Change</button></div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.q==='Q'&&!ev?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+(pl.w?esc(pl.w):esc(pl.t)))+'</div>'+
       (out&&pl.t==='Eating out'&&!pl.w?'<input class="dwhere" data-a2="where" data-k="'+k+'" placeholder="Where are you going?" aria-label="Where are you eating" autocomplete="off">':'')+
       dayWho(k)+'</div>';
+    if(isEv){evH+=card;evN++}else h+=card;
   }
-  h+='<button class="pri mkplan" data-a="tab" data-t="meals">＋ Add more dinner plans</button><button class="mkev" data-a="newEvent">🎉 Plan a special dinner</button>';
+  // later special dinners (beyond the window) still belong in the special section
+  for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+WD[parse(k).getDay()]+'</span><span class="dsub">'+MO[parse(k).getMonth()]+' '+parse(k).getDate()+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
+  h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>🎉 Special dinners</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a special dinner</button></details>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
   for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.t||'Other')+(pl.w?' · '+pl.w:'')):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
   h+='</details>';
@@ -854,7 +860,7 @@ document.addEventListener('change',e=>{
   }
   render();
 });
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){secOpen[e.target.dataset.sec]=e.target.open;return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){secOpen[e.target.dataset.sec]=e.target.open;return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='evsec'){UI.evOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
 document.getElementById('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){open=recipe=null;render()}});
 // ---------- shared storage (Supabase) ----------
 const SB_URL='https://ocnadquwtochpjcfyqbp.supabase.co',SB_KEY='sb_publishable_NAF_zaQVYAtBOI9ZgrjP6A_VG5Q08gD';
@@ -1046,7 +1052,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=126;
+const APP_V=127;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
