@@ -140,6 +140,9 @@ button[disabled]{opacity:.4}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:1.5px solid var(--acc);border-radius:12px;overflow:hidden}.seg button{border:0;border-radius:0;text-align:center;justify-content:center;min-height:46px;font-size:16px;font-weight:700;background:none;color:var(--acc)}.seg button.on{background:var(--acc);color:#fff}
 .addsm{min-height:36px;padding:4px 18px;border-radius:999px;font-weight:700;font-size:15px;color:var(--acc);border-color:var(--acc);background:none}
 .rpick{cursor:pointer}
+#meallist .mwrap{margin:10px 0;border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:14px;background:var(--card);overflow:hidden}
+#meallist .mrow2{border-bottom:0;padding:12px 12px 10px}#meallist .mrow2 b{font-size:19px}#meallist .nevc{margin:0 10px 10px!important}
+.opt{border-width:1.5px!important;border-color:color-mix(in srgb,var(--ink) 28%,transparent)!important}.opt.sel{border-color:var(--ok)!important}.opt b{font-size:18px!important}
 .ckr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ckr button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;font-size:20px;border-radius:12px;padding:6px}.ckr button span{font-size:14px;font-weight:700}.ckr .on{border-color:var(--ok);color:var(--ok)}
 .chgbig{display:block;width:100%;margin-top:10px;min-height:48px;font-size:16px;font-weight:700;text-align:center;border:1.5px solid var(--acc);color:var(--acc);background:none;border-radius:12px}
 .mkev{margin-top:8px!important;display:block;width:100%;min-height:48px;margin:0 0 4px;font-size:16px;font-weight:600;text-align:center;border-radius:12px;border:1.5px dashed var(--acc);background:none;color:var(--acc)}
@@ -1097,7 +1100,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=144;
+const APP_V=145;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
