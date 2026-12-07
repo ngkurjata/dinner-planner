@@ -135,6 +135,7 @@ button[disabled]{opacity:.4}
 .dc .dtime{border:0;background:none;padding:0;margin:0;gap:0;color:var(--mut)}.dc .dtime select{color:var(--mut);font-weight:600;min-width:0;padding:0 2px}
 .dc .dwho{margin-top:0}.dw{min-height:34px!important;flex-direction:row!important;gap:4px!important;font-size:13px!important;padding:2px 4px!important}.dw .dwe{font-size:17px!important;height:auto!important;margin:0!important;line-height:1!important}.dw:not(.on){background:none!important;opacity:.5}
 .newplan{min-height:48px;padding:8px 28px;font-size:17px;font-weight:700;border-radius:999px}
+.delbar{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:560px;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.delbar>div{margin-top:0!important}
 .ckr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ckr button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;font-size:20px;border-radius:12px;padding:6px}.ckr button span{font-size:14px;font-weight:700}.ckr .on{border-color:var(--ok);color:var(--ok)}
 .chgbig{display:block;width:100%;margin-top:10px;min-height:48px;font-size:16px;font-weight:700;text-align:center;border:1.5px solid var(--acc);color:var(--acc);background:none;border-radius:12px}
 .mkev{margin-top:8px!important;display:block;width:100%;min-height:48px;margin:0 0 4px;font-size:16px;font-weight:600;text-align:center;border-radius:12px;border:1.5px dashed var(--acc);background:none;color:var(--acc)}
@@ -680,9 +681,9 @@ function vRecipe(id){
   }
   h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   if(m.n&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
-    h+=gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
+    h+='<div style="height:90px"></div><div class="delbar">'+(gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
       :(neverAsk===id?'<div class="nevc" style="margin-top:16px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this meal option going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>'
-      :'<div style="text-align:center;margin-top:56px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">🗑 Delete From Meal Options For Good</button></div>')}
+      :'<div style="text-align:center;margin-top:56px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">🗑 Delete From Meal Options For Good</button></div>'))+'</div>'}
   return h;
 }
 function vSheet(k){
@@ -1062,7 +1063,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=134;
+const APP_V=135;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
