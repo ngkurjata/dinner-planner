@@ -467,7 +467,6 @@ function vPlan(){
   let h='<h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals">Meal Options</button></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
 
-  h+='<div style="text-align:center;margin:12px 0 2px"><button class="pri newplan" data-a="tab" data-t="meals">＋ New Plan</button></div>';
   let lastSec='',evH='',evN=0;
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,out=!m&&pl&&pl.t;
     if(!m&&!out)continue;
@@ -486,6 +485,7 @@ function vPlan(){
   }
   // later special dinners (beyond the window) still belong in the special section
   for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+WD[parse(k).getDay()]+'</span><span class="dsub">'+MO[parse(k).getMonth()]+' '+parse(k).getDate()+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
+  h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="tab" data-t="meals">＋ New Plan</button></div>';
   h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>🎉 Special dinners</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a special dinner</button></details>';
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to rate it</span></summary>';
   {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-14;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t))continue;any=1;
@@ -1064,7 +1064,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=137;
+const APP_V=138;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
