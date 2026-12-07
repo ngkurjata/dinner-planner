@@ -126,7 +126,8 @@ button[disabled]{opacity:.4}
 .dwhere{display:block;margin-top:6px;width:100%;font-size:16px;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .dd2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtime{flex:none;display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}
 .dtime select{min-width:78px;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;padding:2px 4px;min-height:28px;appearance:none;-webkit-appearance:none}
-.dtop{display:flex;align-items:center;gap:6px;width:100%}.dcard2 .dn2{margin-top:2px}.mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
+.dtop{display:flex;align-items:center;gap:6px;width:100%}.dcard2 .dn2{margin-top:2px}.daybtn{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:52px;padding:6px 12px;border:1.5px solid var(--acc);border-radius:12px;text-align:left}.daybtn b{font-size:18px;color:var(--ink)}.cdot{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}.cd.mine .cdot{background:#fff}
+.mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
 nav[hidden]{display:none}nav{gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav button.nb{flex:1;max-width:260px;min-height:50px;border:1.5px solid var(--acc);border-radius:12px;background:var(--bg);color:var(--acc);font-size:16px;font-weight:700;padding:6px 8px}nav button.nb.on{background:var(--acc);color:#fff;border-top:1.5px solid var(--acc)}nav button{position:relative}body.hasnav .wrap{padding-bottom:110px}body.hasnav .toast{bottom:84px}
@@ -271,7 +272,7 @@ const WD=['Sun','Mon','Tues','Weds','Thurs','Fri','Sat'],MO=['Jan','Feb','Mar','
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -611,14 +612,21 @@ function vTodo(){const it=todoItems();
   if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
   h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
+// month calendar for picking any day; days with a dinner get a dot
+function calPick(selK,act,extra){const base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
+  let h='<div class="cal"><div class="calhd"><button data-a="calM" data-v="-1" aria-label="Previous month"'+(calOff<=0?' disabled':'')+'>‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="calM" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
+  for(let q=0;q<start;q++)h+='<span></span>';
+  for(let dd=1;dd<=days;dd++){const k=key(new Date(y,mo,dd)),pl=S.plans[k],has=pl&&(pl.m||pl.t),past=k<TODAY;
+    h+=past?'<span class="cd past" style="display:grid;place-items:center">'+dd+'</span>':'<button class="cd'+(k===TODAY?' today':'')+(k===selK?' mine':'')+'" data-a="'+act+'" data-k="'+k+'"'+(extra||'')+' aria-label="'+esc(dlabel(k))+(has?', has a dinner':'')+'">'+dd+(has?'<span class="cdot"></span>':'')+'</button>'}
+  return h+'</div><div class="small" style="margin-top:6px">A dot means that day already has a plan.</div></div>'}
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
 function vMeals(){
   const hid=S.hide||{},k=mealDay||(mealDay=nextOpen()),c=ctx(k),gone=M.filter(m=>m.n&&hid[m.id]).sort((a,b)=>a.n.localeCompare(b.n));
   const list=recs(k,999);
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><div class="row"><h1 class="sp">Meal Options</h1><button class="pri" data-a="addMeal">+ Add a meal</button></div>';
   h+='<div class="stick2"><div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>';
-  h+='<div class="row small" style="margin:8px 2px 0;flex-wrap:nowrap;gap:6px"><span class="sp">Ranked for <b>'+esc(dlabel(k))+'</b> · <button class="link" style="font-size:13px" data-a="mealDayAsk">'+(mealDayOpen?'Cancel':'Change day')+'</button></span><button class="chg" data-a="out" data-k="'+k+'">🍴 Eating out</button></div>';
-  if(mealDayOpen){h+='<div class="dchips" style="margin-top:6px">';for(let d=isDone(TODAY)?1:0,n=0;n<10;d++,n++){const dk=add(d),pl=S.plans[dk],cur=pl&&pl.m&&MM[pl.m];h+='<button class="dchip'+(dk===k?' on':'')+'" data-a="mealDay" data-k="'+dk+'"><b>'+esc(n===0&&d===0?'Today':d===1?'Tomorrow':WD[parse(dk).getDay()]+' '+parse(dk).getDate())+'</b><span>'+(cur?esc(cur.n):'Open')+'</span></button>'}h+='</div>'}
+  h+='<div class="row" style="margin:8px 0 0;flex-wrap:nowrap;gap:8px"><button class="daybtn sp" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button><button class="chg" style="min-height:52px" data-a="out" data-k="'+k+'">🍴 Eating<br>out</button></div>';
+  if(mealDayOpen)h+=calPick(k,'mealDay');
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' meals…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
   h+='<div id="meallist">'+list.map(x=>{const m=x.m,ph=((S.src[m.id]||{}).files||[]).length;
     return'<div class="mwrap" data-q="'+esc(m.n.toLowerCase())+'"><div class="mrow mrow2" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><span class="row" style="flex-wrap:nowrap;gap:6px"><b class="sp">'+esc(m.n)+(m.q==='Q'?' <span class="qk">⚡</span>':'')+(ph?' <span aria-label="has photos">📷</span>':'')+'</b><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">🚫</button></span>'+
@@ -636,8 +644,7 @@ function vRecipe(id){
   if(m.n&&!rk&&!(S.hide||{})[id]){const tk=mealDay||nextOpen();
     if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this dinner</button>';
     else if(pickAsk==='yn')h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:10px">Have <b>'+esc(m.n)+'</b> for <b>'+esc(dlabel(tk))+'</b>?</div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="pri" style="flex:1" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">Yes</button><button style="flex:1" data-a="pickOther">No, another day</button></div></div>';
-    else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:8px">Which day?</div>';
-      for(let d=isDone(TODAY)?1:0,n=0;n<10;d++,n++){const k=add(d),pl=S.plans[k],cur=pl&&pl.m&&MM[pl.m];h+='<button class="pickday" data-a="pickDo" data-k="'+k+'" data-m="'+id+'"><b>'+esc(dlabel(k))+'</b><span class="small">'+(cur?(pl.m===id?'✓ already this':'replaces '+esc(cur.n)):'open')+'</span></button>'}
+    else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"');
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
   }
   h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
@@ -714,10 +721,11 @@ document.addEventListener('click',e=>{
     case'close':if(history.state&&history.state.o){history.back();return}open=recipe=null;break;
     case'recipe':recipe=d.m;secOpen={};pickAsk=null;break;
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
-    case'pickOther':pickAsk='day';break;
+    case'pickOther':{pickAsk='day';const d0=parse(mealDay||nextOpen());calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth();break}
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
     case'out':{if(tab==='meals')mealDay=null;const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
-    case'mealDayAsk':mealDayOpen=!mealDayOpen;break;
+    case'mealDayAsk':mealDayOpen=!mealDayOpen;if(mealDayOpen){const kk=mealDay||nextOpen(),d0=parse(kk);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
+    case'calM':calOff=Math.max(0,calOff+(+d.v));break;
     case'mealDay':mealDay=k;mealDayOpen=false;break;
     case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}const back=!!open;recipe=null;recipeK=null;importNote='';if(!back&&history.state&&history.state.o){history.back();return}break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
@@ -1005,7 +1013,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=123;
+const APP_V=124;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
