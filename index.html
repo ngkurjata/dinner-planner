@@ -478,7 +478,7 @@ function vPlan(){
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
       '<div class="dch"><span class="dday">'+day+'</span><span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
-        '<button class="chg" data-a="change" data-k="'+k+'">Change</button></div>'+
+        '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.q==='Q'&&!ev?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+(pl.w?esc(pl.w):esc(pl.t)))+'</div>'+
       (out&&pl.t==='Eating out'&&!pl.w?'<input class="dwhere" data-a2="where" data-k="'+k+'" placeholder="Where are you going?" aria-label="Where are you eating" autocomplete="off">':'')+
       dayWho(k)+'</div>';
@@ -1063,7 +1063,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=135;
+const APP_V=136;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
