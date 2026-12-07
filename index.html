@@ -110,7 +110,7 @@ button[disabled]{opacity:.4}
 .stick{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:-14px -14px 0;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
 .delm{color:var(--warn);border-color:var(--warn);background:var(--bg);min-height:44px;padding:6px 22px;font-weight:600}
 .pullrow{align-items:center;margin-top:2px}.pulled{flex:none;min-height:32px;padding:2px 12px;font-size:13px;font-weight:700;color:var(--ok);border-color:var(--ok);background:var(--bg)}
-.phd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.phd .hb{min-height:44px;text-align:center;font-weight:600;white-space:nowrap}.ghd{flex-wrap:nowrap;gap:6px}.ghd h1{white-space:nowrap;font-size:21px}.ghd button{padding:6px 9px;white-space:nowrap}
+.phrow{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.phrow h1{flex:1;min-width:0;margin:0;font-size:21px;white-space:nowrap}.phd{display:flex;gap:5px;flex:none}.phd .hb{min-height:36px;padding:4px 8px;font-size:13px;text-align:center;font-weight:600;white-space:nowrap}.ghd{flex-wrap:nowrap;gap:6px}.ghd h1{white-space:nowrap;font-size:21px}.ghd button{padding:6px 9px;white-space:nowrap}
 .wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.gi.maybe .box{background:#f4b400;border-color:#f4b400;color:#111;font-weight:800}.mbe{font-size:20px;line-height:1;vertical-align:-2px;margin-left:4px}.mby{display:inline-block;font-size:11px;font-weight:700;text-transform:none;color:#8a5a00;background:#fff3cd;border:1px solid #f4b400;border-radius:8px;padding:0 6px;vertical-align:2px}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
 .dw:has(.dwe){padding:6px 2px;gap:0}.dw:has(.dwe)>span:last-child{line-height:1.2}.wc.ws{padding:6px 2px}.wc.ws .wcs.emo{line-height:1;height:24px;margin-top:3px}
 .stick2{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 6px;margin:0 -2px}.mrow2{align-items:flex-start;padding:10px 4px}.mrow2 .moods{margin-top:6px}
@@ -149,7 +149,7 @@ button[disabled]{opacity:.4}
 .mkplan{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:18px;font-weight:700;text-align:center;border-radius:12px}.dcard2.open{border-style:dashed}
 .pull{font-size:13px;color:var(--acc);font-weight:600}.pull.hot{color:var(--warn)}
 .opt.unfit{opacity:.75}
-nav[hidden]{display:none}nav{gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}nav button.nb{flex:1;max-width:260px;min-height:50px;border:1.5px solid var(--acc);border-radius:12px;background:var(--bg);color:var(--acc);font-size:16px;font-weight:700;padding:6px 8px}nav button.nb.on{background:var(--acc);color:#fff;border-top:1.5px solid var(--acc)}nav button{position:relative}body.hasnav .wrap{padding-bottom:110px}body.hasnav .toast{bottom:84px}
+nav[hidden]{display:none}nav{gap:0;padding:0 0 env(safe-area-inset-bottom);background:var(--card)!important}nav button.nb{flex:1;max-width:none;min-height:60px;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-size:13px;font-weight:600;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}nav button.nb .tico{font-size:22px;line-height:1;filter:grayscale(1);opacity:.7}nav button.nb.on{color:var(--acc);border-top-color:var(--acc);font-weight:800}nav button.nb.on .tico{filter:none;opacity:1}nav .nb .badge{top:4px;right:calc(50% - 30px)}@media(max-width:380px){.phrow h1{font-size:19px}.phd .hb{padding:4px 6px;font-size:12px}.dw{font-size:12px!important;gap:2px!important;padding:2px 2px!important}.dw .dwe{font-size:15px!important}}nav button{position:relative}body.hasnav .wrap{padding-bottom:90px}body.hasnav .toast{bottom:76px}
 .badge.soft{background:var(--acc)}.badge{position:absolute;top:2px;right:4px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;padding:0 5px}
 nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:10;display:none}.sheet.open{display:block}
@@ -471,7 +471,7 @@ function timeChip(k,draft){const cur=draft?(evDraft.dt||1080):dinMin(k),opts=[];
   const lab=v=>{const h=Math.floor(v/60),mm=v%60;return((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
   return'<label class="dtime"><span aria-hidden="true">·</span><select data-a2="'+(draft?'evTime':'dtime')+'" data-k="'+k+'" aria-label="Dinner time">'+opts.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+lab(v)+'</option>').join('')+'</select></label>'}
 function vPlan(){
-  let h='<h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div>';
+  let h='<div class="phrow"><h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
 
   let lastSec='',evH='',evN=0;
@@ -763,7 +763,7 @@ function render(){fairC={};
   document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||!UI.me;nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' on the to do list')+'"':'')+'><span aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span> '+esc(n)+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' on the to do list')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -1106,7 +1106,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=151;
+const APP_V=153;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
