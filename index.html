@@ -281,7 +281,7 @@ const WD=['Sun','Mon','Tues','Weds','Thurs','Fri','Sat'],MO=['Jan','Feb','Mar','
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -484,8 +484,10 @@ function vPlan(){
   // later special dinners (beyond the window) still belong in the special section
   for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+WD[parse(k).getDay()]+'</span><span class="dsub">'+MO[parse(k).getMonth()]+' '+parse(k).getDate()+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
   h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>🎉 Special dinners</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a special dinner</button></details>';
-  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to see it or rate it</span></summary>';
-  for(let d=isDone(TODAY)?0:-1;d>=-10;d--){const k=add(d),pl=S.plans[k];h+='<div class="past" role="button" tabindex="0" data-a="open" data-k="'+k+'"><span class="small">'+esc(label(k))+'</span><span>'+(pl?esc(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.t||'Other')+(pl.w?' · '+pl.w:'')):'<span class="mut">Not logged</span>')+'</span>'+(pl?'<button class="chg" data-a="change" data-k="'+k+'">Change</button>':'<span></span>')+'</div>'}
+  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap one to rate it</span></summary>';
+  {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-14;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t))continue;any=1;
+    h+='<div class="past"'+(pl.m&&MM[pl.m]?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'><span class="small">'+esc(label(k))+'</span><span>'+esc(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.t||'Other')+(pl.w?' · '+pl.w:''))+'</span><button class="ix" data-a="delPast" data-k="'+k+'" aria-label="Delete '+esc(label(k))+' from recent dinners">✕</button></div>'}
+   if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>'}
   h+='</details>';
   return h;
 }
@@ -749,6 +751,8 @@ document.addEventListener('click',e=>{
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
     case'pickOther':{pickAsk='day';const d0=parse(mealDay||nextOpen());calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth();break}
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
+    case'undoPast':{if(pastUndo&&pastUndo.k===k)S.plans[k]=pastUndo.prev;pastUndo=null;document.getElementById('toast').hidden=true;break}
     case'out':{if(tab==='meals')mealDay=null;const old=S.plans[k];S.plans[k]={t:'Eating out'};if(old&&old.m)S.plans[k].was={m:old.m,pulled:old.pulled||null};if(UI.me)S.plans[k].by=UI.me;const lbl=dlabel(k);open=null;recipe=null;changing=null;render();alertMsg('Eating out '+lbl);if(history.state&&history.state.o)history.back();return}
     case'mealDayAsk':mealDayOpen=!mealDayOpen;if(mealDayOpen){const kk=mealDay||nextOpen(),d0=parse(kk);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
     case'calM':calOff=Math.max(0,calOff+(+d.v));break;
@@ -1052,7 +1056,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=129;
+const APP_V=130;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
