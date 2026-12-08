@@ -57,7 +57,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
-.dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:6px 0 8px;background:var(--line);aspect-ratio:16/9;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
+.dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -571,8 +571,8 @@ function vPlan(){
       (()=>{const u=unsure(k);return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check">?<b>'+u+'</b></span>':''})()+'<div class="dch"><span class="dday">'+day+'</span><span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
-      (m&&!ev&&!m.rest?dishBanner(m.id):'')+'<div class="dname">'+(ev?'🎉 ':m&&m.rest?'🍴 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
-      (()=>{const sn=m&&!ev&&!m.rest?sideNames(pl):[];return sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':''})()+
+      '<div class="dname">'+(ev?'🎉 ':m&&m.rest?'🍴 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
+      (()=>{const sn=m&&!ev&&!m.rest?sideNames(pl):[];return sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':''})()+(m&&!ev&&!m.rest?dishBanner(m.id):'')+
       (ev?'':dayWho(k))+'</div>';
     if(isEv){evH+=card;evN++}else h+=card;
   }
@@ -586,9 +586,9 @@ function vPlan(){
   {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t)){if(!gapOK(k))continue;any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
     const pm=pl.m&&MM[pl.m]?MM[pl.m]:null,dd=parse(k);
     const sn=pm&&!pm.ev&&!pm.rest?sideNames(pl):[];
-    h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'><div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+(pm&&!pm.ev&&!pm.rest?dishBanner(pm.id):'')+
+    h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'><div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
       '<div class="dname">'+(pm?(pm.rest?'🍴 ':pm.ev?'🎉 ':'')+esc(pm.n)+(pm.q==='Q'&&!pm.ev&&!pm.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):'🍴 '+esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
-      (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+
+      (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+(pm&&!pm.ev&&!pm.rest?dishBanner(pm.id):'')+
       (pm&&!pm.ev?'<span class="dwho">'+P.map(p=>{const v=rating(p.id,pm.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="dw on" data-a="rate" data-p="'+p.id+'" data-m="'+pm.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+v+'. Tap to change"><span class="dwe">'+EMO(v)+'</span><span>'+esc(p.n)+'</span></button>'}).join('')+'</span>':'')+'</div>'}
    if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>'}
   h+='</details>';
@@ -838,7 +838,7 @@ function vMeals(){
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' '+(out?'restaurants':'meals')+'…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
   if(out&&!list.length)h+='<div class="small mut" style="margin:10px 2px">No restaurants yet. Tap ＋ Restaurant to add one.</div>';
   h+='<div id="meallist">'+list.map(x=>{const m=x.m,ph=((S.src[m.id]||{}).files||[]).length;
-    return'<div class="mwrap" data-q="'+esc((m.n+' '+(m.city||'')).toLowerCase())+'"><div class="mrow mrow2" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp">'+dishBanner(m.id)+'<span class="row" style="flex-wrap:nowrap;gap:6px"><b class="sp">'+esc(m.n)+(m.rest&&m.city?' <span class="small mut" style="font-weight:500">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!m.rest?' <span class="qk">⚡</span>':'')+'</b><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">✕</button></span>'+
+    return'<div class="mwrap" data-q="'+esc((m.n+' '+(m.city||'')).toLowerCase())+'"><div class="mrow mrow2" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><span class="row" style="flex-wrap:nowrap;gap:6px"><b class="sp">'+esc(m.n)+(m.rest&&m.city?' <span class="small mut" style="font-weight:500">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!m.rest?' <span class="qk">⚡</span>':'')+'</b><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">✕</button></span>'+dishBanner(m.id)+
       '<div class="moods">'+P.map(p=>{const v=rating(p.id,m.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="md mdb'+(inv||c.eaters.includes(p.id)?'':' off')+'" data-a="rate" data-p="'+p.id+'" data-m="'+m.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates '+esc(m.n)+' '+v+'. Tap to change"><span class="me">'+EMO(v)+'</span><span class="mn">'+esc(p.n)+'</span></button>'}).join('')+'</div></span></div>'+
       (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">Nothing matches.</div>';
@@ -1043,6 +1043,8 @@ document.addEventListener('click',e=>{
     case'vChange':{const id=viewer.m;closeViewer();linkAsk=id;break}
     case'vRemoveLink':{const id=viewer.m;if(!confirm('Remove the recipe link?'))return;closeViewer();delete S.src[id].url;delete S.src[id].view;break}
     case'vRemovePhoto':{const id=viewer.m,src=S.src[id];if(!confirm('Remove the recipe photo?'))return;const im=(src.files||[]).filter(f=>f.type.startsWith('image/'));src.files=(src.files||[]).filter(f=>!f.type.startsWith('image/'));if(sb)sb.storage.from('dinner-files').remove(im.map(f=>f.path));closeViewer();break}
+    case'vPasteAsk':viewer.paste=1;break;
+    case'vPasteSave':{const t=(document.getElementById('vpaste')||{}).value||'';if(!t.trim()){alertMsg('Paste the recipe first.');return}const id=viewer.m;S.src[id].view=parsePasted(t);viewer.paste=0;break}
     case'vRetry':{const id=viewer.m;delete S.src[id].view;fetchView(id);break}
     case'sideAdd':{const pl=S.plans[k];if(!pl)return;pl.sides=[...(pl.sides||[]).filter(x=>x!==d.s),d.s];const h=S.sideHist=S.sideHist||{},hm=h[pl.m]=h[pl.m]||{};hm[d.s]=(hm[d.s]||0)+1;sideMore=null;break}
     case'sideDel':{const pl=S.plans[k];if(!pl)return;pl.sides=(pl.sides||[]).filter(x=>x!==d.s);if(!pl.sides.length)delete pl.sides;break}
@@ -1313,6 +1315,14 @@ function closeViewer(){if(!viewer)return;viewer=null;viewWake(false);render();if
 // back button closes the recipe view first, leaving the dinner card open
 addEventListener('popstate',e=>{if(vPop){vPop=false;e.stopImmediatePropagation();return}if(viewer&&!(e.state&&e.state.vw)){viewer=null;viewWake(false);render();e.stopImmediatePropagation()}},true);
 const viewing={};
+// a pasted recipe: lines under an "Ingredients" heading become the list, lines under "Instructions/Directions/Method/Steps" become steps
+function parsePasted(t){const L=t.split(/\r?\n/).map(x=>x.replace(/^[\s•\-–*▢☐□✓]+/,'').trim()).filter(Boolean);
+  const ing=[],steps=[];let mode=null;
+  for(const x of L){const lo=x.toLowerCase().replace(/[:\s]+$/,'');
+    if(/^(ingredients?)$/.test(lo)){mode='i';continue}if(/^(instructions?|directions?|method|steps?|preparation)$/.test(lo)){mode='s';continue}
+    if(/^(notes?|nutrition|equipment)$/.test(lo)){mode='x';continue}
+    if(mode==='i')ing.push(x);else if(mode==='s')steps.push(x.replace(/^\d+[.)]\s*/,''));else if(mode===null)steps.push(x)}
+  return{ing,steps,pasted:1,at:Date.now()}}
 async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]||!sb)return;viewing[id]=1;
   try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url:src.url}});if(error)throw error;
     const st=(data.steps||[]).filter(Boolean),ing=(data.ingredients||[]).filter(Boolean);
@@ -1329,7 +1339,14 @@ function vViewer(){if(!viewer)return'';const m=MM[viewer.m],src=S.src[viewer.m]|
       '<div class="small mut" style="text-align:center;margin:8px 0">Tap the photo to zoom</div>'}
   else{const v=src.view;
     if(!v||(!v.err&&!v.none&&!v.steps&&!v.ing))h+='<div class="vload">Getting the recipe…</div>';
-    else if(v.err||v.none||(!v.steps.length&&!v.ing.length))h+='<div class="vnote">'+(v.err?'Couldn\'t reach the recipe just now.':'This site doesn\'t share a clean version of the recipe.')+'</div><div class="row" style="justify-content:center;gap:10px"><a class="btn pri" href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the full page ↗</a>'+(v.err?'<button data-a="vRetry">Try again</button>':'')+'</div>';
+    else if(v.err||v.none||(!v.steps.length&&!v.ing.length)){
+      // the site won't let the app read it: fall back to the recipe photo, or a pasted copy that's kept for next time
+      const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
+      if(imgs.length&&!viewer.paste){h+='<div class="vnote" style="margin:4px 0 12px">This site won\'t let the app read it, so here\'s your recipe photo.</div>'+imgs.map(f=>{const u=fileUrl(f.path);return u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Recipe photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>'}).join('')+
+        '<div class="vfoot"><a class="btn" href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the full page ↗</a><button class="link" data-a="vPasteAsk">Paste the recipe instead</button></div>'}
+      else h+='<div class="vnote" style="margin:4px 0 10px">'+(v.err?'Couldn\'t reach the recipe just now.':'This site won\'t let the app read the recipe.')+' Open the page, copy the ingredients and steps, and paste them here. The app keeps a clean copy, so this only happens once.</div>'+
+        '<div class="row" style="justify-content:center;gap:10px;margin-bottom:10px"><a class="btn pri" href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the page ↗</a>'+(v.err?'<button data-a="vRetry">Try again</button>':'')+'</div>'+
+        '<textarea id="vpaste" rows="9" placeholder="Paste the recipe here" style="width:100%"></textarea><div style="text-align:center;margin-top:8px"><button class="pri savebtn" data-a="vPasteSave">Save recipe</button></div>'}
     else{if(v.ing.length)h+='<h3 class="vh3">Ingredients</h3><ul class="ving">'+v.ing.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>';
       if(v.steps.length)h+='<h3 class="vh3">Steps</h3><ol class="vsteps">'+v.steps.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ol>';
       h+='<div class="small" style="text-align:center;margin-top:14px"><a href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the full page ↗</a></div>'}
@@ -1387,7 +1404,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=199;
+const APP_V=200;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
