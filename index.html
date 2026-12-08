@@ -804,9 +804,13 @@ function vHome(){
     (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'');
 }
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
+// day names in the log are worked out when shown; older entries had fixed text like "Weds Dec 9"
+function logTxt(t){t=t.replace(/\u0001(\d{4}-\d\d-\d\d)\u0001/g,(_,k)=>rel(k));
+  return t.replace(/\b(Sun|Mon|Tues|Weds|Thurs|Fri|Sat),? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g,(m,w,mo,d)=>{const t0=parse(TODAY);let best=null;
+    for(const y of[t0.getFullYear()-1,t0.getFullYear(),t0.getFullYear()+1]){const x=new Date(y,MO.indexOf(mo),+d);if(!best||Math.abs(x-t0)<Math.abs(best-t0))best=x}return rel(key(best))})}
 function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!L.length)return'';
   return'<div class="logbox"><div class="loghd">Recent activity</div>'+L.map(e=>{const fresh=e.t>logBase&&e.by!==UI.me,who=e.by&&P.some(p=>p.id===e.by)?pname(e.by):'Someone';
-    return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(e.txt.replace(/\u0001(\d{4}-\d\d-\d\d)\u0001/g,(_,k)=>rel(k)))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
+    return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(logTxt(e.txt))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
 function render(){fairC={};if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals'||mealInv)mealFreeze=null;
@@ -1205,7 +1209,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=175;
+const APP_V=176;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
