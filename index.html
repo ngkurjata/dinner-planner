@@ -61,7 +61,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 button[disabled]{opacity:.4}
 .cal{margin:18px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.calhd{display:flex;align-items:center;justify-content:space-between}.calhd button{width:44px;text-align:center;font-size:20px}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px;text-align:center}.cw{font-size:12px;color:var(--mut);padding:4px 0}
-.cd{position:relative;min-height:42px;padding:0;border:0;border-radius:10px;background:none;text-align:center;font-size:15px}.cd.past{color:var(--mut)}.cd.today{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.cd{position:relative;min-height:42px;padding:0;border:0;border-radius:10px;background:none;text-align:center;font-size:15px}.cd.past{color:var(--mut);opacity:.45}.cd.bk{color:var(--mut)}.cd.today{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
 .dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}.dot.pd{background:var(--mut)}
 .ilg{margin:4px 0 0;padding:0;list-style:none}.ilg li{margin:2px 0}
 .ihd{display:flex;align-items:flex-end;font-size:11px;font-weight:600;color:var(--mut);margin-top:10px;padding:0 0 2px 2px;border-bottom:1px solid var(--line)}.ihd span:last-child{text-align:right;padding-right:4px}.cart{width:20px;flex:none;font-size:15px;margin:0 -4px 0 -2px;text-align:center}
@@ -282,6 +282,7 @@ const FZ0=[['Stew Meat','Beef',3,24],['Ground Beef','Beef',27,24],['Brisket','Be
 ['Pork Loin','Pork',2,36],['Ground Pork','Pork',3,24],['Bacon','Pork',2,12],['Smokies','Pork',1,12],['Hot Dogs','Pork',3,12],['Chicken Thighs','Chicken',2,24],['Chicken Drumsticks','Chicken',1,24],['Chicken Burgers','Chicken',2,0],['Tortellini','Other',2,0],['Fish Fingers','Fish',1,0]];
 const T0=new Date();T0.setHours(0,0,0,0);
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const PAST_DAYS=14;
 const add=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return key(d)};
 const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
@@ -664,12 +665,12 @@ function vTodo(){const it=todoItems();
   h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 // month calendar for picking any day; days with a dinner get a dot
-function calPick(selK,act,extra){const base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
-  let h='<div class="cal"><div class="calhd"><button data-a="calM" data-v="-1" aria-label="Previous month"'+(calOff<=0?' disabled':'')+'>‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="calM" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
+function calPick(selK,act,extra,back){const lo=back?add(-PAST_DAYS):TODAY,base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
+  let h='<div class="cal"><div class="calhd"><button data-a="calM" data-v="-1" aria-label="Previous month"'+(key(new Date(y,mo,1))<=lo?' disabled':'')+'>‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="calM" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
   for(let q=0;q<start;q++)h+='<span></span>';
-  for(let dd=1;dd<=days;dd++){const k=key(new Date(y,mo,dd)),pl=S.plans[k],has=pl&&(pl.m||pl.t),past=k<TODAY;
-    h+=past?'<span class="cd past" style="display:grid;place-items:center">'+dd+'</span>':'<button class="cd'+(k===TODAY?' today':'')+(k===selK?' mine':'')+'" data-a="'+act+'" data-k="'+k+'"'+(extra||'')+' aria-label="'+esc(dlabel(k))+(has?', has a dinner':'')+'">'+dd+(has?'<span class="cdot"></span>':'')+'</button>'}
-  return h+'</div><div class="small" style="margin-top:6px">A dot means that day already has a plan.</div></div>'}
+  for(let dd=1;dd<=days;dd++){const k=key(new Date(y,mo,dd)),pl=S.plans[k],has=pl&&(pl.m||pl.t),past=k<lo;
+    h+=past?'<span class="cd past" style="display:grid;place-items:center">'+dd+'</span>':'<button class="cd'+(k===TODAY?' today':'')+(k<TODAY?' bk':'')+(k===selK?' mine':'')+'" data-a="'+act+'" data-k="'+k+'"'+(extra||'')+' aria-label="'+esc(dlabel(k))+(has?', has a dinner':'')+'">'+dd+(has?'<span class="cdot"></span>':'')+'</button>'}
+  return h+'</div><div class="small" style="margin-top:6px">A dot means that day already has a plan.'+(back?' Missed one? You can fill in the last two weeks too.':'')+'</div></div>'}
 function restRecs(k){const c=ctx(k),cur=S.plans[k]&&S.plans[k].m;return M.filter(m=>m.rest&&m.n&&!(S.hide||{})[m.id]&&m.id!==cur).map(m=>score(k,m,c)).sort((a,b)=>b.sc-a.sc)}
 function newRest(n,city){const ex=M.find(m=>m.rest&&m.n.toLowerCase()===n.toLowerCase()&&(m.city||'').toLowerCase()===(city||'').toLowerCase());if(ex)return ex.id;
   const o={id:'r'+Date.now()+Math.floor(Math.random()*99),n,city:city||'',rest:1,pr:['None'],q:'L',c:P.map(p=>p.id),ing:[],steps:[],nofz:1};S.custom.push(o);addMeal(o);return o.id}
@@ -685,7 +686,7 @@ function vMeals(){
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>'+(inv?'Meal Options':'Plan a Night')+'</h1>';
   h+='<div class="stick2">'+(inv?'':'<div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>');
   if(!inv)h+='<div style="text-align:center;margin-top:8px"><button class="daybtn" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button></div>';
-  if(mealDayOpen&&!inv)h+=calPick(k,'mealDay');
+  if(mealDayOpen&&!inv)h+=calPick(k,'mealDay','',1);
   h+='<div class="seg" role="tablist"><button role="tab" aria-selected="'+!out+'" class="'+(out?'':'on')+'" data-a="mealMode" data-v="home">🏠 At Home</button><button role="tab" aria-selected="'+out+'" class="'+(out?'on':'')+'" data-a="mealMode" data-v="out">🍴 Eat Out</button></div>';
   h+='<div style="text-align:center;margin-top:8px">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':'<button class="addsm" data-a="addMeal">＋ Meal</button>')+'</div>';
   if(out&&restAddOpen)h+='<form id="restadd2" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input id="rname2" placeholder="Name, e.g. Bin 42" autocomplete="off" style="flex:2;min-width:0"><input id="rcity2" placeholder="City" autocomplete="off" style="flex:1;min-width:0" value="'+esc(lastCity())+'"></div><button class="pri" type="submit" style="width:100%;margin-top:8px">Add restaurant</button></form>';
@@ -711,8 +712,8 @@ function vRecipe(id){
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]&&!(tab==='meals'&&mealInv)){const tk=mealDay||nextOpen();
     if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this '+(m.rest?'restaurant':'dinner')+'</button>';
-    else if(pickAsk==='yn')h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:10px">Have <b>'+esc(m.n)+'</b> for <b>'+esc(dlabel(tk))+'</b>?</div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="pri" style="flex:1" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">Yes</button><button style="flex:1" data-a="pickOther">No, another day</button></div></div>';
-    else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"');
+    else if(pickAsk==='yn')h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:10px">'+(tk<TODAY?'Had':'Have')+' <b>'+esc(m.n)+'</b> for <b>'+esc(dlabel(tk))+'</b>?</div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="pri" style="flex:1" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">Yes</button><button style="flex:1" data-a="pickOther">No, another day</button></div></div>';
+    else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"',1);
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
   }
   if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">';
@@ -792,7 +793,7 @@ document.addEventListener('click',e=>{
     case'recipe':recipe=d.m;secOpen={};pickAsk=null;break;
     case'pickAsk':pickAsk=pickAsk?null:'yn';break;
     case'pickOther':{pickAsk='day';const d0=parse(mealDay||nextOpen());calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth();break}
-    case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;if(k<TODAY){const pl=S.plans[k];pl.o='yes';delete pl.cut;delete pl.prev;delete pl.was}const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
     case'unplan':{const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
     case'undoPast':{if(pastUndo&&pastUndo.k===k)S.plans[k]=pastUndo.prev;pastUndo=null;document.getElementById('toast').hidden=true;break}
@@ -802,7 +803,7 @@ document.addEventListener('click',e=>{
     case'mealMode':mealMode=d.v;restAddOpen=false;{const q=document.getElementById('mealq');if(q)q.value=''}break;
     case'restAddToggle':restAddOpen=!restAddOpen;if(restAddOpen)setTimeout(()=>{const n=document.getElementById('rname2');if(n)n.focus()},50);break;
     case'mealDayAsk':mealDayOpen=!mealDayOpen;if(mealDayOpen){const kk=mealDay||nextOpen(),d0=parse(kk);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
-    case'calM':calOff=Math.max(0,calOff+(+d.v));break;
+    case'calM':calOff=Math.max(-1,calOff+(+d.v));break;
     case'mealDay':mealDay=k;mealDayOpen=false;break;
     case'closeRecipe':{planCal=false;const m=MM[recipe];if(m&&!m.n&&!m.ing.length&&S.custom.some(o=>o.id===m.id)){S.custom=S.custom.filter(o=>o.id!==m.id);delete S.edit[m.id];applyMeals()}const back=!!open;recipe=null;recipeK=null;importNote='';if(!back&&history.state&&history.state.o){history.back();return}break}
     case'cyc':{const o=S.ov[k]=S.ov[k]||{};o.c=o.c||{};o.c[d.p]=!ctx(k).ck[d.p];break}
@@ -1111,7 +1112,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=158;
+const APP_V=159;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
