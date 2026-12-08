@@ -314,7 +314,7 @@ function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1
 const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
-let afterPick=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let afterPick=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 // which family this phone is signed into; the original (legacy) family keeps its old cache key
 let HH=null;try{HH=JSON.parse(localStorage.getItem('dinnerHH'))}catch(e){}
 const LEG=()=>!HH||HH.legacy;
@@ -812,7 +812,7 @@ function setRest(k,id){const old=S.plans[k];S.plans[k]={m:id,pr:'None',out:1};if
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
 function vMeals(){
   const hid=S.hide||{},k=mealDay||(mealDay=nextOpen()),c=ctx(k),out=mealMode==='out';
-  const gone=M.filter(m=>m.n&&hid[m.id]&&!m.ev&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n));
+  const gone=M.filter(m=>m.n&&hid[m.id]&&hid[m.id]!==2&&!m.ev&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n));
   const inv=mealInv,list=inv?M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n)).map(m=>({m})):out?restRecs(k):recs(k,999);
   if(!inv){const fk=k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>'+(inv?'Meal Options':'Plan a Night')+'</h1>';
@@ -829,7 +829,7 @@ function vMeals(){
       '<div class="moods">'+P.map(p=>{const v=rating(p.id,m.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="md mdb'+(inv||c.eaters.includes(p.id)?'':' off')+'" data-a="rate" data-p="'+p.id+'" data-m="'+m.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates '+esc(m.n)+' '+v+'. Tap to change"><span class="me">'+EMO(v)+'</span><span class="mn">'+esc(p.n)+'</span></button>'}).join('')+'</div></span></div>'+
       (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">Nothing matches.</div>';
-  if(gone.length)h+='<details id="hidden"'+(UI.hidOpen?' open':'')+' style="margin-top:18px"><summary><b>Deleted '+(out?'restaurants':'meals')+'</b> <span class="small">'+gone.length+'</span></summary>'+gone.map(m=>'<div class="mrow" style="cursor:default"><span class="sp mut">'+esc(m.n)+'</span><button data-a="unhide" data-m="'+m.id+'">Bring back</button></div>').join('')+'</details>';
+  if(gone.length)h+='<details id="hidden"'+(UI.hidOpen?' open':'')+' style="margin-top:18px"><summary><b>Deleted '+(out?'restaurants':'meals')+'</b> <span class="small">'+gone.length+'</span></summary>'+gone.map(m=>'<div class="mrow" style="cursor:default"><span class="sp mut">'+esc(m.n)+'</span>'+(permAsk===m.id?'<button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="permDel" data-m="'+m.id+'">Delete forever</button><button data-a="permAsk">Keep</button>':'<button data-a="unhide" data-m="'+m.id+'">Bring back</button><button class="link" style="color:var(--warn);margin-left:4px" data-a="permAsk" data-m="'+m.id+'">Delete</button>')+'</div>').join('')+'</details>';
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -1001,6 +1001,9 @@ document.addEventListener('click',e=>{
       if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}delete pl.pulled;break}
       const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
       pl.pulled=rec;break}
+    case'permAsk':permAsk=d.m||null;break;
+    // gone for good: never shown again; its ratings, notes and photos are cleared (past dinners keep their name)
+    case'permDel':{const id=d.m;S.hide=S.hide||{};S.hide[id]=2;permAsk=null;delete S.R[id];if(S.learn)delete S.learn[id];if(S.sideHist)delete S.sideHist[id];const src=S.src[id];if(src&&src.files&&sb)sb.storage.from('dinner-files').remove(src.files.map(f=>f.path));delete S.src[id];alertMsg((MM[id]?MM[id].n:'Meal')+' deleted for good');break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+3;saveUI();break;
     case'lessDays':UI.days=Math.max(3,(UI.days||7)-3);saveUI();break;
@@ -1362,7 +1365,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=190;
+const APP_V=191;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
