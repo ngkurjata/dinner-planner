@@ -1,6 +1,6 @@
 // Reads a recipe web page and returns its name, ingredient lines and total time.
 // Most recipe sites publish this as schema.org "Recipe" JSON-LD for search engines.
-// Only signed-in family members (emails in dinner_members) can use it.
+// Only signed-in members of a family can use it. Also returns the steps, for the clean recipe view.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -40,8 +40,8 @@ Deno.serve(async (req) => {
 
   const auth = req.headers.get("Authorization") || "";
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-  const { data: member } = await sb.rpc("is_dinner_member");
-  if (member !== true) return json({ error: "Not signed in to the family account" }, 401);
+  const { data: fam } = await sb.rpc("my_household");
+  if (!fam) return json({ error: "Not signed in to a family" }, 401);
 
   let url: URL;
   try { url = new URL((await req.json()).url); } catch { return json({ error: "That doesn't look like a link" }, 400); }
@@ -69,5 +69,18 @@ Deno.serve(async (req) => {
   const ing = (Array.isArray(recipe.recipeIngredient) ? recipe.recipeIngredient : Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
     .map((x: unknown) => decode(String(x))).filter(Boolean).slice(0, 60);
   const mins = minutes(recipe.totalTime) ?? ((minutes(recipe.prepTime) || 0) + (minutes(recipe.cookTime) || 0) || null);
-  return json({ url: url.href, name: decode(String(recipe.name || og)), ingredients: ing, minutes: mins, found: true });
+  // steps come as text, a list of strings, HowToStep objects, or HowToSection groups of steps
+  const steps: string[] = [];
+  const walk = (x: any) => {
+    if (!x) return;
+    if (typeof x === "string") { decode(x).split(/\n+/).map((t) => t.trim()).filter(Boolean).forEach((t) => steps.push(t)); return; }
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (typeof x === "object") {
+      if (x.itemListElement) { if (x.name) steps.push(decode(String(x.name)) + ":"); walk(x.itemListElement); return; }
+      if (x.text) { steps.push(decode(String(x.text))); return; }
+      if (x.name) steps.push(decode(String(x.name)));
+    }
+  };
+  walk(recipe.recipeInstructions);
+  return json({ url: url.href, name: decode(String(recipe.name || og)), ingredients: ing, steps: steps.filter(Boolean).slice(0, 80), minutes: mins, found: true });
 });
