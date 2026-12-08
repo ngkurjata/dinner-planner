@@ -812,11 +812,15 @@ function migrateRatings(){for(const id of Object.keys(S.R)){const a=S.R[id];if(a
 function migrateOut(){migrateRatings();for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
 function setRest(k,id){const old=S.plans[k];S.plans[k]={m:id,pr:'None',out:1};if(UI.me)S.plans[k].by=UI.me;if(old&&old.m&&old.m!==id)S.plans[k].was={m:old.m,pulled:old.pulled||null}}
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
+// Meal Options order: family favourites first, then the ones made most, then A to Z
+function invSort(ms){const made={};for(const pl of Object.values(S.plans))if(pl&&pl.m)made[pl.m]=(made[pl.m]||0)+1;
+  const avg=m=>P.reduce((t,p)=>t+rating(p.id,m.id),0)/(P.length||1);
+  return ms.sort((a,b)=>(avg(b)-avg(a))||((made[b.id]||0)-(made[a.id]||0))||a.n.localeCompare(b.n))}
 function vMeals(){
   const hid=S.hide||{},k=mealDay||(mealDay=nextOpen()),c=ctx(k),out=mealMode==='out';
   const gone=M.filter(m=>m.n&&hid[m.id]&&hid[m.id]!==2&&!m.ev&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n));
-  const inv=mealInv,list=inv?M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n)).map(m=>({m})):out?restRecs(k):recs(k,999);
-  if(!inv){const fk=k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
+  const inv=mealInv,list=inv?invSort(M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest))).map(m=>({m})):out?restRecs(k):recs(k,999);
+  {const fk=inv?'inv|'+mealMode:k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>'+(inv?'Meal Options':'Plan a Night')+'</h1>';
   h+='<div class="stick2">'+(inv?'':'<div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>');
   if(!inv)h+='<div style="text-align:center;margin-top:8px"><button class="daybtn" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button></div>';
@@ -913,7 +917,7 @@ function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!
     return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(logTxt(e.txt))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals'||mealInv)mealFreeze=null;
+function render(){fairC={};if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
@@ -1374,7 +1378,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=193;
+const APP_V=194;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
