@@ -56,6 +56,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .sech{margin:4px 0 8px;font-size:17px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
+.recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -757,12 +758,15 @@ function mealBody(id,k,sel){
   // recipe: a link (opens a clean, stay-awake view) or a photo
   const imgs=files.filter(f=>f.type.startsWith('image/')),docs=files.filter(f=>!f.type.startsWith('image/'));
   h+='<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
-  if(src.url||imgs.length){h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Open recipe</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>'}
-  else if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
+  if(src.url||imgs.length)h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Open recipe</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
+  if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
     (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
-  else h+='<div class="recb two"><button data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button><label class="btn" for="srcFile">📷 Add recipe photo</label></div>';
+  else if(!src.url&&!imgs.length)h+='<div class="recb two"><button data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button><label class="btn" for="srcFile">📷 Add recipe photo</label></div>';
+  // have one, can still add the other
+  const more=[!src.url&&imgs.length&&linkAsk!==id?'<button class="link small" data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button>':'',src.url&&!imgs.length?'<label class="link small" for="srcFile" style="cursor:pointer;color:var(--acc)">📷 Add recipe photo</label>':'',
+    !m.ev&&!src.dish?'<label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo of the dinner</label>':''].filter(Boolean);
+  if(more.length)h+='<div class="recmore">'+more.join('')+'</div>';
   docs.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>')+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
-  if(!m.ev&&!(src.dish))h+='<div style="text-align:center;margin-top:6px"><label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo of the dinner</label></div>';
   if(uploading===id)h+='<div class="small">Uploading…</div>';
   return h}
 function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),open=sideMore==='m:'+id;
@@ -1378,7 +1382,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=195;
+const APP_V=196;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
