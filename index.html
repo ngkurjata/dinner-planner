@@ -1318,10 +1318,12 @@ async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]|
   delete viewing[id];render()}
 function vViewer(){if(!viewer)return'';const m=MM[viewer.m],src=S.src[viewer.m]||{};
   let h='<div class="vhd"><span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span><span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
-  if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+=(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')+'<div class="vfoot"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" data-a="vRemoveDish">Remove photo</button></div>'}
+  if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemoveDish">Remove photo</button></div>'+(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')}
   else if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
-    h+=imgs.map(f=>{const u=fileUrl(f.path);return u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Recipe photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>'}).join('')+
-      '<div class="small mut" style="text-align:center;margin:8px 0">Tap the photo to zoom</div><div class="vfoot"><label class="btn" for="srcFile">📷 Replace photo</label><button class="link" data-a="vRemovePhoto">Remove photo</button></div>'}
+    // wrong photo? Replace / Remove sit above the photo so they're easy to find
+    h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="srcFile">📷 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemovePhoto">Remove photo</button></div>'+
+      imgs.map(f=>{const u=fileUrl(f.path);return u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Recipe photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>'}).join('')+
+      '<div class="small mut" style="text-align:center;margin:8px 0">Tap the photo to zoom</div>'}
   else{const v=src.view;
     if(!v||(!v.err&&!v.none&&!v.steps&&!v.ing))h+='<div class="vload">Getting the recipe…</div>';
     else if(v.err||v.none||(!v.steps.length&&!v.ing.length))h+='<div class="vnote">'+(v.err?'Couldn\'t reach the recipe just now.':'This site doesn\'t share a clean version of the recipe.')+'</div><div class="row" style="justify-content:center;gap:10px"><a class="btn pri" href="'+esc(src.url)+'" target="_blank" rel="noopener">Open the full page ↗</a>'+(v.err?'<button data-a="vRetry">Try again</button>':'')+'</div>';
@@ -1382,7 +1384,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=196;
+const APP_V=197;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
