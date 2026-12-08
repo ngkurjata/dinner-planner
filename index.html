@@ -291,7 +291,7 @@ const WD=['Sun','Mon','Tues','Weds','Thurs','Fri','Sat'],MO=['Jan','Feb','Mar','
 function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
 function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
 const pname=id=>P.find(p=>p.id===id).n;
-let mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 const KEY='dinnerApp1';
 function fresh(){
   M.splice(ORIG.length);for(const id of Object.keys(MM))if(!ORIG.some(o=>o.id===id))delete MM[id];
@@ -681,6 +681,7 @@ function vMeals(){
   const hid=S.hide||{},k=mealDay||(mealDay=nextOpen()),c=ctx(k),out=mealMode==='out';
   const gone=M.filter(m=>m.n&&hid[m.id]&&!m.ev&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n));
   const inv=mealInv,list=inv?M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n)).map(m=>({m})):out?restRecs(k):recs(k,999);
+  if(!inv){const fk=k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>'+(inv?'Meal Options':'Plan a Night')+'</h1>';
   h+='<div class="stick2">'+(inv?'':'<div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>');
   if(!inv)h+='<div style="text-align:center;margin-top:8px"><button class="daybtn" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button></div>';
@@ -761,7 +762,7 @@ function vHome(){
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>';
 }
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
-function render(){fairC={};
+function render(){fairC={};if(tab!=='meals'||mealInv)mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!UI.me?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
@@ -1110,7 +1111,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=157;
+const APP_V=158;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
