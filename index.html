@@ -53,7 +53,8 @@ textarea{font:inherit;font-size:16px;width:100%;padding:8px;border-radius:9px;bo
 table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12px;color:var(--mut)}table.sched th.today{color:var(--acc)}summary{cursor:pointer;padding:8px 0;min-height:44px}table.sched th:first-child{width:66px}table.sched td{padding:3px 2px}table.sched td button{font-weight:700;min-height:40px;width:100%;padding:0;font-size:13px}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:12px;font-size:14px}.legend div{display:flex;align-items:center;gap:8px}.sw{width:26px;height:26px;border-radius:6px;flex:none;display:inline-grid;place-items:center;font-weight:700;font-size:13px}
 .dsides{font-size:15px;color:var(--mut);margin:-4px 0 8px}
-.sech{margin:4px 0 8px;font-size:17px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
+.sech{margin:4px 0 8px;font-size:17px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
+.sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
 .recb{display:flex;gap:8px;margin:14px 0 4px}.recb>*{flex:1;min-height:50px;font-size:16px;text-align:center;display:flex;align-items:center;justify-content:center}.recadd{margin:12px 0 4px}.recadd .small{margin-right:10px}
@@ -739,13 +740,13 @@ function mealBody(id,k,sel){
   if(uploading===id)h+='<div class="small">Uploading…</div>';
   return h}
 function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),open=sideMore==='m:'+id;
-  const SIDEY=/^(baby |mini |red |yukon )?(potato(es)?|carrots?|corn( on the cob)?|broccoli|green beans|peas|frozen peas|rice|asparagus|coleslaw( mix)?|garlic bread|dinner rolls|buns?|caesar salad( kit)?|salad|garden salad|fries|frozen fries|fruit|naan|mixed veg(etables)?|frozen mixed veg|applesauce|perogies|cauliflower|brussels sprouts|zucchini|baked beans)$/i;
-  const movable=m.ing.filter(i=>SIDEY.test(i.trim()));
+  const SIDEY=/^(baby |mini |red |yukon )?(potato(es)?|carrots?|corn( on the cob)?|broccoli|green beans|peas|frozen peas|rice|asparagus|coleslaw( mix)?|garlic bread|dinner rolls|caesar salad( kit)?|salad|garden salad|fries|frozen fries|fruit|naan|mixed veg(etables)?|frozen mixed veg|applesauce|perogies|cauliflower|brussels sprouts|zucchini|baked beans)$/i;
+  const movable=m.ing.filter(i=>SIDEY.test(i.trim())&&!(m.notSide||[]).includes(i));
   let h='<div class="sidesbox"><h3 class="sech">Usual sides</h3>'+(chosen.length?'<div class="sidech">'+chosen.map(s=>'<span class="sidec">'+esc(sideOf(s).n)+'<button data-a="msideDel" data-m="'+id+'" data-s="'+s+'" aria-label="Remove '+esc(sideOf(s).n)+'">✕</button></span>').join('')+'</div>':'');
   if(open){const all=[...SIDES.map(x=>x.id),...Object.keys(S.sides||{})].filter(s=>!chosen.includes(s));
     h+='<div class="sideadd">'+all.map(s=>'<button data-a="msideAdd" data-m="'+id+'" data-s="'+s+'">＋ '+esc(sideOf(s).n)+'</button>').join('')+'</div><form class="row sideform" data-m="'+id+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}
   else h+='<button class="link sidemore" data-a="sideMore" data-k="m:'+id+'">＋ Add a side</button>';
-  if(movable.length)h+='<div class="sideadd" style="margin-top:8px"><span class="small">These look like sides. Tap to move them here:</span>'+movable.map(i=>'<button data-a="ingToSide" data-m="'+id+'" data-i="'+esc(i)+'">⇡ '+esc(i)+'</button>').join('')+'</div>';
+  if(movable.length)h+='<div class="sideadd" style="margin-top:8px"><span class="small">Side or main? ⇡ moves it to sides, ✕ keeps it with the main.</span>'+movable.map(i=>'<span class="sidec mv"><button data-a="ingToSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Move '+esc(i)+' to sides">⇡ '+esc(i)+'</button><button data-a="notSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Keep '+esc(i)+' with the main">✕</button></span>').join('')+'</div>';
   return h+'<div class="small mut" style="margin-top:6px">Usual sides get added each time this meal is picked.</div></div>'}
 function sidesBox(k){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),sug=sideSugg(k);
   let h='<div class="sidesbox"><h3 class="sech">Sides</h3>'+(chosen.length?'<div class="sidech">'+chosen.map(id=>'<span class="sidec">'+esc(sideOf(id).n)+'<button data-a="sideDel" data-k="'+k+'" data-s="'+id+'" aria-label="Remove '+esc(sideOf(id).n)+'">✕</button></span>').join('')+'</div>':'');
@@ -1007,6 +1008,7 @@ document.addEventListener('click',e=>{
     case'ingToSide':{const m=MM[d.m],i=d.i,lo=i.toLowerCase();let x=SIDES.find(x=>x.n.toLowerCase()===lo||(x.ing.length===1&&x.ing[0].toLowerCase()===lo))||Object.values(S.sides||{}).find(x=>x.n.toLowerCase()===lo);
       if(!x){x={id:'x'+Date.now().toString(36),n:i.charAt(0).toUpperCase()+i.slice(1).toLowerCase(),ing:[i]};(S.sides=S.sides||{})[x.id]=x}
       editMeal(d.m,{ing:m.ing.filter(j=>j!==i),sides:[...(m.sides||[]).filter(s=>s!==x.id),x.id]});break}
+    case'notSide':{const m=MM[d.m];editMeal(d.m,{notSide:[...(m.notSide||[]),d.i]});break}
     case'msideDel':{const m=MM[d.m];editMeal(d.m,{sides:(m.sides||[]).filter(x=>x!==d.s)});break}
     case'saveMeal':{const m=MM[recipe];if(m&&!m.n){alertMsg('Give the meal a name first.');const i=document.getElementById('enm');if(i)i.focus();return}const nm=m?m.n:'';recipe=null;recipeK=null;importNote='';sideMore=null;if(history.state&&history.state.o){history.back()}render();alertMsg(nm+' saved');return}
     case'day':{const o=S.ov[d.d]=S.ov[d.d]||{};o.e=o.e||{};o.e[d.p]={Y:'Q',Q:'N',N:'Y'}[ctx(d.d).eat[d.p]];break}
@@ -1334,7 +1336,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=182;
+const APP_V=183;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
