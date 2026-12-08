@@ -296,8 +296,9 @@ const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const TODAY=key(T0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD=['Sun','Mon','Tues','Weds','Thurs','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function dlabel(k){const d=diff(TODAY,k),x=parse(k),dt=WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate();return d===0?'Today ('+dt+')':d===1?'Tomorrow ('+dt+')':dt}
-function label(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Tonight';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()}
+// one way of naming days everywhere: Today, Tomorrow, the weekday within a week, then "Sat, Dec 18"
+function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';if(Math.abs(d)<7)return WD[x.getDay()];return WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate()}
+const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
 let afterPick=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
@@ -319,7 +320,7 @@ function fresh(){
 // --- activity log: what changed on dinners, by whom ---
 let planSnap=null,logBase=0;
 const snapPlans=()=>{const o={};for(const[k,pl]of Object.entries(S.plans||{}))if(pl&&pl.m&&MM[pl.m])o[k]={m:pl.m,pr:pl.pr,out:!!pl.out};return o};
-const dayTxt=k=>{const x=parse(k);return WD[x.getDay()]+' '+MO[x.getMonth()]+' '+x.getDate()};
+const dayTxt=k=>'\u0001'+k+'\u0001';
 function logChanges(){if(!S)return;const now=snapPlans();if(!planSnap){planSnap=now;return}
   const was=planSnap,out=[],added=[],gone=[];planSnap=now;
   for(const k of new Set([...Object.keys(was),...Object.keys(now)])){const a=was[k],b=now[k];
@@ -514,7 +515,7 @@ function vPlan(){
     const isEv=m&&m.ev;
     if(!isEv){const sec=d<7?'This week':'Coming up';if(sec!==lastSec){h+='<div class="dsec">'+sec+'</div>';lastSec=sec}}
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
-    const day=d===0?'Today':d===1?'Tomorrow':WD[dd.getDay()],sub=MO[dd.getMonth()]+' '+dd.getDate();
+    const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
       (()=>{const u=unsure(k);return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check">?<b>'+u+'</b></span>':''})()+'<div class="dch"><span class="dday">'+day+'</span><span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
@@ -524,7 +525,7 @@ function vPlan(){
     if(isEv){evH+=card;evN++}else h+=card;
   }
   // later special dinners (beyond the window) still belong in the special section
-  for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+WD[parse(k).getDay()]+'</span><span class="dsub">'+MO[parse(k).getMonth()]+' '+parse(k).getDate()+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
+  for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+rel(k)+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
   h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="tab" data-t="meals">+ Night</button></div>';
   h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>🎉 Special dinners</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a special dinner</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
@@ -581,11 +582,11 @@ function vGroc(){
   Object.values(S.gx).forEach(g=>{const n=g.n.toLowerCase();if((!g.done||fading[n])&&!items[n])items[n]={n:g.n,first:null}});
   const ord=S.gord||[],pos=n=>{const i=ord.indexOf(n);return i<0?-1:i};
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
-  const when=k=>!k?'':k===TODAY?'Tonight':diff(TODAY,k)===1?'Tomorrow':WD[parse(k).getDay()];
+  const when=k=>!k?'':rel(k);
   let h='<div class="row ghd"><h1 class="sp">Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
-    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+'</span>'+(w?'<span class="when'+(w==='Tonight'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
+    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+'</span>'+(w?'<span class="when'+(w==='Today'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
   return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>';
 }
 // drag to reorder (works with touch and mouse via pointer events)
@@ -805,7 +806,7 @@ function vHome(){
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!L.length)return'';
   return'<div class="logbox"><div class="loghd">Recent activity</div>'+L.map(e=>{const fresh=e.t>logBase&&e.by!==UI.me,who=e.by&&P.some(p=>p.id===e.by)?pname(e.by):'Someone';
-    return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(e.txt)+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
+    return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(e.txt.replace(/\u0001(\d{4}-\d\d-\d\d)\u0001/g,(_,k)=>rel(k)))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
 function render(){fairC={};if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals'||mealInv)mealFreeze=null;
@@ -1204,7 +1205,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=174;
+const APP_V=175;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
