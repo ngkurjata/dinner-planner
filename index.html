@@ -330,7 +330,7 @@ function logChanges(){if(!S)return;const now=snapPlans();if(!planSnap){planSnap=
   // a dinner taken off one day and put on another is a move
   for(const g of gone.slice()){const i=added.findIndex(k=>now[k].m===was[g].m);if(i>=0){const k=added.splice(i,1)[0];gone.splice(gone.indexOf(g),1);out.push({k,txt:'moved '+MM[now[k].m].n+' from '+dayTxt(g)+' to '+dayTxt(k)})}}
   added.forEach(k=>{const m=MM[now[k].m];out.push({k,add:now[k].m,txt:k<TODAY?'filled in '+dayTxt(k)+': '+m.n:m.ev?'planned a special dinner, '+m.n+', for '+dayTxt(k):m.rest?'planned eating out at '+m.n+' for '+dayTxt(k):'planned '+m.n+' for '+dayTxt(k)})});
-  gone.forEach(k=>out.push({k,gone:was[k].m,txt:(k<TODAY?'removed '+MM[was[k].m].n+' from '+dayTxt(k):'cancelled '+MM[was[k].m].n+' on '+dayTxt(k))}));
+  gone.forEach(k=>out.push({k,gone:was[k].m,txt:(k<TODAY?'removed '+MM[was[k].m].n+' from '+dayTxt(k):'cancelled '+MM[was[k].m].n+' for '+dayTxt(k))}));
   if(!out.length)return;S.log=S.log||[];const t=Date.now();
   out.forEach((e,i)=>{
     // cancelling a night and picking something else for it soon after reads as one change
@@ -805,7 +805,7 @@ function vHome(){
 }
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 // day names in the log are worked out when shown; older entries had fixed text like "Weds Dec 9"
-function logTxt(t){t=t.replace(/\u0001(\d{4}-\d\d-\d\d)\u0001/g,(_,k)=>rel(k));
+function logTxt(t){t=t.replace(/^(cancelled .+) on (?=\u0001|(Sun|Mon|Tues|Weds|Thurs|Fri|Sat)\b)/,'$1 for ').replace(/\u0001(\d{4}-\d\d-\d\d)\u0001/g,(_,k)=>rel(k));
   return t.replace(/\b(Sun|Mon|Tues|Weds|Thurs|Fri|Sat),? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g,(m,w,mo,d)=>{const t0=parse(TODAY);let best=null;
     for(const y of[t0.getFullYear()-1,t0.getFullYear(),t0.getFullYear()+1]){const x=new Date(y,MO.indexOf(mo),+d);if(!best||Math.abs(x-t0)<Math.abs(best-t0))best=x}return rel(key(best))})}
 function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!L.length)return'';
@@ -1209,7 +1209,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=176;
+const APP_V=177;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
