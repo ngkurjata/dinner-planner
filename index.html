@@ -333,8 +333,8 @@ function logChanges(){if(!S)return;const now=snapPlans();if(!planSnap){planSnap=
   if(!out.length)return;S.log=S.log||[];const t=Date.now();
   out.forEach((e,i)=>{
     // cancelling a night and picking something else for it soon after reads as one change
-    if(e.add&&e.k>=TODAY){const j=S.log.findIndex(x=>x.gone&&x.k===e.k&&x.by===(UI.me||null)&&t-x.t<15*6e4);
-      if(j>=0){const g=S.log.splice(j,1)[0];if(MM[g.gone]&&g.gone!==e.add){S.log.push({id:t.toString(36)+i,t:t+i,by:UI.me||null,k:e.k,txt:'changed '+dayTxt(e.k)+' from '+MM[g.gone].n+' to '+MM[e.add].n});return}}}
+    if(e.add&&e.k>=TODAY){let j=-1;for(let q=S.log.length-1;q>=0;q--)if(S.log[q].k===e.k){j=q;break}const x=S.log[j];if(!(x&&x.gone&&x.by===(UI.me||null)&&t-x.t<15*6e4&&x.gone!==e.add&&MM[x.gone]))j=-1;
+      if(j>=0){const g=S.log.splice(j,1)[0];{S.log.push({id:t.toString(36)+i,t:t+i,by:UI.me||null,k:e.k,txt:'changed '+dayTxt(e.k)+' from '+MM[g.gone].n+' to '+MM[e.add].n});return}}}
     S.log.push(Object.assign({id:t.toString(36)+i,t:t+i,by:UI.me||null,k:e.k,txt:e.txt},e.gone?{gone:e.gone}:{}))});
   const cut=t-14*864e5;S.log=S.log.filter(e=>e.t>cut).sort((a,b)=>a.t-b.t).slice(-40)}
 const save=()=>{logChanges();try{if(!LEG())S.people=P.slice();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedulePush()};
@@ -1204,7 +1204,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=172;
+const APP_V=173;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
