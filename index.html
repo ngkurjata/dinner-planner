@@ -603,6 +603,11 @@ function autoCover(){if(!S||!S.plans)return;const L=onListSet();if(!L.size)retur
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest||MM[pl.m].ev)continue;
     for(const i of groceryItems(k)){const x=k+'|'+i;if(!(x in S.have)&&isMaybe(x)&&L.has(gk(i)))S.have[x]=0}}}
 // on the list because of something else too (typed in, or another dinner)?
+// "Already on grocery list" shows the first time this phone sees it, then stays quiet
+let noteCard=null,noteNow=new Set();
+function noteOnce(x){const cur=recipe+'|'+recipeK;if(cur!==noteCard){noteCard=cur;noteNow=new Set()}
+  UI.listSeen=UI.listSeen||{};if(noteNow.has(x))return true;if(UI.listSeen[x])return false;UI.listSeen[x]=1;noteNow.add(x);
+  const cut=add(-3);for(const y of Object.keys(UI.listSeen))if(y.slice(0,10)<cut)delete UI.listSeen[y];saveUI();return true}
 function listedElsewhere(x,i){const n=gk(i);if(Object.values(S.gx).some(g=>!g.done&&gk(g.n)===n))return true;
   for(const[y,v]of Object.entries(S.have))if(v===0&&y!==x){const k=y.slice(0,y.indexOf('|'));if(k>=TODAY&&S.plans[k]&&S.plans[k].m&&!S.plans[k].done&&gk(y.slice(y.indexOf('|')+1))===n)return true}return false}
 function toBuy(x){return!isHave(x)&&!isMaybe(x)}
@@ -722,7 +727,7 @@ function vAddMeal(){
 // one ingredient row: the box says it all: ✓ have it, ? maybe, 🛒 need to buy
 // dinners more than 3 days out aren't on the grocery list yet: show when they will be
 function listFrom(k){const d=parse(k);d.setDate(d.getDate()-3);return d}
-function ingRow(k,i,label,xbtn){const x=k+'|'+i,hv=isHave(x),mb=!hv&&isMaybe(x),also=!hv&&!mb&&listedElsewhere(x,i),later=k>add(3)&&!hv&&!mb&&!also,lf=later?listFrom(k):null;
+function ingRow(k,i,label,xbtn){const x=k+'|'+i,hv=isHave(x),mb=!hv&&isMaybe(x),also=!hv&&!mb&&listedElsewhere(x,i)&&noteOnce(x),later=k>add(3)&&!hv&&!mb&&!also,lf=later?listFrom(k):null;
   const when=later?WD[lf.getDay()]+', '+MO[lf.getMonth()]+' '+lf.getDate():'';
   return'<div class="irow"><button class="gi ing3'+(hv?' have':mb?' maybe':' need')+(later?' later':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'" aria-label="'+esc(label)+': '+(hv?'have it':mb?'maybe have it':'need to buy')+(later?', goes on the grocery list '+when:'')+'"><span class="box">'+(hv?'✓':mb?'?':later?'🕒':'🛒')+'</span><span class="sp"><span class="t">'+esc(label)+'</span>'+(later?'<span class="ilater">On grocery list '+when+'</span>':also?'<span class="ilater">Already on grocery list</span>':'')+'</span></button>'+xbtn+'</div>'}
 function mealBody(id,k,sel){
@@ -897,7 +902,7 @@ function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!
     return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(logTxt(e.txt))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals'||mealInv)mealFreeze=null;
+function render(){fairC={};if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals'||mealInv)mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
@@ -1347,7 +1352,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=186;
+const APP_V=187;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
