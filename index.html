@@ -114,7 +114,7 @@ button[disabled]{opacity:.4}
 .wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.gi.maybe .box{background:#f4b400;border-color:#f4b400;color:#111;font-weight:800}.mbe{font-size:20px;line-height:1;vertical-align:-2px;margin-left:4px}.mby{display:inline-block;font-size:11px;font-weight:700;text-transform:none;color:#8a5a00;background:#fff3cd;border:1px solid #f4b400;border-radius:8px;padding:0 6px;vertical-align:2px}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
 .dw:has(.dwe){padding:6px 2px;gap:0}.dw:has(.dwe)>span:last-child{line-height:1.2}.wc.ws{padding:6px 2px}.wc.ws .wcs.emo{line-height:1;height:24px;margin-top:3px}
 .stick2{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 6px;margin:0 -2px}.mrow2{align-items:flex-start;padding:10px 4px}.mrow2 .moods{margin-top:6px}
-.pickbox{margin-top:12px;padding:12px;border:1.5px solid var(--acc);border-radius:12px;text-align:center}.pickday{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;min-height:46px;text-align:left}
+.pickbox{margin-top:12px;padding:12px;border:1.5px solid var(--acc);border-radius:12px;text-align:center}.pickbox .row>button{justify-content:center;text-align:center}.pickday{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;min-height:46px;text-align:left}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -1114,7 +1114,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=161;
+const APP_V=162;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
