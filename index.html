@@ -55,6 +55,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .dsides{font-size:15px;color:var(--mut);margin:-4px 0 8px}
 .sech{margin:4px 0 8px;font-size:17px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
+.dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:240px;object-fit:cover}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -755,12 +756,13 @@ function mealBody(id,k,sel){
   h+='</details>';
   // recipe: a link (opens a clean, stay-awake view) or a photo
   const imgs=files.filter(f=>f.type.startsWith('image/')),docs=files.filter(f=>!f.type.startsWith('image/'));
-  h+='<input id="srcFile" class="vh" type="file" accept="image/*" capture="environment" data-m="'+id+'">';
+  h+='<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
   if(src.url||imgs.length){h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Open recipe</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>'}
   else if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
     (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
   else h+='<div class="recb two"><button data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button><label class="btn" for="srcFile">📷 Add recipe photo</label></div>';
   docs.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>')+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
+  if(!m.ev&&!(src.dish))h+='<div style="text-align:center;margin-top:6px"><label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo of the dinner</label></div>';
   if(uploading===id)h+='<div class="small">Uploading…</div>';
   return h}
 function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),open=sideMore==='m:'+id;
@@ -848,6 +850,7 @@ function vRecipe(id){
     else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"',1);
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
   }
+  if(!m.rest&&!m.ev&&m.n){const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);if(ds)h+='<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(m.n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>'}
   if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">';
   if(!m.rest)h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   h+=rat;
@@ -1003,7 +1006,7 @@ document.addEventListener('click',e=>{
       pl.pulled=rec;break}
     case'permAsk':permAsk=d.m||null;break;
     // gone for good: never shown again; its ratings, notes and photos are cleared (past dinners keep their name)
-    case'permDel':{const id=d.m;S.hide=S.hide||{};S.hide[id]=2;permAsk=null;delete S.R[id];if(S.learn)delete S.learn[id];if(S.sideHist)delete S.sideHist[id];const src=S.src[id];if(src&&src.files&&sb)sb.storage.from('dinner-files').remove(src.files.map(f=>f.path));delete S.src[id];alertMsg((MM[id]?MM[id].n:'Meal')+' deleted for good');break}
+    case'permDel':{const id=d.m;S.hide=S.hide||{};S.hide[id]=2;permAsk=null;delete S.R[id];if(S.learn)delete S.learn[id];if(S.sideHist)delete S.sideHist[id];const src=S.src[id];if(src&&sb)sb.storage.from('dinner-files').remove([...(src.files||[]).map(f=>f.path),...(src.dish?[src.dish.path]:[])]);delete S.src[id];alertMsg((MM[id]?MM[id].n:'Meal')+' deleted for good');break}
     case'unhide':{if(S.hide)delete S.hide[d.m];document.getElementById('toast').hidden=true;break}
     case'moreDays':UI.days=(UI.days||7)+3;saveUI();break;
     case'lessDays':UI.days=Math.max(3,(UI.days||7)-3);saveUI();break;
@@ -1022,6 +1025,8 @@ document.addEventListener('click',e=>{
     case'linkAsk':linkAsk=d.m||null;if(linkAsk)setTimeout(()=>{const i=document.getElementById('srcUrl');if(i)i.focus()},50);break;
     case'recOpen':openViewer(d.m,'link');return;
     case'photoOpen':openViewer(d.m,'photo');return;
+    case'dishOpen':openViewer(d.m,'dish');return;
+    case'vRemoveDish':{const id=viewer.m,src=S.src[id];if(!confirm('Remove the dinner photo?'))return;if(src.dish&&sb)sb.storage.from('dinner-files').remove([src.dish.path]);delete src.dish;closeViewer();break}
     case'vClose':closeViewer();return;
     case'vZoom':viewer.zoom=!viewer.zoom;break;
     case'vChange':{const id=viewer.m;closeViewer();linkAsk=id;break}
@@ -1072,6 +1077,7 @@ document.addEventListener('input',e=>{if(e.target.id==='mealq')filterMeals();if(
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.k;
   if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
+  if(t.id==='dishFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0],'dish');return}
   const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
   switch(t.dataset.a2){
     case'evTime':evDraft.dt=+t.value;return;
@@ -1280,11 +1286,13 @@ function fileUrl(path){const c=urlCache[path];if(c&&c.exp>Date.now())return c.ur
 async function shrink(file){if(!file.type.startsWith('image/')||file.size<600e3)return file;
   try{const bmp=await createImageBitmap(file),sc=Math.min(1,1800/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(b=>r(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file),'image/jpeg',0.82))}catch(e){return file}}
-async function uploadFile(id,file){if(!sb)return;uploading=id;render();
+async function uploadFile(id,file,kind){if(!sb)return;uploading=id;render();
   const f=await shrink(file),ext=(f.type==='application/pdf'?'pdf':(f.type.split('/')[1]||'jpg')).replace('jpeg','jpg'),path=(LEG()?'':'h/'+HH.id+'/')+id+'/'+Date.now()+'.'+ext;
   const{error}=await sb.storage.from('dinner-files').upload(path,f,{contentType:f.type,upsert:false});uploading='';
   if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
-  S.src[id]=S.src[id]||{};const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+MM[id].n)}
+  S.src[id]=S.src[id]||{};
+  if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};render();alertMsg('Dinner photo saved to '+MM[id].n);return}
+  const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+MM[id].n)}
 let vwake=null;
 async function viewWake(on){try{if(on&&viewer&&document.visibilityState==='visible'&&!vwake&&'wakeLock' in navigator){vwake=await navigator.wakeLock.request('screen');vwake.addEventListener('release',()=>{vwake=null})}else if(!on&&vwake){const w=vwake;vwake=null;await w.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&viewer)viewWake(true)});
@@ -1302,7 +1310,8 @@ async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]|
   delete viewing[id];render()}
 function vViewer(){if(!viewer)return'';const m=MM[viewer.m],src=S.src[viewer.m]||{};
   let h='<div class="vhd"><span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span><span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
-  if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
+  if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+=(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')+'<div class="vfoot"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" data-a="vRemoveDish">Remove photo</button></div>'}
+  else if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
     h+=imgs.map(f=>{const u=fileUrl(f.path);return u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Recipe photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>'}).join('')+
       '<div class="small mut" style="text-align:center;margin:8px 0">Tap the photo to zoom</div><div class="vfoot"><label class="btn" for="srcFile">📷 Replace photo</label><button class="link" data-a="vRemovePhoto">Remove photo</button></div>'}
   else{const v=src.view;
@@ -1365,7 +1374,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=191;
+const APP_V=192;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
