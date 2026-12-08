@@ -139,7 +139,7 @@ button[disabled]{opacity:.4}
 .daybtn{display:inline-flex!important;align-items:center!important;min-width:70%;text-align:center!important}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:1.5px solid var(--acc);border-radius:12px;overflow:hidden}.seg button{border:0;border-radius:0;text-align:center;justify-content:center;min-height:46px;font-size:16px;font-weight:700;background:none;color:var(--acc)}.seg button.on{background:var(--acc);color:#fff}
 .addsm{min-height:36px;padding:4px 18px;border-radius:999px;font-weight:700;font-size:15px;color:var(--acc);border-color:var(--acc);background:none}
-.rpick{cursor:pointer}.dc.rc .dname{font-size:18px;margin:2px 0 4px}.dc.rc .ix{min-height:32px;width:36px}.mdb{background:none;border:0;padding:2px 0;min-height:0;border-radius:10px}.mdb:active{background:var(--line)}.ilater{display:block;font-size:12px;color:var(--mut);margin-top:2px}.ing3.later.maybe .box{background:none;border-color:var(--line);font-size:22px}
+.rpick{cursor:pointer}.dc.rc .dname{font-size:18px;margin:2px 0 4px}.dc.gap{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-style:dashed;background:none;padding:12px 14px;min-height:0}.dc.gap .gapt{margin-left:auto;color:var(--acc);font-weight:600}.dc.rc .ix{min-height:32px;width:36px}.mdb{background:none;border:0;padding:2px 0;min-height:0;border-radius:10px}.mdb:active{background:var(--line)}.ilater{display:block;font-size:12px;color:var(--mut);margin-top:2px}.ing3.later.maybe .box{background:none;border-color:var(--line);font-size:22px}
 #meallist .mwrap{margin:10px 0;border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:14px;background:var(--card);overflow:hidden}
 #meallist .mrow2{border-bottom:0;padding:12px 12px 10px}#meallist .mrow2 b{font-size:19px}#meallist .nevc{margin:0 10px 10px!important}
 .opt{border-width:1.5px!important;border-color:color-mix(in srgb,var(--ink) 28%,transparent)!important}.opt.sel{border-color:var(--ok)!important}.opt b{font-size:18px!important}
@@ -494,8 +494,9 @@ function vPlan(){
   for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+WD[parse(k).getDay()]+'</span><span class="dsub">'+MO[parse(k).getMonth()]+' '+parse(k).getDate()+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
   h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="tab" data-t="meals">+ Night</button></div>';
   h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>🎉 Special dinners</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a special dinner</button></details>';
-  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">tap a face to rate it</span></summary>';
-  {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-14;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t))continue;any=1;
+  {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const pl=S.plans[add(d)];if(!pl||(!pl.m&&!pl.t))miss++}
+  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><b>Recent dinners</b> <span class="small">'+(miss?miss+' to fill in':'tap a face to rate it')+'</span></summary>'}
+  {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t)){any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
     const pm=pl.m&&MM[pl.m]?MM[pl.m]:null,dd=parse(k);
     h+='<div class="dc rc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'><div class="dch"><span class="dday">'+esc(label(k))+'</span><span class="sp"></span><button class="ix" data-a="delPast" data-k="'+k+'" aria-label="Delete '+esc(label(k))+' from recent dinners">✕</button></div>'+
       '<div class="dname">'+(pm?(pm.rest?'🍴 ':pm.ev?'🎉 ':'')+esc(pm.n):'🍴 '+esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
@@ -795,6 +796,7 @@ document.addEventListener('click',e=>{
     case'pickOther':{pickAsk='day';const d0=parse(mealDay||nextOpen());calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth();break}
     case'pickDo':{const was=S.plans[k]&&S.plans[k].m;choose(k,d.m);if(was&&was!==d.m)S.plans[k].prev=was;if(k<TODAY){const pl=S.plans[k];pl.o='yes';delete pl.cut;delete pl.prev;delete pl.was}const nm=MM[d.m].n,lbl=dlabel(k);pickAsk=null;recipe=null;recipeK=null;mealDay=null;render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
     case'unplan':{const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'fillPast':{mealInv=false;mealMode='home';mealDay=k;mealDayOpen=false;restAddOpen=false;pickAsk=null;tab='meals';open=recipe=null;try{history.pushState({t:'meals'},'')}catch(e){}scrollTo(0,0);break}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
     case'undoPast':{if(pastUndo&&pastUndo.k===k)S.plans[k]=pastUndo.prev;pastUndo=null;document.getElementById('toast').hidden=true;break}
     case'out':{restK=k;recipe='__rest';open=null;changing=null;try{if(!(history.state&&history.state.o))history.pushState({t:tab,o:1},'')}catch(e){}setTimeout(()=>{document.getElementById('panel').scrollTop=0},0);break}
@@ -1112,7 +1114,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=159;
+const APP_V=160;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
