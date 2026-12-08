@@ -686,7 +686,7 @@ function rateTable(m,ids){const me=UI.me;if(!me)return rateTableAll(m,ids);
   return'<div class="r5">'+[1,2,3,4,5].map(n=>'<button class="'+(v===n?'on':'')+'" data-a="rate" data-p="'+me+'" data-m="'+m.id+'" data-v="'+n+'" aria-label="'+n+' of 5" aria-pressed="'+(v===n)+'">'+EMO(n)+'</button>').join('')+'</div>'}
 function rateTableAll(m,ids){return'<table><tr><th></th><th>Rating (0–5)</th></tr>'+ids.map(id=>'<tr><td>'+esc(pname(id))+'</td><td>'+rb(id,m.id)+'</td></tr>').join('')+'</table>'}
 function vEvent(){const e=evDraft;
-  let h='<div class="row ohd sdn" style="margin-top:0"><h1 class="sp" style="margin:0">🎉 Plan a special dinner</h1><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
+  let h='<div class="row ohd sdn" style="margin-top:0"><h1 class="sp" style="margin:0">Dinner with company</h1><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
   h+='<label class="f" for="evn">1. Name it</label><input id="evn" value="'+esc(e.n||'')+'" placeholder="e.g. Christmas with the Helgesons" autocomplete="off" style="width:100%;font-size:18px">';
   h+='<label class="f">2. Pick the date'+(e.k?': <b style="color:var(--ink)">'+esc(dlabel(e.k))+'</b>':'')+'</label>'+calPick(e.k,'evDay');
   h+='<label class="f">3. Dinner time</label><div class="row">'+timeChip(e.k||'x',true)+'</div>';
