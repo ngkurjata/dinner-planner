@@ -776,8 +776,8 @@ function vHome(){
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
     btn('plan','🍽️','Dinner Plans',pu?'🧊 '+pu+' on the To Do List':sub1,pu,phot,'to pull from the freezer')+
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
-    (HH?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
-    '<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>';
+    (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
+    (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'');
 }
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 function render(){fairC={};if(tab!=='meals'||mealInv)mealFreeze=null;
@@ -979,23 +979,28 @@ function applyMeals(){M.splice(ORIG.length);for(const id of Object.keys(MM))if(!
 function fixPlans(){for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m||!MM[pl.m])continue;const m=MM[pl.m],f=cutOf(pl);if(f&&m.cuts&&!m.cuts.includes(f.n))pl.cut=cutPlan(m,pl.pr,k).cut}}
 function schedulePush(){if(!sb||!user||!HH)return;clearTimeout(pushT);pushT=setTimeout(push,700)}
 async function push(){const d=docsOf(),up=[],del=[];
-  const now=new Date().toISOString();for(const[k,v]of Object.entries(d)){const j=JSON.stringify(v);if(last[k]!==j){up.push({household_id:HH.id,k,v,updated_at:now});last[k]=j}}
-  for(const k of Object.keys(last))if(!(k in d)){up.push({household_id:HH.id,k,v:null,updated_at:now});del.push(k);delete last[k]}
+  const now=new Date().toISOString(),leg=LEG(),row=(k,v)=>leg?{k,v,updated_at:now}:{household_id:HH.id,k,v,updated_at:now};
+  for(const[k,v]of Object.entries(d)){const j=JSON.stringify(v);if(last[k]!==j){up.push(row(k,v));last[k]=j}}
+  // the original family deletes rows as before; other families blank them so nobody else ever hears about them
+  for(const k of Object.keys(last))if(!(k in d)){if(leg)del.push(k);else up.push(row(k,null));delete last[k]}
   if(!up.length&&!del.length)return;
   // saving is normally instant: only mention it if it's taking a while
   const slow=setTimeout(()=>setStatus('Saving…'),2000);
-  try{if(up.length){const{error}=await sb.from('dinner_kv').upsert(up,{onConflict:'household_id,k'});if(error)throw error}clearTimeout(slow);setStatus('')}
-  catch(e){clearTimeout(slow);up.forEach(r=>{if(r.v!==null)delete last[r.k]});del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
+  try{if(up.length){const{error}=leg?await sb.from('dinner_kv').upsert(up):await sb.from('family_kv').upsert(up,{onConflict:'household_id,k'});if(error)throw error}
+    if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}clearTimeout(slow);setStatus('')}
+  catch(e){clearTimeout(slow);up.forEach(r=>{if(r.v!==null)delete last[r.k]});del.forEach(k=>last[k]='"__gone"');del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
 function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}render()}
 document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},50));
 function applyRemote(k,v){const j=v===undefined?undefined:JSON.stringify(v);if(last[k]===j)return;
   const d=docsOf();if(v===undefined){delete d[k];delete last[k]}else{d[k]=v;last[k]=j}S=fromDocs(d);applyMeals();softRender()}
-async function loadAll(){const{data:raw,error}=await sb.from('dinner_kv').select('k,v').eq('household_id',HH.id);if(error){setStatus('Offline');return false}
+async function loadAll(){const{data:raw,error}=LEG()?await sb.from('dinner_kv').select('k,v'):await sb.from('family_kv').select('k,v').eq('household_id',HH.id);if(error){setStatus('Offline');return false}
   const data=raw.filter(r=>r.v!==null);
   if(!data.length&&LEG()){fresh();last={};render();return true}
   const d={};last={};data.forEach(r=>{d[r.k]=r.v;last[r.k]=JSON.stringify(r.v)});S=fromDocs(d);applyMeals();migrateOut();fixPlans();render();setStatus('');return true}
-function subscribe(){sb.channel('dinner_kv_'+HH.id).on('postgres_changes',{event:'*',schema:'public',table:'dinner_kv',filter:'household_id=eq.'+HH.id},p=>{
+function subscribe(){if(LEG()){sb.channel('dinner_kv').on('postgres_changes',{event:'*',schema:'public',table:'dinner_kv'},p=>{
+  if(p.eventType==='DELETE'){if(p.old&&p.old.k)applyRemote(p.old.k,undefined)}else applyRemote(p.new.k,p.new.v)}).subscribe();return}
+  sb.channel('family_kv_'+HH.id).on('postgres_changes',{event:'*',schema:'public',table:'family_kv',filter:'household_id=eq.'+HH.id},p=>{
   if(p.eventType==='DELETE'||!p.new||p.new.household_id!==HH.id)return;if(p.new.k==='people:all'&&Array.isArray(p.new.v)){P.splice(0,P.length,...p.new.v)}applyRemote(p.new.k,p.new.v===null?undefined:p.new.v)}).subscribe()}
 async function start(u){user=u;document.getElementById('login').hidden=true;setStatus('Loading…');
   const{data:h,error}=await sb.rpc('my_household');
