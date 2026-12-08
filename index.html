@@ -739,7 +739,7 @@ function mealBody(id,k,sel){
 function sidesBox(k){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),sug=sideSugg(k);
   let h='<div class="sidesbox">'+(chosen.length?'<div class="sidech">'+chosen.map(id=>'<span class="sidec">'+esc(sideOf(id).n)+'<button data-a="sideDel" data-k="'+k+'" data-s="'+id+'" aria-label="Remove '+esc(sideOf(id).n)+'">✕</button></span>').join('')+'</div>':'');
   const show=sideMore===k?sug:sug.slice(0,4);
-  h+='<div class="sideadd"><span class="small">'+(chosen.length?'Add another side':'Add a side')+'</span>'+show.map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+
+  h+='<div class="sideadd"><span class="small">'+'On the side (suggestions)'+'</span>'+show.map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+
     (sideMore===k?'':'<button class="link" data-a="sideMore" data-k="'+k+'">More…</button>')+'</div>';
   if(sideMore===k)h+='<form class="row sideform" data-k="'+k+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   return h+'</div>'}
@@ -1310,7 +1310,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=178;
+const APP_V=179;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
