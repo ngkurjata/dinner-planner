@@ -415,7 +415,7 @@ function cutPlan(m,pr,k){
 // when a dinner moves to another day, bring along what was already ticked (have / maybe / buy) and a meat already pulled
 function carryOver(k,mid){const m=MM[mid];if(!m)return;const items=[...m.ing,...m.pr];let best=null;
   for(let off=1;off<=7&&!best;off++)for(const sg of[-1,1]){const d=add(diff(TODAY,k)+sg*off);if(d===k)continue;const pl=S.plans[d];
-    if(pl&&pl.m===mid)continue;const was=pl&&pl.was&&pl.was.m===mid;if(was||items.some(i=>(d+'|'+i)in S.have)){best={d,was};break}}
+    if(pl&&pl.m===mid)continue;const was=pl&&pl.was&&pl.was.m===mid,empty=!pl||!pl.m;if(was||(empty&&items.some(i=>(d+'|'+i)in S.have))){best={d,was};break}}
   if(!best)return;const {d}=best;
   items.forEach(i=>{const from=d+'|'+i,to=k+'|'+i;if(from in S.have&&!(to in S.have))S.have[to]=S.have[from]});
   const src=S.plans[d];if(src&&src.was&&src.was.m===mid){if(src.was.pulled&&!S.plans[k].pulled)S.plans[k].pulled=src.was.pulled;delete src.was}}
@@ -861,7 +861,7 @@ document.addEventListener('click',e=>{
     case'rate':{S.R[d.m][P.findIndex(p=>p.id===d.p)]=+d.v;
       if(S.R[d.m].every(v=>v===1)&&!(S.hide||{})[d.m]){S.hide=S.hide||{};S.hide[d.m]=1;const el=document.getElementById('toast');el.innerHTML='<span>Everyone 🤮 '+esc(MM[d.m].n)+'. Moved to Deleted meals</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},7000)}
       break}
-    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isHave(x)?2:isMaybe(x)?0:1;if(S.have[x]===1)logSeen(d.i);break}
+    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isMaybe(x)?1:isHave(x)?0:2;if(S.have[x]===1)logSeen(d.i);break}
     case'fz':{const f=S.fz.find(f=>f.id==d.id);if(!f)break;if(+d.v>0){f.c++;f.rec=TODAY}else if(f.c>0)f.c--;break}
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
     case'newItem':{const n=document.getElementById('fzN').value.trim(),c=Math.max(1,parseInt(document.getElementById('fzC').value)||1);if(!n)return;const r=item(n,document.getElementById('fzP').value);if(d.v==='fz'){r.c+=c;r.rec=TODAY}else r.f=(r.f||0)+c;break}
@@ -1114,7 +1114,7 @@ if(S&&S.plans){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.edit||{};applyMeals(
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=160;
+const APP_V=161;
 addEventListener('popstate',e=>{const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
