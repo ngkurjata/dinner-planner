@@ -63,7 +63,7 @@ label.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;bo
 .vhd{display:flex;align-items:center;gap:10px;position:sticky;top:-12px;background:var(--bg);padding:8px 0;z-index:1}.von{font-size:13px;color:var(--acc);font-weight:600}.vtitle{margin:6px 0 10px;font-size:24px}
 .vh3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 0 6px}.ving{margin:0;padding-left:22px;font-size:18px;line-height:1.5}.vsteps{margin:0;padding-left:26px;font-size:19px;line-height:1.55}.vsteps li{margin-bottom:12px}
 .vimg{overflow:auto;margin:0 -16px}.vimg img{display:block;width:100%;height:auto}.vimg.z img{width:220%;max-width:none}.vload,.vnote{text-align:center;color:var(--mut);margin:40px 0 16px;font-size:17px}.vfoot{display:flex;gap:16px;justify-content:center;align-items:center;margin-top:22px}
-.gcnt{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;margin-left:6px;vertical-align:1px}
+.gcnt{text-transform:none;letter-spacing:0;display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:13px;font-weight:800;margin-left:6px;vertical-align:1px}
 .logbox{margin-top:22px}.loghd{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:0 2px 6px}.logi{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--line);opacity:.5}.logi.new{opacity:1}.logi.new .logt{font-weight:500}.logi .logt{flex:1;line-height:1.35}.logi .loga{font-size:12px;color:var(--mut);white-space:nowrap}
 .famcard{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:22px;padding:14px;border:1.5px solid var(--line);border-radius:14px}.famcard .code{letter-spacing:2px;color:var(--acc)}#setup{overflow:auto;place-items:start center}#sjoin[open] summary{margin-bottom:4px}
 .login{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px}.login[hidden]{display:none}.lbox{width:100%;max-width:360px}
@@ -1352,7 +1352,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=188;
+const APP_V=189;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
