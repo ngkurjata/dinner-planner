@@ -183,7 +183,8 @@ button[disabled]{opacity:.4}
 .dsec{margin:16px 2px 4px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .dc{display:block;width:100%;margin:8px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer}
 .dc.ev{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
-.dch{display:flex;align-items:center;gap:6px}.dday{font-weight:800;font-size:15px}.dsub{font-size:14px;color:var(--mut)}
+.dch{display:flex;align-items:center;gap:6px}.dmove{position:relative;display:inline-flex;align-items:center;gap:3px;flex:none}.dmove .dchev{font-size:11px;color:var(--mut)}.dmove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.mvask{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 12px max(16px,env(safe-area-inset-bottom))}.mvask[hidden]{display:none}.mvbox{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 16px 12px;width:100%;max-width:440px;box-shadow:0 8px 30px rgba(0,0,0,.25)}.mvbox h2{font-size:19px;margin:0 0 4px;line-height:1.3}.mvbox p{margin:0 0 14px;color:var(--mut);font-size:15px}.mvbox button{width:100%;min-height:52px;font-size:17px;margin-top:8px}.mvbox .mvsub{display:block;font-size:13px;font-weight:500;opacity:.85}.mvbox button.link{min-height:44px;background:none;border:0;color:var(--mut)}.dday{font-weight:800;font-size:15px}.dsub{font-size:14px;color:var(--mut)}
 .dname{font-size:21px;font-weight:700;margin:4px 0 8px;line-height:1.25}
 .dc .dtime{border:0;background:none;padding:0;margin:0;gap:0;color:var(--mut)}.dc .dtime select{color:var(--mut);font-weight:600;min-width:0;padding:0 2px}
 .dc .dwho{margin-top:0}.dw{min-height:34px!important;flex-direction:row!important;gap:4px!important;font-size:13px!important;padding:2px 4px!important}.dw .dwe{font-size:17px!important;height:auto!important;margin:0!important;line-height:1!important}.dw:not(.on){background:none!important;opacity:.5}
@@ -613,6 +614,31 @@ const CLK=(h,m)=>String.fromCodePoint((m>=30?0x1F55C:0x1F550)+(((h%12)||12)-1));
 function timeChip(k,draft){const cur=draft?(evDraft.dt||1080):dinMin(k),opts=[];for(let v=960;v<=1260;v+=15)opts.push(v);if(!opts.includes(cur))opts.push(cur),opts.sort((a,b)=>a-b);
   const lab=v=>{const h=Math.floor(v/60),mm=v%60;return((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
   return'<label class="dtime"><span aria-hidden="true">·</span><select data-a2="'+(draft?'evTime':'dtime')+'" data-k="'+k+'" aria-label="Dinner time">'+opts.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+lab(v)+'</option>').join('')+'</select></label>'}
+// tap the day on a card to move that dinner to another night; a night that already has one asks: swap, replace or cancel
+const planName=pl=>pl?(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.w||pl.t||'Dinner')):'';
+const hasPlan=k=>{const pl=S.plans[k];return!!(pl&&(pl.m&&MM[pl.m]||pl.t))};
+function dayChip(k){const opts=[];for(let d=0;d<21;d++){const o=add(d);if(o===k||!isDone(o))opts.push(o)}if(!opts.includes(k))opts.unshift(k);
+  return'<label class="dmove"><span class="dday">'+esc(rel(k))+'</span><span class="dchev" aria-hidden="true">▾</span><select data-a2="dmove" data-k="'+k+'" aria-label="Move '+esc(planName(S.plans[k]))+' to another night">'+opts.map(o=>'<option value="'+o+'"'+(o===k?' selected':'')+'>'+esc(rel(o)+(o!==k&&hasPlan(o)?' · '+planName(S.plans[o]):''))+'</option>').join('')+'</select></label>'}
+// everything that belongs to one night's dinner: the plan, its have/maybe/buy ticks, and its dinner time
+function dayBits(k){const pl=S.plans[k]?JSON.parse(JSON.stringify(S.plans[k])):null,have={};for(const[x,v]of Object.entries(S.have))if(x.startsWith(k+'|'))have[x.slice(k.length+1)]=v;return{pl,have,dt:(S.ov[k]||{}).dt}}
+function putBits(k,b,fresh){if(b.pl)S.plans[k]=b.pl;else delete S.plans[k];
+  for(const x of Object.keys(S.have))if(x.startsWith(k+'|'))delete S.have[x];
+  if(b.pl)for(const[i,v]of Object.entries(b.have))S.have[k+'|'+i]=v;
+  const o=S.ov[k]=S.ov[k]||{};if(typeof b.dt==='number')o.dt=b.dt;else delete o.dt;
+  // a new night means new thaw timing: pick the cut again unless the meat is already out or used
+  const pl=S.plans[k];if(pl&&fresh){delete pl.was;const m=pl.m&&MM[pl.m];if(m&&!m.ev&&!m.rest&&!pl.pulled&&!pl.used&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null)pl.cut=c}}}
+let moveAsk=null,moveUndo=null;
+function movePlan(from,to,mode){const a=dayBits(from),b=dayBits(to),nm=planName(a.pl),other=planName(b.pl);moveUndo={from,to,a,b};
+  putBits(to,a,true);putBits(from,mode==='swap'?b:{pl:null,have:{},dt:undefined},mode==='swap');
+  const late=k=>{const pl=S.plans[k];return pl&&!proteinReady(k)&&tasksAll().some(t=>t.k===k&&t.late)?cutOf(pl):null};
+  const warn=[to,mode==='swap'?from:null].filter(Boolean).map(late).filter(Boolean)[0];
+  const msg=mode==='swap'?'Swapped: '+nm+' → '+rel(to)+', '+other+' → '+rel(from):mode==='replace'?nm+' moved to '+rel(to)+' ('+other+' removed)':nm+' moved to '+rel(to);
+  const el=document.getElementById('toast');el.innerHTML='<span style="white-space:normal;min-width:min(260px,68vw)">'+esc(warn?'⚠️ Pull the '+warn.n+' now. '+msg:msg)+'</span><button data-a="moveUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000)}
+function vMoveAsk(){if(!moveAsk)return'';const{from,to}=moveAsk,a=planName(S.plans[from]),b=planName(S.plans[to]);
+  return'<div class="mvbox" data-a="noop" role="dialog" aria-modal="true" aria-labelledby="mvt"><h2 id="mvt">'+esc(rel(to))+' already has '+esc(b)+'</h2><p>What should happen with it?</p>'+
+    '<button class="pri" data-a="mvSwap">Swap them<span class="mvsub">'+esc(a)+' → '+esc(rel(to))+' · '+esc(b)+' → '+esc(rel(from))+'</span></button>'+
+    '<button data-a="mvReplace">Replace '+esc(b)+'<span class="mvsub">'+esc(b)+' comes off the plan</span></button>'+
+    '<button class="link" data-a="mvCancel">Cancel</button></div>'}
 function vPlan(){
   let h='<div class="phrow"><h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
@@ -629,7 +655,7 @@ function vPlan(){
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
-      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b>?</span>':''})()+'<div class="dch"><span class="dday">'+day+'</span><span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
+      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b>?</span>':''})()+'<div class="dch">'+dayChip(k)+'<span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
@@ -1227,7 +1253,7 @@ async function mwImport(){mwSync();let u=mw.link;if(!u)return;if(!/^https?:\/\//
   catch(e){mw.msg='Couldn\'t reach that link just now.';render()}}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
@@ -1243,7 +1269,7 @@ function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{
 const cyc=(c,id)=>COOKS.includes(id)?{L:'Q',Q:'H',H:'A',A:'L'}[c]:{H:'A',A:'H',L:'A',Q:'A'}[c];
 document.addEventListener('click',e=>{
   if(e.target.matches('input,textarea,select')&&!e.target.dataset.a)return;
-  if(e.target.closest('.dtime'))return;
+  if(e.target.closest('.dtime,.dmove'))return;
   const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,k=d.k;
   switch(d.a){
     case'me':UI.me=d.p;saveUI();tab='home';break;
@@ -1307,6 +1333,9 @@ document.addEventListener('click',e=>{
       editMeal(d.m,{ing:out.filter(i=>!PROT_WORDS.some(([p,re])=>MM[d.m].pr.join(' ').includes(p)&&re.test(i.toLowerCase())&&i.split(' ').length<=3))});importNote='';break}
     case'planOn':{const prev=S.plans[k]?JSON.parse(JSON.stringify(S.plans[k])):null;if(prev&&prev.m===d.m){delete S.plans[k]}else choose(k,d.m);
       planUndo={k,prev};const el=document.getElementById('toast');el.innerHTML='<span>'+(S.plans[k]?esc(MM[d.m].n)+' planned for '+esc(label(k)):'Removed from '+esc(label(k)))+'</span><button data-a="planUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'mvSwap':case'mvReplace':{const m=moveAsk;moveAsk=null;if(m&&hasPlan(m.from))movePlan(m.from,m.to,d.a==='mvSwap'?'swap':'replace');break}
+    case'mvCancel':moveAsk=null;break;
+    case'moveUndo':{const u=moveUndo;if(!u)return;moveUndo=null;putBits(u.from,u.a);putBits(u.to,u.b);document.getElementById('toast').hidden=true;break}
     case'planCal':planCal=!planCal;planCalOff=0;break;
     case'planCalM':planCalOff=Math.max(0,planCalOff+(+d.v));break;
     case'done':{const pl=S.plans[k];if(!pl)break;pl.done=1;pl.o='yes';useCut(k);doneUndo=k;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(MM[pl.m]?MM[pl.m].n:'Dinner')+' done. On to tomorrow</span><button data-a="doneUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
@@ -1468,6 +1497,7 @@ document.addEventListener('change',e=>{
       save();render();return}
     case'eCity':editMeal(t.dataset.m,{city:t.value.trim()});save();setTimeout(softRender,0);return;
     case'where':{const pl=S.plans[k];if(pl){pl.w=t.value.trim();save()}return}
+    case'dmove':{const to=t.value;if(!to||to===k||!hasPlan(k))return;if(hasPlan(to)){moveAsk={from:k,to};render();return}movePlan(k,to,'move');render();return}
     case'dtime':{const v=+t.value;if(isNaN(v))return;const o=S.ov[k]=S.ov[k]||{};o.dt=v;save();setTimeout(softRender,0);return}
     case'eName':{const v=t.value.trim();if(v)editMeal(t.dataset.m,{n:v});save();setTimeout(softRender,0);return}
     case'eIng':editMeal(t.dataset.m,{ing:lines(t.value)});save();return;
@@ -1777,7 +1807,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=246;
+const APP_V=247;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
