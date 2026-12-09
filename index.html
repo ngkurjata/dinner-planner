@@ -59,7 +59,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
 .dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
 .sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
-.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
+.nsecx{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700;padding:4px 2px}.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
 .dchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none}.dchips::-webkit-scrollbar{display:none}
 .dchips{display:flex!important;flex-wrap:nowrap!important}.dchip{flex:none;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;height:42px!important;min-height:0!important;padding:0 16px!important;min-height:42px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:15px}.dchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.dchip.more{font-weight:600;color:var(--mut)}
 .pickb{flex:none;min-height:40px;padding:4px 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:800;font-size:15px}
@@ -91,7 +91,7 @@ body:has(.wbar) #view{padding-bottom:96px}
 .bcd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:2px;border-radius:12px;border:0;background:none;color:var(--ink);min-width:0}.bcd b{font-size:19px}.bcd i{font-style:normal;font-size:10px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bcd.today{box-shadow:inset 0 0 0 2px var(--acc)}.bcd.today b{color:var(--acc)}.bcd.has{background:var(--line)}.bcd.old{opacity:.5}.bcd.off{color:var(--mut);opacity:.3;display:flex;align-items:center;justify-content:center;min-height:58px;font-size:17px}
 .wtime{width:100%;justify-content:center;text-align:center;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:800}.wtime.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}.wtime span{color:var(--acc)}.wtimes{gap:8px}
-.nsec{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:18px 2px 6px}
+.nsec{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:18px 2px 6px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -630,7 +630,7 @@ function vPlan(){
   }
   // later special dinners (beyond the window) still belong in the special section
   for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+rel(k)+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
-  h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="wzStart">+ Night</button><div class="small mut" style="margin-top:10px">or add a recipe: <button class="link" data-a="mwStart" data-v="main">＋ Main</button> · <button class="link" data-a="mwStart" data-v="side">＋ Side</button></div></div>';
+  h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="wzStart">+ Night</button></div>';
   h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>With Company</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a dinner with company</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
   {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(gapOK(k)&&(!pl||(!pl.m&&!pl.t)))miss++}
@@ -810,13 +810,13 @@ function mealBody(id,k,sel){
       return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
         (q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+(rm||'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
-    h+='<h3 class="nsec">Main</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
-    h+='<h3 class="nsec">Sides</h3>';
+    h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
+    h+=m.ev||m.rest?'':'<h3 class="nsec">Sides</h3>';
     sids.forEach(sid=>{const x=sideOf(sid),items=x.ing.length?x.ing.filter(i=>!mainLo.has(i.toLowerCase())):[x.n];
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>'),
         (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…'),
         '<button class="blkx" data-a="sideDel" data-k="'+k+'" data-s="'+sid+'" aria-label="Remove '+esc(x.n)+' from this dinner">Remove</button>')});
-    if(!m.ev&&!m.rest)h+=sidesBox(k,true)}
+    if(!m.ev&&!m.rest)h+='<button class="sidebtn" data-a="wzEdit" data-k="'+k+'" data-v="sides">＋ '+(sids.length?'Add or change sides':'Add a side')+'</button>'}
   else{
   h+='<details class="sec" data-sec="ing"'+(secOpen.ing!==false?' open':'')+'><summary><h3>Ingredients</h3></summary>';
   if(sel){h+='<div class="ikey">Tap to mark: <b>?</b> not sure → <b>✓</b> have it → <b>🛒</b> buy it</div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
@@ -1041,9 +1041,9 @@ function wzPrev(st){if(st==='who')return'review';const f=WZ_FLOW(wz.where),i=f.i
 function wzCard(m,sel,act,attr,sub){const ds=!m.rest&&(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);
   return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
 function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'?f.length:f.indexOf(st)+1;
-  let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(k?esc(rel(k)):'')+(wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
-    '<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>';
-  const pv=wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
+  let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(wz.edit?'Editing ':'')+(k?esc(rel(k)):'')+(wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
+    (wz.edit?'':'<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>');
+  const pv=wz.edit===st?null:wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
   if(st==='night'){
     // a big month calendar; days with a dinner already show it underneath
     const t0=parse(TODAY),base=new Date(t0.getFullYear(),t0.getMonth()+(wz.mo||0),1),y=base.getFullYear(),mo=base.getMonth(),first=base.getDay(),days=new Date(y,mo+1,0).getDate(),lo=add(-PAST_DAYS);
@@ -1061,12 +1061,12 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     if(list.length>lim)h+='<div style="text-align:center;margin:12px 0"><button class="link" data-a="wzMore" data-v="main">Show all '+list.length+'</button></div>';
     h+='<div style="text-align:center;margin:14px 0"><span class="small mut">Not here?</span> '+(out?'<button class="link" data-a="mwStart" data-v="rest">＋ Add a restaurant</button>':'<button class="link" data-a="mwStart" data-v="main">＋ Add a new main</button>')+'</div>'}
   else if(st==='sides'){const m=MM[wz.m];h+='<h1 class="wq">Anything on the side?</h1><div class="small mut" style="margin:-6px 2px 12px">With '+esc(m.n)+'. Tap as many as you like.</div>';
-    const fake='__wz';S.plans[fake]={m:wz.m,pr:(m.pr||[])[0],sides:[]};const rank=sideSugg(fake);delete S.plans[fake];
-    const sec=(key,title,ids)=>{const lim=wz.more[key]?ids.length:5;return'<h2 class="wq2">'+title+'</h2><div class="wlist">'+ids.slice(0,lim).map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(x.n)+'</span><span class="wcs">'+esc(x.ing.slice(0,5).join(', ')+(x.ing.length>5?'…':''))+'</span></button>'}).join('')+'</div>'+
+    const fake='__wz';S.plans[fake]={m:wz.m,pr:(m.pr||[])[0],sides:[]};let rank=sideSugg(fake);delete S.plans[fake];rank=[...rank,...wz.sides.filter(id=>!rank.includes(id))];
+    const sec=(key,title,ids)=>{ids=[...ids.filter(id=>wz.sides.includes(id)),...ids.filter(id=>!wz.sides.includes(id))];const lim=wz.more[key]?ids.length:5;return'<h2 class="wq2">'+title+'</h2><div class="wlist">'+ids.slice(0,lim).map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(x.n)+'</span><span class="wcs">'+esc(x.ing.slice(0,5).join(', ')+(x.ing.length>5?'…':''))+'</span></button>'}).join('')+'</div>'+
       (ids.length>lim?'<div style="text-align:center;margin:8px 0"><button class="link" data-a="wzMore" data-v="'+key+'">Show all '+ids.length+'</button></div>':'')};
     h+=sec('salad','Salads',rank.filter(id=>sideCat(id)==='salad'))+sec('other','Other sides',rank.filter(id=>sideCat(id)!=='salad'));
     h+='<form class="row" id="wzsf" style="margin-top:14px;flex-wrap:nowrap"><input id="wzsn" placeholder="Something else? e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
-    next='<button class="pri wnext" data-a="wzStep" data-v="review">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
+    next=wz.edit?'<button class="pri wnext" data-a="wzDone">Save'+(wz.sides.length?' ('+wz.sides.length+')':'')+' ✓</button>':'<button class="pri wnext" data-a="wzStep" data-v="review">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
   else if(st==='who'){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
     h+=wizTiles(P.map(p=>{const on=c.eat[p.id]!=='N';return'<button class="wtile person'+(on?' sel':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+on+'"><b>'+esc(p.n)+'</b><span>'+(on?'✓ Eating':'Not eating')+'</span></button>'}));
     next='<button class="pri wnext" data-a="wzStep" data-v="review">Done ›</button>'}
@@ -1076,7 +1076,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     '<div class="wrow"><span>Eating</span><b>'+esc(P.filter(p=>c.eat[p.id]!=='N').map(p=>p.n).join(', ')||'Nobody')+'</b><button class="link" data-a="wzStep" data-v="who">Change</button></div>'+
     '<div class="wrow"><span>'+(m.rest?'Place':'Main')+'</span><b>'+esc(m.n)+'</b><button class="link" data-a="wzStep" data-v="main">Change</button></div>'+
     (m.rest?'':'<div class="wrow"><span>Sides</span><b>'+(wz.sides.length?esc(wz.sides.map(id=>sideOf(id).n).join(', ')):'None')+'</b><button class="link" data-a="wzStep" data-v="sides">Change</button></div>')+'</div>';
-    next='<button class="pri wnext" data-a="wzDone">Add to plan ✓</button>'}
+    next='<button class="pri wnext" data-a="wzDone">'+(wz.edit?'Save ✓':'Add to plan ✓')+'</button>'}
   return h+'<div class="wbar">'+back+next+'</div>'}
 
 let mw=null;
@@ -1310,7 +1310,9 @@ document.addEventListener('click',e=>{
       else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,'night',newId)}
       else{tab=r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' saved');return}
-    case'wzCancel':wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
+    case'wzEdit':{const pl=S.plans[k],m=pl&&MM[pl.m];if(!m)break;wz={step:d.v,k,m:pl.m,where:m.rest?'out':'home',sides:(pl.sides||[]).filter(sideOf),more:{},cal:false,edit:d.v};tab='wiz';open=recipe=null;try{history.replaceState({t:'wiz'},'')}catch(e){}scrollTo(0,0);break}
+    case'wzCancel':if(wz&&wz.edit){const k2=wz.k,mid=S.plans[k2]&&S.plans[k2].m;wz=null;tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={};try{history.replaceState({t:'plan',o:1},'')}catch(e){}scrollTo(0,0);break}
+      wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
     case'wzStep':wz.step=d.v;wz.timeScrolled=0;wz.cal=false;scrollTo(0,0);break;
     case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step='time';wz.timeScrolled=0;scrollTo(0,0);break;
     case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step=wz.m?'review':'where';scrollTo(0,0);break}
@@ -1320,11 +1322,12 @@ document.addEventListener('click',e=>{
     case'wzMo':wz.mo=(wz.mo||0)+(+d.v);break;
     case'wzCal':wz.cal=!wz.cal;if(wz.cal){const d0=parse(wz.k||TODAY);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
     case'wzSide':wz.sides=wz.sides.includes(d.s)?wz.sides.filter(x=>x!==d.s):[...wz.sides,d.s];break;
-    case'wzDone':{const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m;choose(k2,mid);const pl=S.plans[k2];if(was&&was!==mid)pl.prev=was;
+    case'wzDone':{const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m,ed=wz.edit;if(!(ed&&was===mid)){choose(k2,mid);if(was&&was!==mid)S.plans[k2].prev=was}const pl=S.plans[k2];
       if(MM[mid].rest){delete pl.sides}else if(wz.sides.length)pl.sides=[...wz.sides];else delete pl.sides;
       const hm=(S.sideHist=S.sideHist||{})[mid]=(S.sideHist[mid]||{});wz.sides.forEach(id=>hm[id]=(hm[id]||0)+1);
       if(k2<TODAY){pl.o='yes';delete pl.cut;delete pl.prev;delete pl.was}
       const nm=MM[mid].n,lbl=rel(k2);wz=null;
+      if(ed){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={};try{history.replaceState({t:'plan',o:1},'')}catch(e){}scrollTo(0,0);render();alertMsg(was===mid?'Sides saved':nm+' is on for '+lbl);return}
       if(k2>=TODAY&&!MM[mid].rest){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={ing:true};try{history.replaceState({t:'plan'},'');history.pushState({t:'plan',o:1},'')}catch(e){}}
       else{tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' is on for '+lbl);return}
@@ -1686,7 +1689,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=216;
+const APP_V=217;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
