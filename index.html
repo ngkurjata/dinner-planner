@@ -55,7 +55,8 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:12px;font-size:14px}.legend div{display:flex;align-items:center;gap:8px}.sw{width:26px;height:26px;border-radius:6px;flex:none;display:inline-grid;place-items:center;font-weight:700;font-size:13px}
 .dsides{font-size:15px;color:var(--mut);margin:-4px 0 8px}
 .sech{margin:4px 0 8px;font-size:17px}
-.msec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.wc.need{box-shadow:0 0 0 3px #f4b400}.rateask{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
+.msec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.wc.need{box-shadow:0 0 0 3px #f4b400}.qbadge.ratepill{font-size:13px;padding:0 10px}.qbadge.in.ratepill{font-size:12px;font-weight:800;vertical-align:middle;display:inline-flex}
+.rateask{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
 .qpick{display:flex;gap:8px}.qpick button{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;text-align:left}.qpick button span{font-size:13px;color:var(--mut);font-weight:400}.qpick button.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .pastrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}.plab{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}.pname{font-size:18px}.pdel{flex:none;min-height:40px;padding:4px 10px;border:0;background:none;color:var(--warn);font-size:14px;font-weight:600}.pedit{flex:none;min-height:40px;padding:4px 16px;border-radius:10px;font-weight:700}.pdish .whos{margin:0}
 .msec.mrec{margin:4px 0 14px;padding-top:4px;border-top:0}.msec .recb{margin-top:4px}.addcard{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;border:1.5px dashed var(--acc);border-radius:12px;padding:10px 14px;background:none;color:var(--ink);font:inherit;cursor:pointer;box-sizing:border-box}.addcard .ai{font-size:24px;flex:none}.addcard b{display:block;color:var(--acc);font-size:16px}.addcard .s{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:2px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
@@ -685,11 +686,11 @@ function vPlan(){
   if(evN)h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>With Company</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a dinner with company</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
   {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(gapOK(k)&&(!pl||(!pl.m&&!pl.t)))miss++}
-  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><span class="sp">Recent dinners'+(()=>{const n=rateOwed();return n?' <span class="qbadge in" aria-label="'+n+' to rate"><b>'+n+'</b></span>':''})()+'</span><span class="rchev" aria-hidden="true"></span></summary>'}
+  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><span class="sp">Recent dinners'+(()=>{const n=rateOwed();return n?' <span class="qbadge in ratepill">Need to rate some</span>':''})()+'</span><span class="rchev" aria-hidden="true"></span></summary>'}
   {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t)){if(!gapOK(k))continue;any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
     const pm=pl.m&&MM[pl.m]?MM[pl.m]:null,dd=parse(k);
     const sn=pm&&!pm.ev&&!pm.rest?sideNames(pl):[];
-    const ow=toRate(k).length;h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'>'+(ow?'<span class="qbadge" role="img" aria-label="'+ow+' to rate"><b>'+ow+'</b></span>':'')+'<div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
+    const ow=toRate(k).length;h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'>'+(ow?'<span class="qbadge ratepill">Rate it</span>':'')+'<div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
       '<div class="dname">'+(pm?(pm.ev?'🎉 ':'')+esc(pm.n):esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
       (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+(pm&&!pm.ev?dishBanner(pm.id):'')+
       (pm&&!pm.ev?'<span class="dwho">'+P.map(p=>{const v=rating(p.id,pm.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="dw on" data-a="rate" data-p="'+p.id+'" data-m="'+pm.id+'" data-k="'+k+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+v+'. Tap to change"><span class="dwe">'+EMO(v)+'</span><span>'+esc(p.n)+'</span></button>'}).join('')+'</span>':'')+'</div>'}
@@ -1061,7 +1062,7 @@ function nightBody(id,rk,rpast){const m=MM[id];let h='';
     // a finished dinner: rate the main and each side on their own; Edit opens that dish's own card (recipe, photo, ingredients live there)
     const owe=new Set(toRate(rk));
     const faces=did=>'<div class="whos">'+P.map(p=>{const sc=rating(p.id,did),nx=sc<=1?3:sc<=3?5:1,need=p.id===UI.me&&owe.has(did);return'<button type="button" class="wc ws on'+(need?' need':'')+'" data-a="rate" data-p="'+p.id+'" data-m="'+did+'" data-k="'+rk+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+sc+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div>'+
-      (owe.has(did)?'<div class="rateask"><span class="qbadge in" aria-hidden="true"><b>1</b></span><span class="sp">'+esc(pname(UI.me))+', tap your face to rate it</span><button class="link small" data-a="rateOk" data-p="'+UI.me+'" data-m="'+did+'" data-k="'+rk+'">👍 '+EMO(rating(UI.me,did))+' is right</button></div>':'');
+      (owe.has(did)?'<div class="rateask"><span class="sp">'+esc(pname(UI.me))+', tap your face to rate it</span><button class="link small" data-a="rateOk" data-p="'+UI.me+'" data-m="'+did+'" data-k="'+rk+'">👍 '+EMO(rating(UI.me,did))+' is right</button></div>':'');
     const blk=(lab,name,edit,did,first)=>'<div class="msec pdish'+(first?' mrec':'')+'"><div class="pastrow"><div class="sp"><div class="plab">'+lab+'</div><b class="pname">'+esc(name)+'</b></div>'+edit+'</div>'+faces(did)+'</div>';
     h+=blk('Main',m.n,'<button class="pedit" data-a="pastEdit" data-m="'+id+'" data-k="'+rk+'">Edit</button>',id,true);
     ((S.plans[rk]||{}).sides||[]).filter(sideOf).forEach(sid=>{const x=sideOf(sid);h+=blk('Side',x.n,'<button class="pdel" data-a="sideDel" data-k="'+rk+'" data-s="'+sid+'" aria-label="We didn\'t have '+esc(x.n)+'">✕ Didn\'t have it</button><button class="pedit" data-a="sideEdOpen" data-s="'+sid+'">Edit</button>',sid)});
@@ -1875,7 +1876,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=271;
+const APP_V=272;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
