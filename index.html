@@ -622,8 +622,9 @@ function vPlan(){
     if(!m&&!out){if(!gap)gap=k;continue}
     const isEv=m&&m.ev;
     // one "+ Dinner Plan" for each run of empty nights between planned ones, starting on the first empty night
-    if(!isEv){const sec=d<7?'This week':'Coming up';if(sec!==lastSec){h+='<div class="dsec">'+sec+'</div>';lastSec=sec}}
-    if(!isEv&&gap){h+='<button class="gapadd" data-a="wzGap" data-k="'+gap+'">＋ Dinner Plan</button>';gap=null}
+    // the gap button sits before a new section's heading, so the heading stays right above its first dinner
+    if(!isEv){const sec=d<7?'This week':'Coming up',gb=gap?'<button class="gapadd" data-a="wzGap" data-k="'+gap+'">＋ Dinner Plan</button>':'';gap=null;
+      if(sec!==lastSec){h+=(lastSec?gb:'')+'<div class="dsec">'+sec+'</div>'+(lastSec?'':gb);lastSec=sec}else h+=gb}
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
@@ -1770,7 +1771,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=241;
+const APP_V=242;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
