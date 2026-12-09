@@ -617,14 +617,15 @@ function vPlan(){
   let h='<div class="phrow"><h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
 
-  let lastSec='',evH='',evN=0,gap=null;
+  let lastSec='',evH='',evN=0,gap=null,gaps=[],btnDone=false;const newBtn='<div style="text-align:center;margin:14px 0 18px"><button class="pri newplan" data-a="wzStart">＋ Dinner Plan</button></div>';
   for(let d=st;d<st+n;d++){const k=add(d),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null,out=!m&&pl&&pl.t;
-    if(!m&&!out){if(!gap)gap=k;continue}
+    if(!m&&!out){if(!gap)gap=k;gaps.push(k);continue}
     const isEv=m&&m.ev;
     // one "+ Dinner Plan" for each run of empty nights between planned ones, starting on the first empty night
     // the gap button sits before a new section's heading, so the heading stays right above its first dinner
-    if(!isEv){const sec=d<7?'This week':'Coming up',gb=gap?'<button class="gapline" data-a="wzGap" data-k="'+gap+'" aria-label="Plan a dinner for '+esc(rel(gap))+'"><span>+</span></button>':'';gap=null;
-      if(sec!==lastSec){h+=(lastSec?gb:'')+'<div class="dsec">'+sec+'</div>'+(lastSec?'':gb);lastSec=sec}else h+=gb}
+    // the main button sits at the end of this week; empty nights between dinners get a thin line with a +
+    if(!isEv){const sec=d<7?'This week':'Coming up',gb=gap?'<button class="gapline" data-a="wzGap" data-v="'+gaps.slice(0,7).join(',')+'" aria-label="Plan a dinner for '+esc(rel(gap))+'"><span>+</span></button>':'';gap=null;gaps=[];
+      if(sec!==lastSec){if(lastSec){h+=newBtn;btnDone=true}else h+='<div class="dsec">'+sec+'</div>'+gb;if(lastSec)h+='<div class="dsec">'+sec+'</div>';lastSec=sec}else h+=gb}
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
@@ -638,7 +639,7 @@ function vPlan(){
   }
   // later special dinners (beyond the window) still belong in the special section
   for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+rel(k)+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
-  h+='<div style="text-align:center;margin:14px 0 2px"><button class="pri newplan" data-a="wzStart">＋ Dinner Plan</button></div>';
+  if(!btnDone)h+=newBtn;
   if(evN)h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>With Company</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a dinner with company</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
   {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(gapOK(k)&&(!pl||(!pl.m&&!pl.t)))miss++}
@@ -1117,7 +1118,10 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(wz.edit?'Editing ':'')+(k?esc(rel(k)):'')+(wz.ev?' · '+esc(MM[wz.ev].n):wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
     (wz.edit?'':'<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>');
   const pv=wz.edit===st?null:wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
-  if(st==='night'){
+  if(st==='night'&&wz.opts&&wz.opts.length){
+    h+='<h1 class="wq">Which night?</h1><div class="wlist">'+wz.opts.map(kk=>{const x=parse(kk);return'<button class="wtime" data-a="wzDay" data-k="'+kk+'">'+esc(rel(kk))+(diff(TODAY,kk)<7?' <span class="mut" style="font-weight:500">· '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+' '+x.getDate()+'</span>':'')+'</button>'}).join('')+'</div>'+
+      '<div style="text-align:center;margin-top:14px"><button class="link" data-a="wzOpts">Pick another day</button></div>'}
+  else if(st==='night'){
     // a big month calendar; days with a dinner already show it underneath
     const t0=parse(TODAY),base=new Date(t0.getFullYear(),t0.getMonth()+(wz.mo||0),1),y=base.getFullYear(),mo=base.getMonth(),first=base.getDay(),days=new Date(y,mo+1,0).getDate(),lo=add(-PAST_DAYS);
     h+='<h1 class="wq">Which night?</h1><div class="bcal"><div class="bcalh"><button class="bcnav" data-a="wzMo" data-v="-1"'+((wz.mo||0)<=0&&key(base)<=lo?' disabled':'')+' aria-label="Previous month">‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button class="bcnav" data-a="wzMo" data-v="1" aria-label="Next month">›</button></div>'+
@@ -1368,7 +1372,8 @@ document.addEventListener('click',e=>{
       alertMsg(n+' saved');sideEd=null;break}
     case'blkTog':blkOpen[d.g]=!blkOpen[d.g];break;
     case'addOpen':addOpen=d.g;setTimeout(()=>{const i=document.querySelector('.ingadd .ingname,.evdish .evdn');if(i)i.focus()},50);break;
-    case'wzGap':startWiz(k,'where');break;
+    case'wzOpts':wz.opts=null;break;
+    case'wzGap':startWiz(null,'night');wz.opts=(d.v||'').split(',').filter(Boolean);break;
     case'wzStart':startWiz();break;
     case'mwStart':startMW(d.v);break;
     case'mwCancel':{const r=mw.ret;mw=null;tab=r==='wiz'&&wz?'wiz':r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}break}
@@ -1772,7 +1777,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=245;
+const APP_V=246;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
