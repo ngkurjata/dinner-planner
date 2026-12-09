@@ -904,7 +904,8 @@ function mealBody(id,k,sel){let recAt=-1;
     h+='</div>';
     // the recipe sits right under the meal's name, above the ingredients
     if(recAt>=0){const piece=h.slice(r0);h=h.slice(0,recAt)+piece+h.slice(recAt,r0)}
-    if(!m.ev){h+='<div class="msec"><h3 class="sech">Dinner photo</h3>'+(src.dish?addCard('🔁','Change the dinner photo','It shows at the top here and on the dinner card','for="dishFile"','label'):addCard('📸','Add a photo of the finished dinner','It shows on the dinner card so everyone knows what\'s for dinner','for="dishFile"','label'))+'</div>'}
+    // once there's a photo it shows at the top; tapping it is how to change it
+    if(!m.ev&&!src.dish){h+='<div class="msec"><h3 class="sech">Dinner photo</h3>'+(addCard('📸','Add a photo of the finished dinner','It shows on the dinner card so everyone knows what\'s for dinner','for="dishFile"','label'))+'</div>'}
   }
   docs.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>')+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
   if(uploading===id)h+='<div class="small">Uploading…</div>';
@@ -1841,7 +1842,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=263;
+const APP_V=264;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
