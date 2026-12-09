@@ -812,7 +812,7 @@ function mealBody(id,k,sel){
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…','Add ingredients'));
     h+=m.ev||m.rest?'':'<h3 class="nsec">Sides<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="sides">'+(sids.length?'Change':'＋ Add')+'</button></h3>'+(sids.length?'':'<div class="small mut" style="margin:0 2px 6px">No sides</div>');
-    sids.forEach(sid=>{const x=sideOf(sid),items=x.ing.length?x.ing.filter(i=>!mainLo.has(i.toLowerCase())):[x.n];
+    sids.forEach(sid=>{const x=sideOf(sid),items=x.ing.length?x.ing:[x.n];
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>'),
         (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…','Add ingredients'),
         '<button class="blkx" data-a="sideDel" data-k="'+k+'" data-s="'+sid+'" aria-label="Remove '+esc(x.n)+' from this dinner">Remove</button>')});
@@ -1709,7 +1709,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=227;
+const APP_V=228;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
