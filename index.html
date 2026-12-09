@@ -122,7 +122,9 @@ button[disabled]{opacity:.4}
 .li2 .t,.gi .t,.irow .t{text-transform:uppercase;letter-spacing:.02em}
 .li2w{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--bg);touch-action:pan-y}.li2w .li2{border-bottom:0;flex:1}
 .li2 .t{display:flex;align-items:center;gap:8px;min-width:0}.li2 .mbe{margin:0;width:20px;height:20px;font-size:13px;vertical-align:0}
-.li2w.dragging{position:relative;z-index:5;box-shadow:0 6px 18px rgb(0 0 0/.18);border-radius:8px}
+.li2w.dragging{position:relative;z-index:5;box-shadow:0 10px 26px rgb(0 0 0/.25);border-radius:10px;background:var(--card);border-bottom-color:transparent;opacity:.97}.li2w.dragging .drag{cursor:grabbing;color:var(--acc)}
+.dropslot{position:absolute;z-index:4;pointer-events:none;border:2px dashed var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);transition:top .16s ease}
+body.sorting{user-select:none;-webkit-user-select:none}
 .drag{width:48px;min-height:48px;display:grid;place-items:center;font-size:22px;color:var(--mut);cursor:grab;touch-action:none;user-select:none}
 .when{font-size:13px;color:var(--mut);white-space:nowrap}.when.now{color:var(--acc);font-weight:600}
 .file{margin:8px 0}.file img.src{display:block;max-height:420px;object-fit:contain}
@@ -754,16 +756,22 @@ function vGroc(){
   return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>';
 }
 // drag to reorder (works with touch and mouse via pointer events)
+// the lifted row follows the finger; a dashed slot shows where it will land, and the rows it passes slide out of the way
 let dragging=null;
+function dragSlot(){const d=dragging;if(!d)return;const r=d.row.getBoundingClientRect(),w=d.row.offsetWidth,h=d.row.offsetHeight;d.slot.style.top=(r.top+scrollY-d.dy-(r.height-h)/2)+'px';d.slot.style.left=(r.left+scrollX+(r.width-w)/2)+'px';d.slot.style.width=w+'px';d.slot.style.height=h+'px'}
+function slide(el,fn){const a=el.getBoundingClientRect().top;fn();const b=el.getBoundingClientRect().top;if(a===b)return;el.style.transition='none';el.style.transform='translateY('+(a-b)+'px)';el.offsetHeight;el.style.transition='transform .16s ease';el.style.transform=''}
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest('.drag');if(!hd)return;e.preventDefault();const row=hd.closest('.li2w');
-  dragging={row,startY:e.pageY,id:e.pointerId};row.classList.add('dragging');hd.setPointerCapture(e.pointerId)});
+  const slot=document.createElement('div');slot.className='dropslot';document.body.appendChild(slot);
+  dragging={row,startY:e.pageY,id:e.pointerId,dy:0,slot};row.classList.add('dragging');document.body.classList.add('sorting');dragSlot();hd.setPointerCapture(e.pointerId);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}});
 document.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;e.preventDefault();const{row}=dragging;
   if(e.clientY<90)window.scrollBy(0,-12);else if(e.clientY>innerHeight-130)window.scrollBy(0,12);
-  let dy=e.pageY-dragging.startY;const prev=row.previousElementSibling,next=row.nextElementSibling;
-  if(next&&dy>next.offsetHeight/2){row.parentNode.insertBefore(next,row);dragging.startY+=next.offsetHeight;dy-=next.offsetHeight}
-  else if(prev&&dy<-prev.offsetHeight/2){row.parentNode.insertBefore(row,prev);dragging.startY-=prev.offsetHeight;dy+=prev.offsetHeight}
-  row.style.transform='translateY('+dy+'px)'},{passive:false});
-function endDrag(e){if(!dragging||e.pointerId!==dragging.id)return;const{row}=dragging;row.style.transform='';row.classList.remove('dragging');dragging=null;
+  let dy=e.pageY-dragging.startY,moved=false;
+  for(let n=0;n<30;n++){const prev=row.previousElementSibling,next=row.nextElementSibling;
+    if(next&&dy>next.offsetHeight/2){const h=next.offsetHeight;slide(next,()=>row.parentNode.insertBefore(next,row));dragging.startY+=h;dy-=h;moved=true}
+    else if(prev&&dy<-prev.offsetHeight/2){const h=prev.offsetHeight;slide(prev,()=>row.parentNode.insertBefore(row,prev));dragging.startY-=h;dy+=h;moved=true}
+    else break}
+  dragging.dy=dy;row.style.transform='translateY('+dy+'px) scale(1.02)';dragSlot();if(moved)try{navigator.vibrate&&navigator.vibrate(5)}catch(x){}},{passive:false});
+function endDrag(e){if(!dragging||e.pointerId!==dragging.id)return;const{row,slot}=dragging;slot.remove();document.body.classList.remove('sorting');row.style.transform='';row.classList.remove('dragging');dragging=null;
   const vis=[...document.querySelectorAll('#glist .li2w')].map(r=>r.dataset.i);
   // keep remembered positions of items not on today's list; re-slot the visible ones in their new order
   const g=(S.gord||[]).filter(n=>n),missing=vis.filter(n=>!g.includes(n));const all=[...missing,...g];
@@ -1821,7 +1829,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=257;
+const APP_V=258;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
