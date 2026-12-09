@@ -60,6 +60,12 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
 .sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
 .sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
+.dchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none}.dchips::-webkit-scrollbar{display:none}
+.dchips{display:flex!important;flex-wrap:nowrap!important}.dchip{flex:none;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;height:42px!important;min-height:0!important;padding:0 16px!important;min-height:42px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:15px}.dchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.dchip.more{font-weight:600;color:var(--mut)}
+.pickb{flex:none;min-height:40px;padding:4px 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:800;font-size:15px}
+.nhead{display:flex;align-items:flex-start;gap:10px;margin:0 0 6px}.nday{font-size:14px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}.nname{font-size:26px;margin:2px 0 0;line-height:1.15}
+.ikey{font-size:13px;color:var(--mut);margin:2px 2px 6px}.ikey b{color:var(--ink)}.addl{display:block;margin:6px 2px 2px;font-size:15px}
+.dc .dw{border:0!important;background:transparent!important;color:var(--ink)!important;font-weight:600;font-size:13px!important}.dc .dw:not(.on){opacity:.35}.dc .dwho{gap:2px;margin-top:4px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -319,7 +325,7 @@ function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1
 const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
-let afterPick=null,sideEd=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let afterPick=null,addOpen=null,sideEd=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 // which family this phone is signed into; the original (legacy) family keeps its old cache key
 let HH=null;try{HH=JSON.parse(localStorage.getItem('dinnerHH'))}catch(e){}
 const LEG=()=>!HH||HH.legacy;
@@ -747,14 +753,15 @@ function mealBody(id,k,sel){
   if(sel&&!m.ev&&!m.rest)h+=sidesBox(k);else if(!k&&!m.ev&&!m.rest&&m.n&&tab==='meals'&&mealInv)h+=mealSidesBox(id);
   const sids=((sel?pl&&pl.sides:m.sides)||[]).filter(sideOf),sideNm=new Set(sids.map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
   // each side's ingredients, under the side's name; ✕ there changes that side (for every meal it goes with)
-  const mainForm='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+(sids.length?'Add to '+esc(m.n)+'…':'Add an ingredient…')+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
+  const addBox=(to,label)=>addOpen===(to||'main')?'<form class="row ingadd" data-m="'+id+'"'+(to?' data-to="'+to+'"':'')+' style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+esc(label)+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'<button class="link addl" data-a="addOpen" data-g="'+(to||'main')+'">＋ '+esc(label.replace('…',''))+'</button>';
+  const mainForm=addBox('',sids.length?'Add to '+m.n+'…':'Add an ingredient…');
   const sideGroups=row=>sids.map(sid=>{const x=sideOf(sid),its=x.ing.filter(i=>!mainLo.has(i.toLowerCase()));
     const list=x.ing.length?its:[x.n];
     return'<div class="sideg">'+esc(x.n)+' <span>side</span></div>'+list.map(i=>row(i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>')).join('')+
       (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+
-      '<form class="row ingadd" data-m="'+id+'" data-to="'+sid+'" style="margin-top:6px;flex-wrap:nowrap"><input class="ingname" placeholder="Add to '+esc(x.n)+'…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}).join('');
+      addBox(sid,'Add to '+x.n+'…')}).join('');
   h+='<details class="sec" data-sec="ing"'+(secOpen.ing!==false?' open':'')+'><summary><h3>Ingredients</h3></summary>';
-  if(sel){h+='<div class="ihd"><span>Have it?</span><span class="sp"></span><span>Remove ingredient</span></div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
+  if(sel){h+='<div class="ikey">Tap to mark: <b>?</b> not sure → <b>✓</b> have it → <b>🛒</b> buy it</div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
       if(i===pl.pr)return ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>');
       return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')+mainForm+sideGroups((i,x)=>ingRow(k,i,i,x))}
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
@@ -792,7 +799,7 @@ function sidesBox(k){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),su
   const lastK=Object.keys(S.plans).filter(x=>x!==k&&x<k&&S.plans[x].m===pl.m&&(S.plans[x].sides||[]).length).sort().pop(),
     last=lastK?S.plans[lastK].sides.filter(id=>sideOf(id)&&!(pl.sides||[]).includes(id)):[];
   if(last.length)h+='<div class="sideadd"><span class="small">Last time</span>'+last.map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+'</div>';
-  if(sideMore===k)h+='<div class="sideadd" style="margin-top:10px"><span class="small">More sides</span>'+sug.filter(id=>!last.includes(id)).map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+'</div>';
+  if(sideMore===k)h+='<div class="sideadd" style="margin-top:10px"><span class="small">Tap a side to add it · <button class="link small" data-a="sideMore">Close</button></span>'+sug.filter(id=>!last.includes(id)).map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+'</div>';
   else h+='<button class="sidebtn" data-a="sideMore" data-k="'+k+'">＋ Add a side to this dinner</button>';
   if(sideMore===k)h+='<form class="row sideform" data-k="'+k+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   return h+'</div>'}
@@ -834,20 +841,23 @@ function vMeals(){
   const inv=mealInv,list=inv?invSort(M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest))).map(m=>({m})):out?restRecs(k):recs(k,999);
   {const fk=inv?'inv|'+mealMode:k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>'+(inv?'Meal Options':'Plan a Night')+'</h1>';
-  h+='<div class="stick2">'+(inv?'':'<div class="who"><div class="whol">Who\'s eating?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>');
-  if(!inv)h+='<div style="text-align:center;margin-top:8px"><button class="daybtn" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button></div>';
+  h+='<div class="stick2">';
+  if(!inv){const open=[];for(let d=isDone(TODAY)?1:0;d<14&&open.length<6;d++){const kk=add(d),pl=S.plans[kk];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))open.push(kk)}if(!open.includes(k))open.unshift(k);
+    h+='<div class="dchips" role="radiogroup" aria-label="Which night">'+open.map(kk=>'<button role="radio" aria-checked="'+(kk===k)+'" class="dchip'+(kk===k?' on':'')+'" data-a="mealDay" data-k="'+kk+'">'+esc(rel(kk))+'</button>').join('')+'<button class="dchip more" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'">📅 Other</button></div>'}
   if(mealDayOpen&&!inv)h+=calPick(k,'mealDay','',1);
+  if(!inv)h+='<div class="who"><div class="whol">Who\'s eating '+esc(rel(k).toLowerCase()==='today'?'tonight':rel(k))+'?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>';
   h+='<div class="seg" role="tablist"><button role="tab" aria-selected="'+!out+'" class="'+(out?'':'on')+'" data-a="mealMode" data-v="home">🏠 At Home</button><button role="tab" aria-selected="'+out+'" class="'+(out?'on':'')+'" data-a="mealMode" data-v="out">🍴 Eat Out</button></div>';
-  h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':'<button class="addsm" data-a="addMeal">＋ Main</button>'+(inv?'<button class="addsm" data-a="sideNew">＋ Side</button>':''))+'</div>';
+  h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':(inv?'<button class="addsm" data-a="addMeal">＋ Main</button><button class="addsm" data-a="sideNew">＋ Side</button>':''))+'</div>';
   if(inv&&!out&&sideEd)h+=vSideEd();
   if(out&&restAddOpen)h+='<form id="restadd2" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input id="rname2" placeholder="Name, e.g. Bin 42" autocomplete="off" style="flex:2;min-width:0"><input id="rcity2" placeholder="City" autocomplete="off" style="flex:1;min-width:0" value="'+esc(lastCity())+'"></div><button class="pri" type="submit" style="width:100%;margin-top:8px">Add restaurant</button></form>';
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' '+(out?'restaurants':'meals')+'…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
   if(out&&!list.length)h+='<div class="small mut" style="margin:10px 2px">No restaurants yet. Tap ＋ Restaurant to add one.</div>';
   h+='<div id="meallist">'+list.map(x=>{const m=x.m,ph=((S.src[m.id]||{}).files||[]).length;
-    return'<div class="mwrap" data-q="'+esc((m.n+' '+(m.city||'')).toLowerCase())+'"><div class="mrow mrow2" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><span class="row" style="flex-wrap:nowrap;gap:6px"><b class="sp">'+esc(m.n)+(m.rest&&m.city?' <span class="small mut" style="font-weight:500">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!m.rest?' <span class="qk">⚡</span>':'')+'</b><button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">✕</button></span>'+dishBanner(m.id)+
+    return'<div class="mwrap" data-q="'+esc((m.n+' '+(m.city||'')).toLowerCase())+'"><div class="mrow mrow2" role="button" tabindex="0" data-a="recipe" data-m="'+m.id+'"><span class="sp"><span class="row" style="flex-wrap:nowrap;gap:6px"><b class="sp">'+esc(m.n)+(m.rest&&m.city?' <span class="small mut" style="font-weight:500">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!m.rest?' <span class="qk">⚡</span>':'')+'</b>'+(inv?'<button class="nev" data-a="neverAsk" data-m="'+m.id+'" aria-label="Delete '+esc(m.n)+'">✕</button>':'<button class="pickb" data-a="pickDo" data-k="'+k+'" data-m="'+m.id+'" aria-label="Pick '+esc(m.n)+' for '+esc(rel(k))+'">Pick</button>')+'</span>'+dishBanner(m.id)+
       '<div class="moods">'+P.map(p=>{const v=rating(p.id,m.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="md mdb'+(inv||c.eaters.includes(p.id)?'':' off')+'" data-a="rate" data-p="'+p.id+'" data-m="'+m.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates '+esc(m.n)+' '+v+'. Tap to change"><span class="me">'+EMO(v)+'</span><span class="mn">'+esc(p.n)+'</span></button>'}).join('')+'</div></span></div>'+
       (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">Nothing matches.</div>';
+  if(!inv)h+='<div style="text-align:center;margin:16px 0 6px"><span class="small mut">Not in the list?</span> '+(out?'<button class="link" data-a="restAddToggle">＋ Add a restaurant</button>':'<button class="link" data-a="addMeal">＋ Add a new main</button>')+'</div>';
   // every side the family uses, tap to change its ingredients
   if(inv&&!out){const all=[...SIDES.map(x=>x.id),...Object.keys(S.sides||{}).filter(id=>!SIDEM[id])].map(sideOf).filter(x=>x&&!x.gone).sort((a,b)=>a.n.localeCompare(b.n));
     h+='<details id="sidelist"'+(UI.sidesOpen?' open':'')+' style="margin-top:18px"><summary><b>Sides</b> <span class="small">'+all.length+'</span></summary>'+all.map(x=>'<div class="mrow" role="button" tabindex="0" data-a="sideEdOpen" data-s="'+x.id+'"><span class="sp"><b>'+esc(x.n)+'</b><div class="small mut">'+esc(x.ing.join(', '))+'</div></span></div>').join('')+'</details>'}
@@ -859,10 +869,19 @@ function vSideEd(){const e=sideEd;
     '<form class="row" id="sedf" style="flex-wrap:nowrap"><input id="sedi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'+
     '<div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button data-a="sedCancel">Cancel</button><button class="pri savebtn" data-a="sedSave">Save side</button></div>'+
     (e.id&&!SIDEM[e.id]?'<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn)" data-a="sedDel">Delete this side</button></div>':'')+'</div>'}
+function nightBody(id,rk,rpast){const m=MM[id];let h='';
+  const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);if(ds&&!m.rest)h+='<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(m.n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>';
+  if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">';
+  else h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
+  h+='<div class="who"><div class="whol">How does everyone like it? Tap a face to change.</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+sc+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
+  h+='<div style="height:120px"></div><div class="delbar"><div style="text-align:center"><button class="pri savebtn" data-a="closeRecipe">Done</button></div><div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="unplan" data-k="'+rk+'">'+(rpast?'Remove from '+esc(rel(rk)):'Take it off '+esc(rel(rk)))+'</button></div></div>';
+  return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   const rk=recipeK,rpl=rk&&S.plans[rk],isPlanned=!!(rpl&&rpl.m===id),rpast=rk&&(rk<TODAY||isDone(rk));
-  const ckr=rk&&isPlanned;
+  const ckr=rk&&isPlanned&&m.ev,night=rk&&isPlanned&&!m.ev;
+  if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+esc(rel(rk))+(rpast?'':' · '+dinTxt(rk))+'</div><h2 class="nname">'+(m.rest?'🍴 ':'')+esc(m.n)+(m.q==='Q'&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':'')+'</h2></div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
+    return h+nightBody(id,rk,rpast)}
   let h=(ckr?'<div class="ckr two" style="margin:0 0 12px">'+'<button data-a="'+(m.ev?'neverAsk" data-m="'+id:'unplan" data-k="'+rk)+'">✕<span>'+(rpast?'Remove it':'Cancel it')+'</span></button>'+'<button class="on" data-a="closeRecipe">✓<span>Keep it</span></button>'+'</div>':'')+(isPlanned&&!rpast&&!m.ev&&!m.rest?'<h3 class="sech">Main</h3>':'')+'<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+(m.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+''+(ckr?'':'<button class="xbtn" data-a="closeRecipe" aria-label="'+(open?'Back':'Close')+'">✕</button>')+'</div>';
   if(m.ev){const pl=Object.entries(S.plans).find(([k,p])=>p.m===id);if(pl)h+='<div class="small" style="margin:4px 2px 0">🎉 '+esc(dlabel(pl[0]))+' · '+dinTxt(pl[0])+'</div>';
     const dn=x=>MM[x]?MM[x].n:x;
@@ -871,7 +890,7 @@ function vRecipe(id){
   let rat='';if(m.n&&!m.ev)rat='<div class="who"><div class="whol">Family ratings · tap a name to change</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]&&!(tab==='meals'&&mealInv)){const tk=mealDay||nextOpen();
-    if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:50px;font-size:17px" data-a="pickAsk">✓ Pick this '+(m.rest?'restaurant':'dinner')+'</button>';
+    if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:52px;font-size:17px" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">✓ '+(tk<TODAY?'We had this ':'Have this ')+esc(rel(tk))+'</button>';
     else if(pickAsk==='yn')h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:10px">'+(tk<TODAY?'Had':'Have')+' <b>'+esc(m.n)+'</b> for <b>'+esc(dlabel(tk))+'</b>?</div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="pri" style="flex:1" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">Yes</button><button style="flex:1" data-a="pickOther">No, another day</button></div></div>';
     else{h+='<div class="pickbox"><div style="font-size:17px;margin-bottom:4px">Which day?</div>'+calPick(tk,'pickDo',' data-m="'+id+'"',1);
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
@@ -939,7 +958,7 @@ function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!
     return'<div class="logi'+(fresh?' new':'')+'"><span class="logt"><b>'+esc(who)+'</b> '+esc(logTxt(e.txt))+'</span><span class="loga">'+ago(e.t)+'</span></div>'}).join('')+'</div>'}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+function render(){fairC={};if(!recipe)addOpen=null;if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo})[tab]||vHome)();
@@ -1078,6 +1097,7 @@ document.addEventListener('click',e=>{
     case'sedSave':{sedSync();const n=sideEd.n.trim();if(!n){alertMsg('Give the side a name.');return}const pend=(document.getElementById('sedi')||{}).value||'';if(pend.trim())sideEd.ing.push(pend.trim());
       const ing=sideEd.ing.length?sideEd.ing:[n];if(sideEd.id)setSide(sideEd.id,{n,ing});else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n,ing}}
       alertMsg(n+' saved');sideEd=null;break}
+    case'addOpen':addOpen=d.g;setTimeout(()=>{const i=document.querySelector('.ingadd .ingname');if(i)i.focus()},50);break;
     case'msideDel':{const m=MM[d.m];editMeal(d.m,{sides:(m.sides||[]).filter(x=>x!==d.s)});break}
     case'saveMeal':{const m=MM[recipe];if(m&&!m.n){alertMsg('Give the meal a name first.');const i=document.getElementById('enm');if(i)i.focus();return}const nm=m?m.n:'';recipe=null;recipeK=null;importNote='';sideMore=null;if(history.state&&history.state.o){history.back()}render();alertMsg(nm+' saved');return}
     case'day':{const o=S.ov[d.d]=S.ov[d.d]||{};o.e=o.e||{};o.e[d.p]={Y:'Q',Q:'N',N:'Y'}[ctx(d.d).eat[d.p]];break}
@@ -1429,7 +1449,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=203;
+const APP_V=205;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
