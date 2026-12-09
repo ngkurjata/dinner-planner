@@ -82,7 +82,7 @@ body:has(.wbar) #view{padding-bottom:96px}
 .nwith{font-size:17px;color:var(--mut);margin-top:4px;line-height:1.3}
 .blk{border:1.5px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}.blkh{display:flex;align-items:center;gap:8px;padding:14px;cursor:pointer;min-height:56px}.blkh b{font-size:18px}.blkt{white-space:nowrap;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .blkb{padding:0 12px 10px;border-top:1px solid var(--line)}.chev{color:var(--mut);font-size:14px;width:18px;text-align:center}.blkx{border:0;background:none;color:var(--warn);font-size:14px;min-height:36px;padding:0 6px}
-.qbadge.in{position:static;box-shadow:none;height:24px;padding:0 8px;font-size:13px}.sidesbox.bare{margin:6px 0 4px;padding:0;border:0}
+.qbadge.in{position:static;box-shadow:none;height:24px;min-width:24px;padding:0 7px;font-size:13px}.sidesbox.bare{margin:6px 0 4px;padding:0;border:0}
 .wlist{display:flex;flex-direction:column;gap:10px}.wcard2{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:68px;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden}
 .wcard2 img{width:calc(100% + 32px);margin:-16px -16px 8px;height:110px;object-fit:cover}.wcn{font-size:20px;font-weight:800;position:relative;z-index:1}.wcs{font-size:14px;color:var(--mut);position:relative;z-index:1}
 .wcard2.quick::after{content:'⚡';position:absolute;right:10px;bottom:-14px;font-size:72px;opacity:.12;pointer-events:none}.wcard2.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
@@ -168,7 +168,7 @@ button[disabled]{opacity:.4}
 .wakeb{font-size:14px;white-space:nowrap;color:var(--mut)}.wakeb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.gi.maybe .box{background:#f4b400;border-color:#f4b400;color:#111;font-weight:800}.mbe,.qm{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#f4b400;color:#111;font-weight:800;font-size:14px;line-height:1;vertical-align:-4px;margin-left:6px}.qm{margin:0 4px 0 0}.mby{display:inline-block;font-size:11px;font-weight:700;text-transform:none;color:#8a5a00;background:#fff3cd;border:1px solid #f4b400;border-radius:8px;padding:0 6px;vertical-align:2px}.todob{position:relative}.todob .badge{top:-7px;right:-7px}
 .dw:has(.dwe){padding:6px 2px;gap:0}.dw:has(.dwe)>span:last-child{line-height:1.2}.wc.ws{padding:6px 2px}.wc.ws .wcs.emo{line-height:1;height:24px;margin-top:3px}
 .stick2{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 6px;margin:0 -2px}.mrow2{align-items:flex-start;padding:10px 4px}.mrow2 .moods{margin-top:6px}
-.dc{position:relative}.qbadge{position:absolute;top:-9px;right:-6px;display:flex;align-items:center;gap:4px;height:26px;padding:0 9px 0 8px;border-radius:999px;background:#f4b400;color:#111;font-weight:800;font-size:15px;box-shadow:0 0 0 2px var(--bg)}.qbadge b{font-weight:800}.qchip{display:inline-block;margin:6px 0 2px;padding:4px 10px;border-radius:999px;background:var(--line);color:var(--acc);font-weight:600;font-size:14px}.pickbox{margin-top:12px;padding:12px;border:1.5px solid var(--acc);border-radius:12px;text-align:center}.pickbox .row>button{justify-content:center;text-align:center}.pickday{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;min-height:46px;text-align:left}
+.dc{position:relative}.qbadge{position:absolute;top:-9px;right:-6px;display:flex;align-items:center;justify-content:center;gap:4px;height:26px;min-width:26px;padding:0 7px;border-radius:999px;background:#f4b400;color:#111;font-weight:800;font-size:15px;box-shadow:0 0 0 2px var(--bg)}.qbadge b{font-weight:800}.qchip{display:inline-block;margin:6px 0 2px;padding:4px 10px;border-radius:999px;background:var(--line);color:var(--acc);font-weight:600;font-size:14px}.pickbox{margin-top:12px;padding:12px;border:1.5px solid var(--acc);border-radius:12px;text-align:center}.pickbox .row>button{justify-content:center;text-align:center}.pickday{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;min-height:46px;text-align:left}
 .drw{display:flex;align-items:baseline;gap:8px;width:100%}.drw .dn2{flex:1;min-width:0}.by{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}
 .r5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.r5 button{min-height:56px;font-size:30px;line-height:1;font-weight:700;text-align:center;padding:0}
 .r5l{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mut);margin-top:4px}
@@ -662,7 +662,7 @@ function vPlan(){
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
-      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b>?</span>':''})()+'<div class="dch"><span class="dday">'+esc(day)+'</span><span class="dsub">· '+dinTxt(k)+'</span>'+'<span class="sp"></span>'+
+      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b></span>':''})()+'<div class="dch"><span class="dday">'+esc(day)+'</span><span class="dsub">· '+dinTxt(k)+'</span>'+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
@@ -850,7 +850,7 @@ function mealBody(id,k,sel){
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
     const blk=(key,title,tag,items,rowFn,extra,rm)=>{const rid=key==='main'?(em?em.id:id):key==='extra'?null:key;const q=items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
-        (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
+        (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b></span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     if(!m.ev)h+='<h3 class="nsec">Main<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button></h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…','Add ingredients'));
     else{h+='<h3 class="nsec">Main'+(em?'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>':'')+'</h3>';
@@ -1820,7 +1820,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=255;
+const APP_V=256;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
