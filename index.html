@@ -347,7 +347,7 @@ const TODAY=key(T0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD=['Sun','Mon','Tues','Weds','Thurs','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // one way of naming days everywhere: Today, Tomorrow, the weekday within a week, then "Sat, Dec 18"
-function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';if(Math.abs(d)<7)return WD[x.getDay()];return WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate()}
+function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1)return'Tomorrow';if(d===-1)return'Yesterday';if(Math.abs(d)<7)return['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][x.getDay()];return WD[x.getDay()]+', '+MO[x.getMonth()]+' '+x.getDate()}
 const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
@@ -1722,7 +1722,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=232;
+const APP_V=233;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
