@@ -59,7 +59,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
 .dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
 .sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
-.nsecx{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700;padding:4px 2px}.recpick{margin:14px 0 4px}.recq{font-weight:700;margin:0 2px 8px}.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
+.nsecx{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700;padding:4px 2px}.blkb .recb{margin:10px 0 6px}.blkb .recpick{margin:10px 0 6px}.recpick{margin:14px 0 4px}.recq{font-weight:700;margin:0 2px 8px}.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
 .dchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none}.dchips::-webkit-scrollbar{display:none}
 .dchips{display:flex!important;flex-wrap:nowrap!important}.dchip{flex:none;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;height:42px!important;min-height:0!important;padding:0 16px!important;min-height:42px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:15px}.dchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.dchip.more{font-weight:600;color:var(--mut)}
 .pickb{flex:none;min-height:40px;padding:4px 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:800;font-size:15px}
@@ -806,9 +806,9 @@ function mealBody(id,k,sel){
       addBox(sid,'Add to '+x.n+'…')}).join('');
   if(sel){
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
-    const blk=(key,title,tag,items,rowFn,extra,rm)=>{const q=items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
+    const blk=(key,title,tag,items,rowFn,extra,rm)=>{const rid=key==='main'?id:key;const q=items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
-        (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
+        (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+recArea(rid)+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
     h+=m.ev||m.rest?'':'<h3 class="nsec">Sides<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="sides">'+(sids.length?'Change':'＋ Add')+'</button></h3>'+(sids.length?'':'<div class="small mut" style="margin:0 2px 6px">No sides</div>');
@@ -832,8 +832,8 @@ function mealBody(id,k,sel){
   // recipe: a link (opens a clean, stay-awake view) or a photo
   const imgs=files.filter(f=>f.type.startsWith('image/')),docs=files.filter(f=>!f.type.startsWith('image/'));
   h+='<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
-  if(src.url||imgs.length)h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Recipe link</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
-  if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
+  if(!sel&&(src.url||imgs.length))h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Recipe link</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
+  if(linkAsk===id&&!sel)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
     (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
   else if(!src.url&&!imgs.length&&!sel)h+=recAsk===id?'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="srcFile" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>':'<button class="sidebtn" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>';
   // have one, can still add the other
@@ -852,6 +852,15 @@ function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),ope
   else h+='<button class="link sidemore" data-a="sideMore" data-k="m:'+id+'">＋ Add a side</button>';
   if(movable.length)h+='<div class="sideadd" style="margin-top:8px"><span class="small">Side or main? ⇡ moves it to sides, ✕ keeps it with the main.</span>'+movable.map(i=>'<span class="sidec mv"><button data-a="ingToSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Move '+esc(i)+' to sides">⇡ '+esc(i)+'</button><button data-a="notSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Keep '+esc(i)+' with the main">✕</button></span>').join('')+'</div>';
   return h+'<div class="small mut" style="margin-top:6px">Usual sides get added each time this meal is picked.</div></div>'}
+// a dish's recipe inside its block on a night: open it, or add one (a link or a photo)
+const dishName=id=>(MM[id]||sideOf(id)||{}).n||'Recipe';
+function recArea(id){const src=S.src[id]||{},imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
+  let h='<input id="rf_'+id+'" class="vh rfile" type="file" accept="image/*" data-m="'+id+'">';
+  if(src.url||imgs.length)return h+'<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">Recipe link</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">Recipe photo</button>':'')+'</div>';
+  if(uploading===id)return h+'<div class="small" style="margin:10px 2px">Uploading…</div>';
+  if(linkAsk===id)return h+'<div class="recadd"><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div><button class="link small" data-a="linkAsk">Cancel</button></div>';
+  if(recAsk===id)return h+'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="rf_'+id+'" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>';
+  return h+'<button class="link addl" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>'}
 function sidesBox(k,bare){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),sug=sideSugg(k);
   let h='<div class="sidesbox'+(bare?' bare':'')+'">'+(bare?'':'<h3 class="sech">Sides</h3>')+(chosen.length&&!bare?'<div class="sidech">'+chosen.map(id=>'<span class="sidec">'+esc(sideOf(id).n)+'<button data-a="sideDel" data-k="'+k+'" data-s="'+id+'" aria-label="Remove '+esc(sideOf(id).n)+'">✕</button></span>').join('')+'</div>':'');
   // what the family had with this meal last time, one tap to add again; everything else is behind "Add a side"
@@ -1372,6 +1381,7 @@ function filterSides(inp){const q=inp.value.trim().toLowerCase(),box=inp.closest
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('sideq')){filterSides(e.target);return}if(e.target.id==='mealq')filterMeals();if(e.target.id==='evn'){evDraft.n=e.target.value;const b=document.querySelector('[data-a=evCreate]');if(b)b.disabled=!(e.target.value.trim()&&evDraft.k)}});
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.k;
+  if(t.classList&&t.classList.contains('rfile')&&t.files[0]){recAsk=null;uploadFile(t.dataset.m,t.files[0]);return}
   if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
   if(t.id==='dishFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0],'dish');return}
   const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -1588,7 +1598,7 @@ async function uploadFile(id,file,kind){if(!sb)return;uploading=id;render();
   if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
   S.src[id]=S.src[id]||{};
   if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};render();alertMsg('Dinner photo saved to '+MM[id].n);return}
-  const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+MM[id].n)}
+  const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+dishName(id))}
 let vwake=null;
 async function viewWake(on){try{if(on&&viewer&&document.visibilityState==='visible'&&!vwake&&'wakeLock' in navigator){vwake=await navigator.wakeLock.request('screen');vwake.addEventListener('release',()=>{vwake=null})}else if(!on&&vwake){const w=vwake;vwake=null;await w.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&viewer)viewWake(true)});
@@ -1612,12 +1622,12 @@ async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]|
     if(S.src[id]&&S.src[id].url===src.url)S.src[id].view=st.length||ing.length?{ing,steps:st,name:data.name||'',at:Date.now()}:{none:1,at:Date.now()}}
   catch(e){if(S.src[id])S.src[id].view={err:1}}
   delete viewing[id];render()}
-function vViewer(){if(!viewer)return'';const m=MM[viewer.m],src=S.src[viewer.m]||{};
+function vViewer(){if(!viewer)return'';const m={n:dishName(viewer.m)},src=S.src[viewer.m]||{};
   let h='<div class="vhd"><span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span><span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
   if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemoveDish">Remove photo</button></div>'+(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')}
   else if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
     // wrong photo? Replace / Remove sit above the photo so they're easy to find
-    h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="srcFile">📷 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemovePhoto">Remove photo</button></div>'+
+    h+='<div class="vfoot" style="margin:0 0 12px"><input id="rf_v" class="vh rfile" type="file" accept="image/*" data-m="'+viewer.m+'"><label class="btn" for="rf_v">Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemovePhoto">Remove photo</button></div>'+
       imgs.map(f=>{const u=fileUrl(f.path);return u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Recipe photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>'}).join('')+
       '<div class="small mut" style="text-align:center;margin:8px 0">Tap the photo to zoom</div>'}
   else{const v=src.view;
@@ -1693,7 +1703,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=224;
+const APP_V=225;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
