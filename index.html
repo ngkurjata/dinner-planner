@@ -487,11 +487,15 @@ const dinAt=k=>{const d=parse(k);d.setHours(0,dinMin(k),0,0);return d};
 const dinTxt=k=>{const m=dinMin(k),h=Math.floor(m/60),mm=m%60;return((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
 const hoursUntil=k=>(dinAt(k)-new Date())/36e5;
 // choose a freezer cut that can thaw in time; 'late' = we have it but it can't thaw by dinner
+// a meal that doesn't name its cuts: guess from its name and ingredients (meatballs → ground, stew → stew meat), else the one we have most of
+const CUT_HINT=[[/meatball|meat ?sauce|bolognese|burger|chili|taco|lasagn|sloppy|meatloaf|shepherd|nacho|enchilad|cabbage roll|stuffed pepper|ground|mince/,/^Ground /],[/stew|barley/,/^Stew/],[/roast|dip\b/,/Roast|Baron/],[/steak|fajita|stir ?fry|broccoli|stroganoff/,/Steak/],[/tenderloin/,/Tenderloin/],[/loin|chop|schnitzel|pulled|souvlaki/,/Loin/],[/thigh/,/Thigh/],[/drumstick|wing/,/Drumstick/]];
+function cutGuess(m,list){const t=(m.n+' '+m.ing.join(' ')).toLowerCase(),named=list.filter(f=>t.includes(f.n.toLowerCase())),hint=CUT_HINT.find(([re])=>re.test(t)),hinted=hint?list.filter(f=>hint[1].test(f.n)):[];
+  const rest=list.filter(f=>!named.includes(f)&&!hinted.includes(f)).sort((a,b)=>((b.c||0)+(b.f||0))-((a.c||0)+(a.f||0)));return[...named,...hinted.filter(f=>!named.includes(f)),...rest]}
 function cutPlan(m,pr,k){
   if(m.nofz||pr==='None')return{cut:null,st:'na'};
   const hrs=hoursUntil(k),has=f=>parts(pr).includes(f.p)&&(f.c>0||(f.f||0)>0),intime=f=>(f.f||0)>0||!f.h||hrs>=f.h;
   // a meal that names its cuts only uses those (Ribs never borrow Pork Loin)
-  const order=m.cuts&&m.cuts.length?m.cuts.map(n=>S.fz.find(f=>f.n===n)).filter(Boolean):S.fz.filter(f=>!SPECIFIC.has(f.n));
+  const order=m.cuts&&m.cuts.length?m.cuts.map(n=>S.fz.find(f=>f.n===n)).filter(Boolean):cutGuess(m,S.fz.filter(f=>!SPECIFIC.has(f.n)));
   let f=order.find(f=>has(f)&&intime(f));if(f)return{cut:f.id,st:'ok'};
   f=order.find(has);return f?{cut:f.id,st:'late'}:{cut:null,st:'none'};
 }
@@ -901,7 +905,7 @@ function restRecs(k){const c=ctx(k),cur=S.plans[k]&&S.plans[k].m;return M.filter
 function newRest(n,city){const ex=M.find(m=>m.rest&&m.n.toLowerCase()===n.toLowerCase()&&(m.city||'').toLowerCase()===(city||'').toLowerCase());if(ex)return ex.id;
   const o={id:'r'+Date.now()+Math.floor(Math.random()*99),n,city:city||'',rest:1,pr:['None'],q:'L',c:P.map(p=>p.id),ing:[],steps:[],nofz:1};S.custom.push(o);addMeal(o);return o.id}
 function migrateRatings(){for(const id of Object.keys(S.R)){const a=S.R[id];if(a.some(v=>v===2||v===4))S.R[id]=a.map(v=>v===2?1:v===4?5:v)}}
-function migrateOut(){migrateRatings();for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
+function migrateOut(){migrateRatings();for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(m&&k>=TODAY&&pl.cut!=null&&!pl.pulled&&!pl.used&&!(m.cuts&&m.cuts.length)&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null&&c!==pl.cut)pl.cut=c}}for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
 function setRest(k,id){const old=S.plans[k];S.plans[k]={m:id,pr:'None',out:1};if(UI.me)S.plans[k].by=UI.me;if(old&&old.m&&old.m!==id)S.plans[k].was={m:old.m,pulled:old.pulled||null}}
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
 // Meal Options order: family favourites first, then the ones made most, then A to Z
@@ -1718,7 +1722,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=231;
+const APP_V=232;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
