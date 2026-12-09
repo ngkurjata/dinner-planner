@@ -54,7 +54,8 @@ textarea{font:inherit;font-size:16px;width:100%;padding:8px;border-radius:9px;bo
 table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12px;color:var(--mut)}table.sched th.today{color:var(--acc)}summary{cursor:pointer;padding:8px 0;min-height:44px}table.sched th:first-child{width:66px}table.sched td{padding:3px 2px}table.sched td button{font-weight:700;min-height:40px;width:100%;padding:0;font-size:13px}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:12px;font-size:14px}.legend div{display:flex;align-items:center;gap:8px}.sw{width:26px;height:26px;border-radius:6px;flex:none;display:inline-grid;place-items:center;font-weight:700;font-size:13px}
 .dsides{font-size:15px;color:var(--mut);margin:-4px 0 8px}
-.sech{margin:4px 0 8px;font-size:17px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
+.sech{margin:4px 0 8px;font-size:17px}
+.msec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.msec .recb{margin-top:4px}.addcard{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;border:1.5px dashed var(--acc);border-radius:12px;padding:10px 14px;background:none;color:var(--ink);font:inherit;cursor:pointer;box-sizing:border-box}.addcard .ai{font-size:24px;flex:none}.addcard b{display:block;color:var(--acc);font-size:16px}.addcard .s{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:2px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
@@ -886,14 +887,21 @@ function mealBody(id,k,sel){
   // recipe: a link (opens a clean, stay-awake view) or a photo
   const imgs=files.filter(f=>f.type.startsWith('image/')),docs=files.filter(f=>!f.type.startsWith('image/'));
   h+='<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
-  if(!sel&&(src.url||imgs.length))h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Recipe link</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
-  if(linkAsk===id&&!sel)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
-    (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
-  else if(!src.url&&!imgs.length&&!sel)h+=recAsk===id?'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="srcFile" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>':'<button class="sidebtn" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>';
-  // have one, can still add the other
-  const more=sel?[]:[!src.url&&imgs.length&&linkAsk!==id?'<button class="link small" data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button>':'',src.url&&!imgs.length?'<label class="link small" for="srcFile" style="cursor:pointer;color:var(--acc)">📷 Add recipe photo</label>':'',
-    !m.ev&&!src.dish&&!sel?'<label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo of the dinner</label>':''].filter(Boolean);
-  if(more.length)h+='<div class="recmore">'+more.join('')+'</div>';
+  // two clearly separate sections under the ingredients: Recipe, then Dinner photo
+  const addCard=(ico,t,sub,attr,tag)=>'<'+(tag||'button')+' class="addcard" '+attr+'><span class="ai" aria-hidden="true">'+ico+'</span><span class="sp"><b>'+t+'</b><span class="s">'+sub+'</span></span></'+(tag||'button')+'>';
+  if(!sel){
+    h+='<div class="msec"><h3 class="sech">Recipe</h3>';
+    if(src.url||imgs.length)h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Open recipe</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
+    if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
+      (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
+    else if(!src.url&&!imgs.length)h+=recAsk===id?'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="srcFile" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>'
+      :addCard('📖','Add a recipe','A link from a website, or a photo of a card','data-a="recAsk" data-m="'+id+'"');
+    // have one, can still add the other
+    const more=[!src.url&&imgs.length&&linkAsk!==id?'<button class="link small" data-a="linkAsk" data-m="'+id+'">🔗 Also add a link</button>':'',src.url&&!imgs.length?'<label class="link small" for="srcFile" style="cursor:pointer;color:var(--acc)">📷 Also add a photo of the recipe</label>':''].filter(Boolean);
+    if(more.length)h+='<div class="recmore">'+more.join('')+'</div>';
+    h+='</div>';
+    if(!m.ev){h+='<div class="msec"><h3 class="sech">Dinner photo</h3>'+(src.dish?addCard('🔁','Change the dinner photo','It shows at the top here and on the dinner card','for="dishFile"','label'):addCard('📸','Add a photo of the finished dinner','It shows on the dinner card so everyone knows what\'s for dinner','for="dishFile"','label'))+'</div>'}
+  }
   docs.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>')+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
   if(uploading===id)h+='<div class="small">Uploading…</div>';
   return h}
@@ -1829,7 +1837,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=258;
+const APP_V=259;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
