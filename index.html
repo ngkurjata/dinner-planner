@@ -693,7 +693,7 @@ function vPlan(){
     const ow=toRate(k).length;h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'>'+(ow?'<span class="qbadge ratepill">Rate it</span>':'')+'<div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
       '<div class="dname">'+(pm?(pm.ev?'🎉 ':'')+esc(pm.n):esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
       (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+(pm&&!pm.ev?dishBanner(pm.id):'')+
-      (pm&&!pm.ev?'<span class="dwho">'+P.map(p=>{const v=rating(p.id,pm.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="dw on" data-a="rate" data-p="'+p.id+'" data-m="'+pm.id+'" data-k="'+k+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+v+'. Tap to change"><span class="dwe">'+EMO(v)+'</span><span>'+esc(p.n)+'</span></button>'}).join('')+'</span>':'')+'</div>'}
+      ''+'</div>'}
    if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>'}
   h+='</details>';
   return h;
@@ -1063,7 +1063,7 @@ function nightBody(id,rk,rpast){const m=MM[id];let h='';
     const owe=new Set(toRate(rk));
     const faces=did=>'<div class="whos">'+P.map(p=>{const sc=rating(p.id,did),nx=sc<=1?3:sc<=3?5:1,need=p.id===UI.me&&owe.has(did);return'<button type="button" class="wc ws on'+(need?' need':'')+'" data-a="rate" data-p="'+p.id+'" data-m="'+did+'" data-k="'+rk+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+sc+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div>'+
       (owe.has(did)?'<div class="rateask"><span class="sp">'+esc(pname(UI.me))+', tap your face to rate it</span><button class="link small" data-a="rateOk" data-p="'+UI.me+'" data-m="'+did+'" data-k="'+rk+'">👍 '+EMO(rating(UI.me,did))+' is right</button></div>':'');
-    const blk=(lab,name,edit,did,first)=>'<div class="msec pdish'+(first?' mrec':'')+'"><div class="pastrow"><div class="sp"><div class="plab">'+lab+'</div><b class="pname">'+esc(name)+'</b></div>'+edit+'</div>'+faces(did)+'</div>';
+    const blk=(lab,name,edit,did,first)=>'<div class="msec pdish'+(first?' mrec':'')+'"><div class="pastrow"><div class="sp"><div class="plab">'+lab+(owe.has(did)?' <span class="qbadge in ratepill">Rate it</span>':'')+'</div><b class="pname">'+esc(name)+'</b></div>'+edit+'</div>'+faces(did)+'</div>';
     h+=blk('Main',m.n,'<button class="pedit" data-a="pastEdit" data-m="'+id+'" data-k="'+rk+'">Edit</button>',id,true);
     ((S.plans[rk]||{}).sides||[]).filter(sideOf).forEach(sid=>{const x=sideOf(sid);h+=blk('Side',x.n,'<button class="pdel" data-a="sideDel" data-k="'+rk+'" data-s="'+sid+'" aria-label="We didn\'t have '+esc(x.n)+'">✕ Didn\'t have it</button><button class="pedit" data-a="sideEdOpen" data-s="'+sid+'">Edit</button>',sid)});
     h+='<div class="msec">'+sidesBox(rk,true)+'</div>'}
@@ -1876,7 +1876,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=272;
+const APP_V=273;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
