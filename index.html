@@ -835,9 +835,9 @@ function mealBody(id,k,sel){
   if(src.url||imgs.length)h+='<div class="recb">'+(src.url?'<button class="pri" data-a="recOpen" data-m="'+id+'">📖 Recipe link</button>':'')+(imgs.length?'<button class="pri" data-a="photoOpen" data-m="'+id+'">📷 Recipe photo</button>':'')+'</div>';
   if(linkAsk===id)h+='<div class="recadd"><label class="f" for="srcUrl">Recipe link</label><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div>'+
     (m.n?'<a class="small" href="https://www.google.com/search?q='+encodeURIComponent(m.n+' recipe')+'" target="_blank" rel="noopener">🔎 Find one online</a>':'')+' <button class="link small" data-a="linkAsk">Cancel</button></div>';
-  else if(!src.url&&!imgs.length)h+=recAsk===id?'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="srcFile" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>':'<button class="sidebtn" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>';
+  else if(!src.url&&!imgs.length&&!sel)h+=recAsk===id?'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="srcFile" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>':'<button class="sidebtn" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>';
   // have one, can still add the other
-  const more=[!src.url&&imgs.length&&linkAsk!==id?'<button class="link small" data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button>':'',src.url&&!imgs.length?'<label class="link small" for="srcFile" style="cursor:pointer;color:var(--acc)">📷 Add recipe photo</label>':'',
+  const more=sel?[]:[!src.url&&imgs.length&&linkAsk!==id?'<button class="link small" data-a="linkAsk" data-m="'+id+'">🔗 Add recipe link</button>':'',src.url&&!imgs.length?'<label class="link small" for="srcFile" style="cursor:pointer;color:var(--acc)">📷 Add recipe photo</label>':'',
     !m.ev&&!src.dish&&!sel?'<label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo of the dinner</label>':''].filter(Boolean);
   if(more.length)h+='<div class="recmore">'+more.join('')+'</div>';
   docs.forEach(f=>{const u=fileUrl(f.path);h+='<div class="file">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">Open '+esc(f.name)+'</a>':'<span class="small">'+esc(f.name)+'</span>')+'<button class="link" data-a="fileDel" data-m="'+id+'" data-p="'+esc(f.path)+'">Remove</button></div>'});
@@ -1074,7 +1074,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     const sec=(key,title,ids)=>{ids=[...ids.filter(id=>wz.sides.includes(id)),...ids.filter(id=>!wz.sides.includes(id))];const lim=wz.more[key]?ids.length:5;return'<h2 class="wq2">'+title+'</h2><div class="wlist">'+ids.slice(0,lim).map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(x.n)+'</span><span class="wcs">'+esc(x.ing.slice(0,5).join(', ')+(x.ing.length>5?'…':''))+'</span></button>'}).join('')+'</div>'+
       (ids.length>lim?'<div style="text-align:center;margin:8px 0"><button class="link" data-a="wzMore" data-v="'+key+'">Show all '+ids.length+'</button></div>':'')};
     h+=sec('salad','Salads',rank.filter(id=>sideCat(id)==='salad'))+sec('other','Other sides',rank.filter(id=>sideCat(id)!=='salad'));
-    h+='<form class="row" id="wzsf" style="margin-top:14px;flex-wrap:nowrap"><input id="wzsn" placeholder="Something else? e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
+    h+='<div style="text-align:center;margin:18px 0 6px"><span class="small mut">Not here?</span> <button class="link" data-a="mwStart" data-v="side">＋ Add a new side</button></div>';
     next=wz.edit?'<button class="pri wnext" data-a="wzDone">Save'+(wz.sides.length?' ('+wz.sides.length+')':'')+' ✓</button>':'<button class="pri wnext" data-a="wzStep" data-v="review">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
   else if(st==='who'){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
     h+=wizTiles(P.map(p=>{const on=c.eat[p.id]!=='N';return'<button class="wtile person'+(on?' sel':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+on+'"><b>'+esc(p.n)+'</b><span>'+(on?'✓ Eating':'Not eating')+'</span></button>'}));
@@ -1315,6 +1315,8 @@ document.addEventListener('click',e=>{
         S.custom.push(o);addMeal(o);if(mw.link)S.src[o.id]={url:mw.link};newId=o.id}
       else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:mw.n.slice(0,40),ing:mw.ing.length?[...mw.ing]:[mw.n],cat:mw.cat||'other'};newId=id}
       const nm=mw.n,kind=mw.kind;mw=null;
+      if(r==='wiz'&&wz&&wz.edit==='main'&&kind!=='side'){wz.m=newId;if(kind==='rest')wz.sides=[];tab='wiz';wzFinish();return}
+      if(r==='wiz'&&wz&&kind==='side'){wz.sides=[...wz.sides,newId];tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}scrollTo(0,0);render();alertMsg(nm+' added');return}
       if(r==='wiz'&&wz&&kind==='rest'){wz.m=newId;wz.where='out';wz.sides=[];wz.step='review';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
       else if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
       else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,'night',newId)}
@@ -1691,7 +1693,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=219;
+const APP_V=220;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
