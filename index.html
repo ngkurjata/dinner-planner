@@ -797,7 +797,7 @@ function mealBody(id,k,sel){
   if(sel&&!m.ev&&!m.rest){}else if(!k&&!m.ev&&!m.rest&&m.n&&tab==='meals'&&mealInv)h+=mealSidesBox(id);
   const sids=((sel?pl&&pl.sides:m.sides)||[]).filter(sideOf),sideNm=new Set(sids.map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
   // each side's ingredients, under the side's name; ✕ there changes that side (for every meal it goes with)
-  const addBox=(to,label)=>addOpen===(to||'main')?'<form class="row ingadd" data-m="'+id+'"'+(to?' data-to="'+to+'"':'')+' style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+esc(label)+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'<button class="link addl" data-a="addOpen" data-g="'+(to||'main')+'">＋ '+esc(label.replace('…',''))+'</button>';
+  const addBox=(to,label,btn)=>addOpen===(to||'main')?'<form class="row ingadd" data-m="'+id+'"'+(to?' data-to="'+to+'"':'')+' style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+esc(label)+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'<button class="link addl" data-a="addOpen" data-g="'+(to||'main')+'">＋ '+esc(btn||label.replace('…',''))+'</button>';
   const mainForm=addBox('',sids.length?'Add to '+m.n+'…':'Add an ingredient…');
   const sideGroups=row=>sids.map(sid=>{const x=sideOf(sid),its=x.ing.filter(i=>!mainLo.has(i.toLowerCase()));
     const list=x.ing.length?its:[x.n];
@@ -810,11 +810,11 @@ function mealBody(id,k,sel){
       return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
         (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+recArea(rid)+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
-    h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
+    h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…','Add ingredients'));
     h+=m.ev||m.rest?'':'<h3 class="nsec">Sides<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="sides">'+(sids.length?'Change':'＋ Add')+'</button></h3>'+(sids.length?'':'<div class="small mut" style="margin:0 2px 6px">No sides</div>');
     sids.forEach(sid=>{const x=sideOf(sid),items=x.ing.length?x.ing.filter(i=>!mainLo.has(i.toLowerCase())):[x.n];
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>'),
-        (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…'),
+        (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…','Add ingredients'),
         '<button class="blkx" data-a="sideDel" data-k="'+k+'" data-s="'+sid+'" aria-label="Remove '+esc(x.n)+' from this dinner">Remove</button>')});
     }
   else{
@@ -860,7 +860,7 @@ function recArea(id){const src=S.src[id]||{},imgs=(src.files||[]).filter(f=>f.ty
   if(uploading===id)return h+'<div class="small" style="margin:10px 2px">Uploading…</div>';
   if(linkAsk===id)return h+'<div class="recadd"><div class="row" style="flex-wrap:nowrap"><input id="srcUrl" type="url" inputmode="url" placeholder="Paste a link, https://…" style="flex:1;min-width:0"><button class="pri" data-a="srcSave" data-m="'+id+'">Save</button></div><button class="link small" data-a="linkAsk">Cancel</button></div>';
   if(recAsk===id)return h+'<div class="recpick"><div class="recq">Add the recipe as…</div>'+wizTiles(['<button class="wtile" data-a="linkAsk" data-m="'+id+'"><b>A link</b><span>From a website</span></button>','<label class="wtile" for="rf_'+id+'" data-a="recAsk"><b>A photo</b><span>Of a card or a cookbook page</span></label>'])+'<div style="text-align:center;margin-top:6px"><button class="link" data-a="recAsk">Cancel</button></div></div>';
-  return h+'<button class="link addl" data-a="recAsk" data-m="'+id+'">＋ Add recipe</button>'}
+  return h+'<button class="link addl" data-a="recAsk" data-m="'+id+'">＋ Add recipe link or photo</button>'}
 function sidesBox(k,bare){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),sug=sideSugg(k);
   let h='<div class="sidesbox'+(bare?' bare':'')+'">'+(bare?'':'<h3 class="sech">Sides</h3>')+(chosen.length&&!bare?'<div class="sidech">'+chosen.map(id=>'<span class="sidec">'+esc(sideOf(id).n)+'<button data-a="sideDel" data-k="'+k+'" data-s="'+id+'" aria-label="Remove '+esc(sideOf(id).n)+'">✕</button></span>').join('')+'</div>':'');
   // what the family had with this meal last time, one tap to add again; everything else is behind "Add a side"
@@ -1703,7 +1703,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=225;
+const APP_V=226;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
