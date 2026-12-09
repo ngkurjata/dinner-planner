@@ -493,27 +493,45 @@ const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
 // the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
 function unsure(k){const pl=S.plans[k],m=pl&&pl.m&&MM[pl.m];if(!m||m.ev||m.rest||pl.done||k<TODAY)return 0;return groceryItems(k).filter(i=>isMaybe(k+'|'+i)).length}
 // --- sides: a library of common sides; each night's dinner can have a few, and their ingredients join the list ---
-const SIDES=[['rice','Rice','Rice'],['mash','Mashed potatoes','Potatoes|Butter|Milk'],['bakedp','Baked potatoes','Potatoes|Sour cream'],['roastp','Roasted potatoes','Baby potatoes'],['fries','Fries','Frozen fries'],
-  ['caesar','Caesar salad','Romaine|Parmesan|Croutons|Caesar dressing'],['garden','Garden salad','Lettuce|Cucumber|Tomatoes|Salad dressing'],['slaw','Coleslaw','Coleslaw mix'],['gbread','Garlic bread','Garlic bread'],['rolls','Dinner rolls','Dinner rolls'],
-  ['broc','Broccoli','Broccoli'],['beans','Green beans','Green beans'],['corn','Corn','Corn'],['peas','Peas','Frozen peas'],['carrots','Carrots','Carrots'],['rveg','Roasted veggies','Zucchini|Bell pepper|Onion'],
-  ['asp','Asparagus','Asparagus'],['chips','Chips & salsa','Tortilla chips|Salsa'],['fruit','Fruit','Fruit'],['naan','Naan','Naan']].map(([id,n,ing])=>({id,n,ing:ing.split('|')}));
+// sides like you'd see on a restaurant menu (ids of the first set are kept so old nights still match)
+const SIDES=[
+  // salads
+  ['caesar','Caesar salad','Romaine|Parmesan|Croutons|Caesar dressing'],['garden','Garden salad','Lettuce|Cucumber|Tomatoes|Salad dressing'],
+  ['greek','Greek salad','Cucumber|Tomatoes|Red onion|Feta|Kalamata olives|Greek dressing'],['spinach','Spinach salad','Spinach|Strawberries|Feta|Pecans|Poppyseed dressing'],
+  ['brocsal','Broccoli salad','Broccoli|Bacon|Red onion|Cheddar|Mayo|Sunflower seeds'],['pastasal','Pasta salad','Rotini|Cucumber|Peppers|Red onion|Italian dressing'],
+  ['potsal','Potato salad','Potatoes|Eggs|Celery|Mayo|Mustard'],['slaw','Coleslaw','Coleslaw mix|Coleslaw dressing'],['cucsal','Cucumber salad','Cucumbers|Red onion|Vinegar|Dill'],
+  ['caprese','Caprese salad','Tomatoes|Fresh mozzarella|Basil|Balsamic glaze'],['fruitsal','Fruit salad','Strawberries|Grapes|Pineapple|Melon'],
+  // veggies
+  ['vdip','Veggies & dip','Carrots|Celery|Cucumber|Snap peas|Ranch dip'],['rveg','Roasted veggies','Zucchini|Bell pepper|Red onion|Olive oil'],
+  ['broc','Steamed broccoli','Broccoli'],['beans','Garlic green beans','Green beans|Garlic|Butter'],['corn','Corn on the cob','Corn on the cob|Butter'],
+  ['carrots','Honey glazed carrots','Carrots|Honey|Butter'],['asp','Roasted asparagus','Asparagus|Parmesan'],['mush','Sautéed mushrooms','Mushrooms|Butter|Garlic'],
+  ['brussels','Crispy Brussels sprouts','Brussels sprouts|Bacon'],['peas','Peas','Frozen peas'],['caul','Roasted cauliflower','Cauliflower|Olive oil'],
+  // potatoes, rice, breads
+  ['mash','Mashed potatoes','Potatoes|Butter|Milk'],['bakedp','Baked potato','Russet potatoes|Sour cream|Chives|Bacon bits'],['roastp','Roasted baby potatoes','Baby potatoes|Olive oil|Rosemary'],
+  ['fries','Fries','Frozen fries'],['sfries','Sweet potato fries','Frozen sweet potato fries'],['scallop','Scalloped potatoes','Potatoes|Cream|Cheddar|Onion'],['tots','Tater tots','Frozen tater tots'],
+  ['rings','Onion rings','Frozen onion rings'],['rice','Rice','Rice'],['pilaf','Rice pilaf','Rice|Chicken broth|Onion|Butter'],['mac','Mac & cheese','Macaroni|Cheddar|Milk|Butter'],
+  ['gbread','Garlic bread','Garlic bread'],['rolls','Dinner rolls','Dinner rolls'],['naan','Naan','Naan'],['cornbread','Cornbread','Cornbread mix|Eggs|Milk'],
+  ['bbeans','Baked beans','Baked beans'],['chips','Chips & salsa','Tortilla chips|Salsa'],['guac','Chips & guac','Tortilla chips|Avocados|Lime|Cilantro'],
+  ['yorkies','Yorkshire puddings','Flour|Eggs|Milk'],['fruit','Fresh fruit','Fruit'],['apples','Applesauce','Applesauce']].map(([id,n,ing])=>({id,n,ing:ing.split('|')}));
 const SIDEM=Object.fromEntries(SIDES.map(x=>[x.id,x]));
 const sideOf=id=>{const x=(S.sides||{})[id]||SIDEM[id]||null;return x&&!x.gone?x:null};
-const PAIR=[[/steak|roast|tender|prime rib|brisket|meatloaf|shep|chops|loin/,['mash','bakedp','roastp','caesar','beans','corn','asp']],
-  [/burger|sandw|wrap|blt|smokies|hot ?dog|pulled|panini|melt/,['fries','chips','slaw','garden','fruit']],
-  [/pasta|alfredo|spag|tortell|lasagn|penne|mac |ravioli|carbonara|rotini|fettuc/,['caesar','gbread','garden','broc']],
-  [/taco|fajita|burrito|enchilad|quesad|nacho|mexic/,['rice','chips','corn','garden']],
-  [/stir ?fry|thai|teriyaki|fried rice|honey garlic|curry|ginger|sesame|noodle|drumstick/,['rice','broc','naan','carrots']],
-  [/soup|stew|chili|chowder|cabbage/,['rolls','gbread','garden']],[/pizza/,['caesar','garden','gbread']],
-  [/fish|salmon|cod|shrimp|halibut|jamb/,['rice','fries','peas','garden','asp']]];
-const PROT_SIDES={Beef:['mash','bakedp','caesar','beans','corn'],Pork:['mash','beans','slaw','corn','roastp'],Chicken:['rice','rveg','garden','broc','roastp'],Fish:['rice','fries','peas','garden']};
+const PAIR=[[/steak|roast|tender|prime rib|brisket|meatloaf|shep|chops|loin/,['bakedp','mash','caesar','asp','mush','beans','roastp','yorkies']],
+  [/burger|sandw|wrap|blt|smokies|hot ?dog|pulled|panini|melt|club/,['fries','sfries','slaw','potsal','vdip','rings','pastasal']],
+  [/pasta|alfredo|spag|tortell|lasagn|penne|mac |ravioli|carbonara|rotini|fettuc/,['caesar','gbread','garden','caprese','broc']],
+  [/taco|fajita|burrito|enchilad|quesad|nacho|mexic/,['chips','guac','rice','corn','garden']],
+  [/stir ?fry|thai|teriyaki|fried rice|honey garlic|curry|ginger|sesame|noodle|drumstick/,['rice','broc','cucsal','naan','carrots']],
+  [/soup|stew|chili|chowder|cabbage/,['cornbread','rolls','gbread','garden']],[/pizza/,['caesar','garden','vdip','gbread']],
+  [/rib|bbq|brisket|wing/,['corn','slaw','bbeans','mac','cornbread','potsal']],
+  [/fish|salmon|cod|shrimp|halibut|jamb/,['pilaf','rice','asp','greek','fries','slaw']]];
+const PROT_SIDES={Beef:['bakedp','caesar','mash','beans','mush'],Pork:['mash','apples','beans','slaw','roastp','brussels'],Chicken:['rveg','greek','pilaf','roastp','garden','broc'],Fish:['pilaf','asp','garden','cucsal']};
 // best sides for this night: what the family picked with this meal before, then what goes with it
 function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new Set(m.ing.map(x=>x.toLowerCase())),sc={},chosen=new Set(pl.sides||[]);
   const bump=(id,v)=>{sc[id]=(sc[id]||0)+v};
   Object.entries((S.sideHist||{})[m.id]||{}).forEach(([id,c])=>bump(id,10+c));
-  PAIR.forEach(([re,ids])=>{if(re.test(n))ids.forEach((id,i)=>bump(id,6-i*.5))});
-  (PROT_SIDES[pl.pr]||[]).forEach((id,i)=>bump(id,3-i*.3));
-  ['garden','caesar','rice','broc','roastp','corn'].forEach((id,i)=>bump(id,1-i*.1));
+  let typed=false;PAIR.forEach(([re,ids])=>{if(re.test(n)){typed=true;ids.forEach((id,i)=>bump(id,6-i*.5))}});
+  // the meat only matters when the meal's name doesn't already say what it is (tacos are beef, but not a mashed-potato meal)
+  (PROT_SIDES[pl.pr]||[]).forEach((id,i)=>bump(id,(typed?.6:3)-i*.1));
+  ['garden','caesar','vdip','roastp','rveg','rice'].forEach((id,i)=>bump(id,1-i*.1));
   // skip sides the meal already covers: same ingredients, same kind (a potato, a salad, a bread) or in the meal's name
   const GRP={potato:/potato|fries/,salad:/salad|lettuce|romaine|slaw/,bread:/bread|bun|roll|naan|tortilla|pita/,rice:/rice/};
   const kind=x=>Object.keys(GRP).find(g=>GRP[g].test((x.n+' '+x.ing.join(' ')).toLowerCase()));
@@ -1457,7 +1475,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=206;
+const APP_V=207;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
