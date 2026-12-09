@@ -887,12 +887,18 @@ function todoItems(){const out=[],soon=add(3);
   tasksAll().forEach(t=>{if(t.k>soon&&!t.ready)return;const pl=S.plans[t.k];
     out.push({k:t.k,f:t.f.id,mv:true,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
       sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
+  // meat we can't track (not in the freezer list, or nobody has said yet): a gentle reminder anyway, unless it's being bought
+  const have=new Set(out.map(x=>x.k));
+  for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(!m||m.ev||m.rest||m.nofz||k<TODAY||k>add(2)||have.has(k)||pl.pulled||pl.done||pl.bought||isDone(k))continue;
+    if(!pl.pr||pl.pr==='None'||pl.pr==='Other')continue;const ik=k+'|'+pl.pr;if(!isHave(ik)&&!isMaybe(ik))continue;
+    const f=cutOf(pl);if(f&&!f.h)continue;if(f&&tasksAll().some(t=>t.k===k))continue;const nm=buyName(m,pl.pr);
+    out.push({k,f:f&&f.n===nm?f.id:null,nm,mv:true,done:false,txt:'Move '+nm+' from freezer to fridge, if you have some',sub:'For '+m.n+' · '+dlabel(k),hot:k<=add(1)})}
   for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+pl.pulled.n+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function vTodo(){const it=todoItems();
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To Do List</h1>';
   if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
-  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'" aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
+  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 // month calendar for picking any day; days with a dinner get a dot
 function calPick(selK,act,extra,back){const lo=back?add(-PAST_DAYS):TODAY,base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
@@ -1276,7 +1282,7 @@ document.addEventListener('click',e=>{
     case'hideMeal':{neverAsk=null;if(MM[d.m]&&MM[d.m].ev)for(const[k,pl]of Object.entries(S.plans))if(pl.m===d.m)delete S.plans[k];if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'todoChk':{const pl=S.plans[k];if(!pl)break;
       if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}delete pl.pulled;break}
-      const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:f?f.n:pl.pr,moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
+      const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:d.n||(f?f.n:pl.pr),moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
       pl.pulled=rec;break}
     case'permAsk':permAsk=d.m||null;break;
     // gone for good: never shown again; its ratings, notes and photos are cleared (past dinners keep their name)
@@ -1733,7 +1739,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=234;
+const APP_V=236;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
