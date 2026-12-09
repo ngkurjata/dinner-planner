@@ -910,7 +910,7 @@ function vMeals(){
   if(mealDayOpen&&!inv)h+=calPick(k,'mealDay','',1);
   if(!inv)h+='<div class="who"><div class="whol">Who\'s eating '+esc(rel(k).toLowerCase()==='today'?'tonight':rel(k))+'?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>';
   h+='<div class="seg" role="tablist"><button role="tab" aria-selected="'+!out+'" class="'+(out?'':'on')+'" data-a="mealMode" data-v="home">At Home</button><button role="tab" aria-selected="'+out+'" class="'+(out?'on':'')+'" data-a="mealMode" data-v="out">Eat Out</button></div>';
-  h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':(inv?'<button class="addsm" data-a="mwStart" data-v="main">＋ Main</button><button class="addsm" data-a="mwStart" data-v="side">＋ Side</button>':''))+'</div>';
+  h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(out?'<button class="addsm" data-a="mwStart" data-v="rest">＋ Restaurant</button>':(inv?'<button class="addsm" data-a="mwStart" data-v="main">＋ Main</button><button class="addsm" data-a="mwStart" data-v="side">＋ Side</button>':''))+'</div>';
   if(inv&&!out&&sideEd)h+=vSideEd();
   if(out&&restAddOpen)h+='<form id="restadd2" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input id="rname2" placeholder="Name, e.g. Bin 42" autocomplete="off" style="flex:2;min-width:0"><input id="rcity2" placeholder="City" autocomplete="off" style="flex:1;min-width:0" value="'+esc(lastCity())+'"></div><button class="pri" type="submit" style="width:100%;margin-top:8px">Add restaurant</button></form>';
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' '+(out?'restaurants':'meals')+'…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
@@ -920,7 +920,7 @@ function vMeals(){
       '<div class="moods">'+P.map(p=>{const v=rating(p.id,m.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="md mdb'+(inv||c.eaters.includes(p.id)?'':' off')+'" data-a="rate" data-p="'+p.id+'" data-m="'+m.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates '+esc(m.n)+' '+v+'. Tap to change"><span class="me">'+EMO(v)+'</span><span class="mn">'+esc(p.n)+'</span></button>'}).join('')+'</div></span></div>'+
       (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">Nothing matches.</div>';
-  if(!inv)h+='<div style="text-align:center;margin:16px 0 6px"><span class="small mut">Not in the list?</span> '+(out?'<button class="link" data-a="restAddToggle">＋ Add a restaurant</button>':'<button class="link" data-a="addMeal">＋ Add a new main</button>')+'</div>';
+  if(!inv)h+='<div style="text-align:center;margin:16px 0 6px"><span class="small mut">Not in the list?</span> '+(out?'<button class="link" data-a="mwStart" data-v="rest">＋ Add a restaurant</button>':'<button class="link" data-a="addMeal">＋ Add a new main</button>')+'</div>';
   // every side the family uses, tap to change its ingredients
   if(inv&&!out){const all=[...SIDES.map(x=>x.id),...Object.keys(S.sides||{}).filter(id=>!SIDEM[id])].map(sideOf).filter(x=>x&&!x.gone).sort((a,b)=>a.n.localeCompare(b.n));
     h+='<details id="sidelist"'+(UI.sidesOpen?' open':'')+' style="margin-top:18px"><summary><b>Sides</b> <span class="small">'+all.length+'</span></summary>'+all.map(x=>'<div class="mrow" role="button" tabindex="0" data-a="sideEdOpen" data-s="'+x.id+'"><span class="sp"><b>'+esc(x.n)+'</b><div class="small mut">'+esc(x.ing.join(', '))+'</div></span></div>').join('')+'</details>'}
@@ -1059,7 +1059,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     h+='<h1 class="wq">'+(out?'Where to?':'What\'s for dinner?')+'</h1><div class="small mut" style="margin:-6px 2px 12px">Best picks first, based on what everyone likes and what you\'ve had lately.</div>';
     h+=list.length?'<div class="wlist">'+list.slice(0,lim).map(m=>wzCard(m,wz.m===m.id,'wzMain','data-m="'+m.id+'"',out&&m.city?m.city:'')).join('')+'</div>':'<div class="mut" style="margin:20px 4px">'+(out?'No restaurants yet.':'No meals yet.')+'</div>';
     if(list.length>lim)h+='<div style="text-align:center;margin:12px 0"><button class="link" data-a="wzMore" data-v="main">Show all '+list.length+'</button></div>';
-    h+='<div style="text-align:center;margin:14px 0"><span class="small mut">Not here?</span> '+(out?'<button class="link" data-a="tab" data-t="meals" data-inv="1">＋ Add a restaurant</button>':'<button class="link" data-a="mwStart" data-v="main">＋ Add a new main</button>')+'</div>'}
+    h+='<div style="text-align:center;margin:14px 0"><span class="small mut">Not here?</span> '+(out?'<button class="link" data-a="mwStart" data-v="rest">＋ Add a restaurant</button>':'<button class="link" data-a="mwStart" data-v="main">＋ Add a new main</button>')+'</div>'}
   else if(st==='sides'){const m=MM[wz.m];h+='<h1 class="wq">Anything on the side?</h1><div class="small mut" style="margin:-6px 2px 12px">With '+esc(m.n)+'. Tap as many as you like.</div>';
     const fake='__wz';S.plans[fake]={m:wz.m,pr:(m.pr||[])[0],sides:[]};const rank=sideSugg(fake);delete S.plans[fake];
     const sec=(key,title,ids)=>{const lim=wz.more[key]?ids.length:5;return'<h2 class="wq2">'+title+'</h2><div class="wlist">'+ids.slice(0,lim).map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(x.n)+'</span><span class="wcs">'+esc(x.ing.slice(0,5).join(', ')+(x.ing.length>5?'…':''))+'</span></button>'}).join('')+'</div>'+
@@ -1082,9 +1082,23 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
 let mw=null;
 const KINDS=[['Chicken','🍗','Chicken'],['Beef','🥩','Beef'],['Pork','🥓','Pork'],['Fish','🐟','Fish & seafood'],['None','🥗','No meat'],['Other','🍽️','Something else']];
 const SKINDS=[['salad','🥗','Salad'],['veg','🥦','Veggie'],['starch','🥔','Potato or rice'],['bread','🍞','Bread'],['other','➕','Something else']];
-function startMW(kind){mw={kind,step:1,n:'',link:'',pr:null,q:null,ing:[],sides:[],cat:null,scat:'sug',msg:'',ret:tab==='wiz'&&wz?'wiz':tab};tab='mw';open=recipe=null;try{history.pushState({t:'mw'},'')}catch(e){}scrollTo(0,0)}
-function mwSync(){const n=document.getElementById('mwn'),l=document.getElementById('mwl');if(n)mw.n=n.value.trim();if(l)mw.link=l.value.trim()}
-function vMW(){const main=mw.kind==='main',st=mw.step,names=main?['Name','Ingredients','Sides','Done']:['Name','Ingredients','Done'],si=st===1?1:main?st-1:(st===3?2:3);
+function startMW(kind){mw={kind,city:kind==='rest'?lastCity():'',step:1,n:'',link:'',pr:null,q:null,ing:[],sides:[],cat:null,scat:'sug',msg:'',ret:tab==='wiz'&&wz?'wiz':tab};tab='mw';open=recipe=null;try{history.pushState({t:'mw'},'')}catch(e){}scrollTo(0,0)}
+function mwSync(){const n=document.getElementById('mwn'),l=document.getElementById('mwl'),c=document.getElementById('mwc');if(n)mw.n=n.value.trim();if(l)mw.link=l.value.trim();if(c)mw.city=c.value.trim()}
+// adding a restaurant, same kiosk style: Name → City → Done
+function vRestKiosk(){const st=mw.step,names=['Name','City','Done'],si=st===1?1:st===2?2:3,cities=[...new Set(M.filter(m=>m.rest&&m.city).map(m=>m.city))];
+  let h='<div class="wtop"><button class="link" data-a="mwCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">New restaurant'+(mw.n?' · '+esc(mw.n):'')+'</span></div>'+
+    '<div class="wprog">'+names.map((x,i)=>'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+x+'</span>').join('')+'</div>';
+  let next='',back=st>1?'<button class="wback" data-a="mwStep" data-v="'+(st===5?2:1)+'">‹ Back</button>':'<span></span>';
+  if(st===1){h+='<h1 class="wq">What\'s the restaurant called?</h1><input id="mwn" class="bigin" placeholder="e.g. Bin 42" value="'+esc(mw.n)+'" autocomplete="off" maxlength="60">';
+    next='<button class="pri wnext" data-a="mwStep" data-v="2">Next ›</button>'}
+  else if(st===2){h+='<h1 class="wq">Which city?</h1><input id="mwc" class="bigin" placeholder="e.g. Kelowna" value="'+esc(mw.city)+'" autocomplete="off" maxlength="40">'+
+      (cities.length?'<div class="wlist">'+cities.map(c=>'<button class="wcard2'+(c===mw.city?' sel':'')+'" data-a="mwCity" data-v="'+esc(c)+'"><span class="wcn">'+esc(c)+'</span></button>').join('')+'</div>':'');
+    next='<button class="pri wnext" data-a="mwStep" data-v="5">Next ›</button>'}
+  else{h+='<h1 class="wq">Look good?</h1><div class="wsum"><div class="wrow"><span>Name</span><b>'+esc(mw.n)+'</b><button class="link" data-a="mwStep" data-v="1">Change</button></div><div class="wrow"><span>City</span><b>'+esc(mw.city||'—')+'</b><button class="link" data-a="mwStep" data-v="2">Change</button></div></div>';
+    if(mw.ret!=='wiz')h+='<div style="text-align:center;margin-top:16px"><button class="link" data-a="mwSave" data-v="plan">Save and plan it for a night ›</button></div>';
+    next='<button class="pri wnext" data-a="mwSave">'+(mw.ret==='wiz'?'Save and go there ✓':'Save restaurant ✓')+'</button>'}
+  return h+'<div class="wbar">'+back+next+'</div>'}
+function vMW(){if(mw.kind==='rest')return vRestKiosk();const main=mw.kind==='main',st=mw.step,names=main?['Name','Ingredients','Sides','Done']:['Name','Ingredients','Done'],si=st===1?1:main?st-1:(st===3?2:3);
   let h='<div class="wtop"><button class="link" data-a="mwCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(main?'New main':'New side')+(mw.n?' · '+esc(mw.n):'')+'</span></div>'+
     '<div class="wprog">'+names.map((x,i)=>'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+x+'</span>').join('')+'</div>';
   let next='',back=st>1?'<button class="wback" data-a="mwStep" data-v="'+(st===3?1:!main&&st===5?3:st-1)+'">‹ Back</button>':'<span></span>';
@@ -1275,21 +1289,24 @@ document.addEventListener('click',e=>{
     case'wzStart':startWiz();break;
     case'mwStart':startMW(d.v);break;
     case'mwCancel':{const r=mw.ret;mw=null;tab=r==='wiz'&&wz?'wiz':r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}break}
-    case'mwStep':{mwSync();let v=+d.v;if(v===2)v=3;if(v>1&&!mw.n){alertMsg('Give it a name first.');mw.step=1;break}if(mw.kind==='side'&&v===4){mw.step=5;break}mw.step=v;scrollTo(0,0);
+    case'mwStep':{mwSync();let v=+d.v;if(mw.kind==='rest'){if(v>1&&!mw.n){alertMsg('Give it a name first.');mw.step=1;break}mw.step=v;scrollTo(0,0);break}if(v===2)v=3;if(v>1&&!mw.n){alertMsg('Give it a name first.');mw.step=1;break}if(mw.kind==='side'&&v===4){mw.step=5;break}mw.step=v;scrollTo(0,0);
       if(v===3&&mw.kind==='main'&&!mw.pr){const st=starterFor(mw.n);if(st){mw.pr=(st.pr||[])[0]||'None';mw.q=st.q;if(!mw.ing.length)mw.ing=[...st.ing]}else{const g=guessProteins(mw.n,[]);mw.pr=['Chicken','Beef','Pork','Fish'].find(x=>g.includes(x))||null}}
       if(v===3&&mw.kind==='side'&&!mw.cat){const lo=mw.n.toLowerCase();mw.cat=/salad|slaw/.test(lo)?'salad':/potato|fries|rice|tots|mac|perog/.test(lo)?'starch':/bread|roll|naan|bun|biscuit/.test(lo)?'bread':/bean|broc|carrot|corn|pea|asparag|veg|squash|cauli|sprout|green/.test(lo)?'veg':null}
       if(v===3&&!mw.ing.length&&mw.kind==='side')mw.ing=[mw.n];break}
     case'mwImport':mwImport();return;
+    case'mwCity':mw.city=d.v;mw.step=5;scrollTo(0,0);break;
     case'mwPr':mw.pr=d.v;break;case'mwQ':mw.q=d.v;break;case'mwCat':mw.cat=d.v;break;case'mwSCat':mw.scat=d.v;break;
     case'mwIngDel':mw.ing.splice(+d.i,1);break;
     case'mwPaste':{const t=(document.getElementById('mwp')||{}).value||'';t.split(/\r?\n/).map(x=>x.replace(/^[\s•\-–*▢☐□✓]+/,'').trim()).filter(Boolean).forEach(x=>{const c=cleanIng(x)||x;if(!mw.ing.some(i=>i.toLowerCase()===c.toLowerCase()))mw.ing.push(c)});break}
     case'mwSide':mw.sides=mw.sides.includes(d.s)?mw.sides.filter(x=>x!==d.s):[...mw.sides,d.s];break;
     case'mwSave':{const r=mw.ret;let newId;mwKind();
-      if(mw.kind==='main'){const o={id:'c'+Date.now(),n:mw.n.slice(0,80),pr:[mw.pr==='Other'?'None':(mw.pr||'None')],q:mw.q||'Q',c:P.map(p=>p.id),ing:[...mw.ing],steps:[]};if(mw.sides.length)o.sides=[...mw.sides];
+      if(mw.kind==='rest'){newId=newRest(mw.n.slice(0,60),mw.city)}
+      else if(mw.kind==='main'){const o={id:'c'+Date.now(),n:mw.n.slice(0,80),pr:[mw.pr==='Other'?'None':(mw.pr||'None')],q:mw.q||'Q',c:P.map(p=>p.id),ing:[...mw.ing],steps:[]};if(mw.sides.length)o.sides=[...mw.sides];
         S.custom.push(o);addMeal(o);if(mw.link)S.src[o.id]={url:mw.link};newId=o.id}
       else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:mw.n.slice(0,40),ing:mw.ing.length?[...mw.ing]:[mw.n],cat:mw.cat||'other'};newId=id}
       const nm=mw.n,kind=mw.kind;mw=null;
-      if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
+      if(r==='wiz'&&wz&&kind==='rest'){wz.m=newId;wz.where='out';wz.sides=[];wz.step='review';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
+      else if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
       else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,'night',newId)}
       else{tab=r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' saved');return}
@@ -1669,7 +1686,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=214;
+const APP_V=215;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
