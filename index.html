@@ -482,7 +482,7 @@ function recs(k,n=3){
 // ready-made items only count for meals that name them
 const SPECIFIC=new Set(['Chicken Burgers','Hot Dogs','Smokies','Bacon','Fish Fingers','Tortellini']);
 // dinner time for a day: shared per day (S.ov[k].dt, minutes after midnight), 6:00 PM unless someone changes it
-const dinMin=k=>{const v=(S.ov[k]||{}).dt;return typeof v==='number'?v:1080};
+const dinMin=k=>{const v=(S.ov[k]||{}).dt;return typeof v==='number'?v:1050};
 const dinAt=k=>{const d=parse(k);d.setHours(0,dinMin(k),0,0);return d};
 const dinTxt=k=>{const m=dinMin(k),h=Math.floor(m/60),mm=m%60;return((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
 const hoursUntil=k=>(dinAt(k)-new Date())/36e5;
@@ -1041,15 +1041,15 @@ function wzFinish(){const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m,ed=wz.
       if(k2>=TODAY&&!MM[mid].rest){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={ing:true};try{history.replaceState({t:'plan'},'');history.pushState({t:'plan',o:1},'')}catch(e){}}
       else{tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' is on for '+lbl);return}
-function startWiz(k,step,mid){const m=mid&&MM[mid];wz={step:step||(k?'time':'night'),k:k||null,m:mid||null,where:m?(m.rest?'out':'home'):null,sides:mid?((m||{}).sides||[]).filter(sideOf):[],more:{},cal:false};if(k)allEat(k);tab='wiz';open=recipe=null;try{history.pushState({t:'wiz'},'')}catch(e){}scrollTo(0,0)}
+function startWiz(k,step,mid){const m=mid&&MM[mid];wz={step:step||(k?'where':'night'),k:k||null,m:mid||null,where:m?(m.rest?'out':'home'):null,sides:mid?((m||{}).sides||[]).filter(sideOf):[],more:{},cal:false};if(k)allEat(k);tab='wiz';open=recipe=null;try{history.pushState({t:'wiz'},'')}catch(e){}scrollTo(0,0)}
 function wizTiles(items){return'<div class="wtiles">'+items.join('')+'</div>'}
-const WZ_FLOW=w=>w==='out'?['night','time','where','main','review']:['night','time','where','main','sides','review'];
+const WZ_FLOW=w=>w==='out'?['night','where','main','review']:['night','where','main','sides','review'];
 const WZ_NAME={night:'Night',time:'Time',where:'Where',main:w=>w==='out'?'Place':'Main',sides:'Sides',review:'Done'};
-function wzPrev(st){if(st==='who')return'review';const f=WZ_FLOW(wz.where),i=f.indexOf(st);return i>0?f[i-1]:null}
+function wzPrev(st){if(st==='who'||st==='time')return'review';const f=WZ_FLOW(wz.where),i=f.indexOf(st);return i>0?f[i-1]:null}
 // one dinner per full-width card, best first; ⚡ shows faintly behind quick ones
 function wzCard(m,sel,act,attr,sub){const ds=!m.rest&&(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);
   return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
-function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'?f.length:f.indexOf(st)+1;
+function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'||st==='time'?f.length:f.indexOf(st)+1;
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(wz.edit?'Editing ':'')+(k?esc(rel(k)):'')+(wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
     (wz.edit?'':'<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>');
   const pv=wz.edit===st?null:wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
@@ -1062,7 +1062,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
       h+=past?'<span class="bcd off">'+dd+'</span>':'<button class="bcd'+(kk===TODAY?' today':'')+(has?' has':'')+(old?' old':'')+'" data-a="wzDay" data-k="'+kk+'" aria-label="'+esc(rel(kk))+(has?', has '+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t):'')+'"><b>'+dd+'</b>'+(has?'<i>'+esc((pl.m&&MM[pl.m]?MM[pl.m].n:pl.t).split(' ')[0])+'</i>':'')+'</button>'}
     h+='</div></div><div class="small mut" style="margin:8px 2px">Days with a dinner already planned show its name. Picking one of those replaces it.</div>'}
   else if(st==='time'){const cur=dinMin(k),opts=[];for(let v=930;v<=1230;v+=30)opts.push(v);if(!opts.includes(cur)){opts.push(cur);opts.sort((a,b)=>a-b)}
-    h+='<h1 class="wq">What time?</h1><div class="wlist wtimes">'+opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtime'+(v===cur?' sel':'')+(v===1020?' mid':'')+'" data-a="wzTime" data-v="'+v+'">'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+' '+(hh<12?'AM':'PM')+(v===cur?' <span>✓</span>':'')+'</button>'}).join('')+'</div>'}
+    h+='<h1 class="wq">What time?</h1><div class="wlist wtimes">'+opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtime'+(v===cur?' sel':'')+(v===1050?' mid':'')+'" data-a="wzTime" data-v="'+v+'">'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+' '+(hh<12?'AM':'PM')+(v===cur?' <span>✓</span>':'')+'</button>'}).join('')+'</div>'}
   else if(st==='where'){h+='<h1 class="wq">Eating at home or going out?</h1>'+wizTiles(['<button class="wtile big'+(wz.where==='home'?' sel':'')+'" data-a="wzWhere" data-v="home"><b>At home</b><span>Cook something</span></button>','<button class="wtile big'+(wz.where==='out'?' sel':'')+'" data-a="wzWhere" data-v="out"><b>Eat out</b><span>Pick a restaurant</span></button>'])}
   else if(st==='main'){const out=wz.where==='out',list=out?restRecs(k).map(x=>x.m):recs(k,999).map(x=>x.m),lim=wz.more.main?list.length:12;
     h+='<h1 class="wq">'+(out?'Where to?':'What\'s for dinner?')+'</h1><div class="small mut" style="margin:-6px 2px 12px">Best picks first, based on what everyone likes and what you\'ve had lately.</div>';
@@ -1326,8 +1326,8 @@ document.addEventListener('click',e=>{
     case'wzCancel':if(wz&&wz.edit){const k2=wz.k,mid=S.plans[k2]&&S.plans[k2].m;wz=null;tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={};try{history.replaceState({t:'plan',o:1},'')}catch(e){}scrollTo(0,0);break}
       wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
     case'wzStep':wz.step=d.v;wz.timeScrolled=0;wz.cal=false;scrollTo(0,0);break;
-    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step='time';wz.timeScrolled=0;scrollTo(0,0);break;
-    case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step=wz.m?'review':'where';scrollTo(0,0);break}
+    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step=wz.m?'review':'where';wz.timeScrolled=0;scrollTo(0,0);break;
+    case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step='review';scrollTo(0,0);break}
     case'wzWhere':if(wz.where!==d.v){wz.where=d.v;wz.m=null;wz.sides=[]}wz.step='main';wz.more={};scrollTo(0,0);break;
     case'wzMore':wz.more[d.v]=1;break;
     case'wzMain':{const m=MM[d.m];if(wz.edit==='main'){wz.m=d.m;if(m.rest)wz.sides=[];wzFinish();return}if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
@@ -1693,7 +1693,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=222;
+const APP_V=223;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
