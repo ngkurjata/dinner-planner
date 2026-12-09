@@ -118,7 +118,7 @@ button[disabled]{opacity:.4}
 .cd{position:relative;min-height:42px;padding:0;border:0;border-radius:10px;background:none;text-align:center;font-size:15px}.cd.past{color:var(--mut);opacity:.45}.cd.bk{color:var(--mut)}.cd.today{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
 .dot{position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--acc)}.dot.pd{background:var(--mut)}
 .ilg{margin:4px 0 0;padding:0;list-style:none}.ilg li{margin:2px 0}
-.ihd{display:flex;align-items:flex-end;font-size:11px;font-weight:600;color:var(--mut);margin-top:10px;padding:0 0 2px 2px;border-bottom:1px solid var(--line)}.ihd span:last-child{text-align:right;padding-right:4px}.cart{width:20px;flex:none;font-size:15px;margin:0 -4px 0 -2px;text-align:center}
+.ihd{display:flex;margin-top:6px;border-bottom:1px solid var(--line)}.ihd span:last-child{text-align:right;padding-right:4px}.cart{width:20px;flex:none;font-size:15px;margin:0 -4px 0 -2px;text-align:center}
 .irow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.irow .gi{border-bottom:0;flex:1}.ix{border:0;background:none;color:var(--mut);width:44px;min-height:44px;text-align:center;font-size:16px}
 .li2 .t,.gi .t,.irow .t{text-transform:uppercase;letter-spacing:.02em}
 .li2w{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--bg);touch-action:pan-y}.li2w .li2{border-bottom:0;flex:1}
@@ -881,9 +881,9 @@ function mealBody(id,k,sel){
   if(sel){h+='<div class="ikey">Tap to mark: <b>?</b> not sure → <b>✓</b> have it → <b>🛒</b> buy it</div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
       if(i===pl.pr)return ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>');
       return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')+mainForm+sideGroups((i,x)=>ingRow(k,i,i,x))}
-  else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
+  else h+='<div class="ihd"><span class="sp"></span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
     mainForm+sideGroups((i,x)=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span>'+x+'</div>');
-  if(!sel&&sids.length)h=h.replace('<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>','<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div><div class="sideg">'+esc(m.n)+' <span>main</span></div>');
+  if(!sel&&sids.length)h=h.replace('<div class="ihd"><span class="sp"></span></div>','<div class="ihd"><span class="sp"></span></div><div class="sideg">'+esc(m.n)+' <span>main</span></div>');
   h+='</details>';
   }
   // recipe: a link (opens a clean, stay-awake view) or a photo
@@ -1066,7 +1066,7 @@ function vRecipe(id){
     const dn=x=>MM[x]?MM[x].n:x;
     h+='<details class="sec" data-sec="dishes"'+(secOpen.dishes!==false?' open':'')+'><summary><h3>Dishes</h3></summary>'+(m.dishes||[]).map(x=>'<div class="irow"><span class="t sp" style="padding:10px 4px;text-transform:none">'+esc(dn(x))+'</span><button class="ix" data-a="evDelDish" data-m="'+id+'" data-v="'+esc(x)+'" aria-label="Remove '+esc(dn(x))+'">✕</button></div>').join('')+
       '<form class="row evdish" data-m="'+id+'" style="margin-top:8px;flex-wrap:nowrap"><input class="evdn" placeholder="Add a dish, e.g. Ham, Scalloped potatoes" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form></details>'}
-  let rat='';if(m.n&&!m.ev)rat='<div class="who"><div class="whol">Family ratings · tap a name to change</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
+  let rat='';if(m.n&&!m.ev)rat='<div class="who"><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+(sc||'not yet')+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
   if(m.n&&!m.ev&&rk&&!isPlanned&&!rpast)h+='<button class="pri" style="width:100%;margin-top:10px;min-height:48px" data-a="choose" data-k="'+rk+'" data-m="'+id+'">✓ Choose for '+esc(dlabel(rk))+'</button>';
   if(m.n&&!m.ev&&!rk&&!(S.hide||{})[id]&&!(tab==='meals'&&mealInv)){const tk=mealDay||nextOpen();
     if(!pickAsk)h+='<button class="pri" style="width:100%;margin-top:12px;min-height:52px;font-size:17px" data-a="pickDo" data-k="'+tk+'" data-m="'+id+'">✓ '+(tk<TODAY?'We had this ':'Have this ')+esc(rel(tk))+'</button>';
@@ -1839,7 +1839,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=260;
+const APP_V=261;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
