@@ -91,7 +91,7 @@ body:has(.wbar) #view{padding-bottom:96px}
 .bcd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:2px;border-radius:12px;border:0;background:none;color:var(--ink);min-width:0}.bcd b{font-size:19px}.bcd i{font-style:normal;font-size:10px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bcd.today{box-shadow:inset 0 0 0 2px var(--acc)}.bcd.today b{color:var(--acc)}.bcd.has{background:var(--line)}.bcd.old{opacity:.5}.bcd.off{color:var(--mut);opacity:.3;display:flex;align-items:center;justify-content:center;min-height:58px;font-size:17px}
 .wtime{width:100%;justify-content:center;text-align:center;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:800}.wtime.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}.wtime span{color:var(--acc)}.wtimes{gap:8px}
-.nsec{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:18px 2px 6px}
+.ntime{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:underline dotted;text-underline-offset:4px;min-height:0}.nsec{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:18px 2px 6px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -943,7 +943,7 @@ function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   const rk=recipeK,rpl=rk&&S.plans[rk],isPlanned=!!(rpl&&rpl.m===id),rpast=rk&&(rk<TODAY||isDone(rk));
   const ckr=rk&&isPlanned&&m.ev,night=rk&&isPlanned&&!m.ev;
-  if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+esc(rel(rk))+(rpast?'':' · '+dinTxt(rk))+'</div><h2 class="nname">'+esc(m.n)+(m.q==='Q'&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':'')+'</h2>'+(()=>{const sn=sideNames(S.plans[rk]);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
+  if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+esc(rel(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div><h2 class="nname">'+esc(m.n)+(m.q==='Q'&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':'')+'</h2>'+(()=>{const sn=sideNames(S.plans[rk]);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     return h+nightBody(id,rk,rpast)}
   let h=(ckr?'<div class="ckr two" style="margin:0 0 12px">'+'<button data-a="'+(m.ev?'neverAsk" data-m="'+id:'unplan" data-k="'+rk)+'">✕<span>'+(rpast?'Remove it':'Cancel it')+'</span></button>'+'<button class="on" data-a="closeRecipe">✓<span>Keep it</span></button>'+'</div>':'')+(isPlanned&&!rpast&&!m.ev&&!m.rest?'<h3 class="sech">Main</h3>':'')+'<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+(m.q==='Q'?'<span class="qk" aria-label="Quick">⚡</span>':'')+''+(ckr?'':'<button class="xbtn" data-a="closeRecipe" aria-label="'+(open?'Back':'Close')+'">✕</button>')+'</div>';
   if(m.ev){const pl=Object.entries(S.plans).find(([k,p])=>p.m===id);if(pl)h+='<div class="small" style="margin:4px 2px 0">🎉 '+esc(dlabel(pl[0]))+' · '+dinTxt(pl[0])+'</div>';
@@ -1034,10 +1034,10 @@ function mainEmo(m){const n=m.n.toLowerCase();return m.rest?'🍴':/pizza/.test(
 function allEat(k){const o=S.ov[k]=S.ov[k]||{};o.e={};P.forEach(p=>o.e[p.id]='Y')}
 function wzFinish(){const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m,ed=wz.edit;if(!(ed&&was===mid)){choose(k2,mid);if(was&&was!==mid)S.plans[k2].prev=was}const pl=S.plans[k2];
       if(MM[mid].rest){delete pl.sides}else if(wz.sides.length)pl.sides=[...wz.sides];else delete pl.sides;
-      const hm=(S.sideHist=S.sideHist||{})[mid]=(S.sideHist[mid]||{});if(ed!=='main')wz.sides.forEach(id=>hm[id]=(hm[id]||0)+1);
+      const hm=(S.sideHist=S.sideHist||{})[mid]=(S.sideHist[mid]||{});if(!ed||ed==='sides')wz.sides.forEach(id=>hm[id]=(hm[id]||0)+1);
       if(k2<TODAY){pl.o='yes';delete pl.cut;delete pl.prev;delete pl.was}
       const nm=MM[mid].n,lbl=rel(k2);wz=null;
-      if(ed){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={};try{history.replaceState({t:'plan',o:1},'')}catch(e){}scrollTo(0,0);render();alertMsg(ed==='main'?nm+' it is':'Sides saved');return}
+      if(ed){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={};try{history.replaceState({t:'plan',o:1},'')}catch(e){}scrollTo(0,0);render();alertMsg(ed==='main'?nm+' it is':ed==='time'?'Dinner at '+dinTxt(k2):'Sides saved');return}
       if(k2>=TODAY&&!MM[mid].rest){tab='plan';recipe=mid;recipeK=k2;open=null;secOpen={ing:true};try{history.replaceState({t:'plan'},'');history.pushState({t:'plan',o:1},'')}catch(e){}}
       else{tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' is on for '+lbl);return}
@@ -1327,7 +1327,7 @@ document.addEventListener('click',e=>{
       wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
     case'wzStep':wz.step=d.v;wz.timeScrolled=0;wz.cal=false;scrollTo(0,0);break;
     case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step=wz.m?'review':'where';wz.timeScrolled=0;scrollTo(0,0);break;
-    case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step='review';scrollTo(0,0);break}
+    case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;if(wz.edit==='time'){wzFinish();return}wz.step='review';scrollTo(0,0);break}
     case'wzWhere':if(wz.where!==d.v){wz.where=d.v;wz.m=null;wz.sides=[]}wz.step='main';wz.more={};scrollTo(0,0);break;
     case'wzMore':wz.more[d.v]=1;break;
     case'wzMain':{const m=MM[d.m];if(wz.edit==='main'){wz.m=d.m;if(m.rest)wz.sides=[];wzFinish();return}if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
@@ -1693,7 +1693,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=223;
+const APP_V=224;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
