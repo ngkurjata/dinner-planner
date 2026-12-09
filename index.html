@@ -1044,13 +1044,13 @@ const KINDS=[['Chicken','🍗','Chicken'],['Beef','🥩','Beef'],['Pork','🥓',
 const SKINDS=[['salad','🥗','Salad'],['veg','🥦','Veggie'],['starch','🥔','Potato or rice'],['bread','🍞','Bread'],['other','➕','Something else']];
 function startMW(kind){mw={kind,step:1,n:'',link:'',pr:null,q:null,ing:[],sides:[],cat:null,scat:'sug',msg:'',ret:tab==='wiz'&&wz?'wiz':tab};tab='mw';open=recipe=null;try{history.pushState({t:'mw'},'')}catch(e){}scrollTo(0,0)}
 function mwSync(){const n=document.getElementById('mwn'),l=document.getElementById('mwl');if(n)mw.n=n.value.trim();if(l)mw.link=l.value.trim()}
-function vMW(){const main=mw.kind==='main',st=mw.step,names=main?['Name','Kind','Ingredients','Sides','Done']:['Name','Kind','Ingredients','Done'],last=names.length;
+function vMW(){const main=mw.kind==='main',st=mw.step,names=main?['Name','Ingredients','Sides','Done']:['Name','Ingredients','Done'],si=st===1?1:main?st-1:(st===3?2:3);
   let h='<div class="wtop"><button class="link" data-a="mwCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(main?'New main':'New side')+(mw.n?' · '+esc(mw.n):'')+'</span></div>'+
-    '<div class="wprog">'+names.map((x,i)=>'<span class="'+(i+1<st?'done':i+1===st?'on':'')+'">'+x+'</span>').join('')+'</div>';
-  let next='',back=st>1?'<button class="wback" data-a="mwStep" data-v="'+(st-1)+'">‹ Back</button>':'<span></span>';
+    '<div class="wprog">'+names.map((x,i)=>'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+x+'</span>').join('')+'</div>';
+  let next='',back=st>1?'<button class="wback" data-a="mwStep" data-v="'+(st===3?1:!main&&st===5?3:st-1)+'">‹ Back</button>':'<span></span>';
   if(st===1){h+='<h1 class="wq">'+(main?'What\'s the dinner called?':'What\'s the side called?')+'</h1><input id="mwn" class="bigin" placeholder="'+(main?'e.g. Chicken Enchiladas':'e.g. Broccoli Bacon Salad')+'" value="'+esc(mw.n)+'" autocomplete="off" maxlength="60">';
     if(main)h+='<div class="wcard"><b>Have a recipe link?</b><div class="small mut" style="margin:2px 0 8px">Paste it and the app fills in the name and ingredients for you.</div><div class="row" style="flex-wrap:nowrap"><input id="mwl" type="url" inputmode="url" placeholder="https://…" value="'+esc(mw.link)+'" autocomplete="off" style="flex:1;min-width:0"><button data-a="mwImport">Fill in</button></div>'+(mw.msg?'<div class="small" style="margin-top:6px">'+esc(mw.msg)+'</div>':'')+'</div>';
-    next='<button class="pri wnext" data-a="mwStep" data-v="2">Next ›</button>'}
+    next='<button class="pri wnext" data-a="mwStep" data-v="3">Next ›</button>'}
   else if(st===2){if(main){h+='<h1 class="wq">What kind of dinner?</h1>'+wizTiles(KINDS.map(([v,e,l])=>'<button class="wtile'+(mw.pr===v?' sel':'')+'" data-a="mwPr" data-v="'+v+'"><i class="wemo">'+e+'</i><b>'+l+'</b></button>'));
       h+='<h2 class="wq2">How long does it take?</h2>'+wizTiles([['Q','⚡','Quick','Under about 40 min'],['L','🕒','Takes a while','Weekend or slow cook']].map(([v,e,l,sub])=>'<button class="wtile'+(mw.q===v?' sel':'')+'" data-a="mwQ" data-v="'+v+'"><i class="wemo">'+e+'</i><b>'+l+'</b><span>'+sub+'</span></button>'));
       next='<button class="pri wnext" data-a="mwStep" data-v="3"'+(mw.pr&&mw.q?'':' disabled')+'>Next ›</button>'}
@@ -1070,13 +1070,16 @@ function vMW(){const main=mw.kind==='main',st=mw.step,names=main?['Name','Kind',
     next='<button class="pri wnext" data-a="mwStep" data-v="5">'+(mw.sides.length?'Next ('+mw.sides.length+') ›':'No usual sides ›')+'</button>'}
   else{const kind=main?KINDS.find(x=>x[0]===mw.pr):SKINDS.find(x=>x[0]===mw.cat);h+='<h1 class="wq">Look good?</h1><div class="wsum">'+
     '<div class="wrow"><span>Name</span><b>'+esc(mw.n||'—')+'</b><button class="link" data-a="mwStep" data-v="1">Change</button></div>'+
-    '<div class="wrow"><span>Kind</span><b>'+(kind?kind[1]+' '+kind[2]:'—')+(main&&mw.q?(mw.q==='Q'?' · ⚡ Quick':' · 🕒 Takes a while'):'')+'</b><button class="link" data-a="mwStep" data-v="2">Change</button></div>'+
+
     '<div class="wrow"><span>Has</span><b>'+(mw.ing.length?esc(mw.ing.join(', ')):'Nothing listed')+'</b><button class="link" data-a="mwStep" data-v="3">Change</button></div>'+
     (main?'<div class="wrow"><span>Sides</span><b>'+(mw.sides.length?esc(mw.sides.map(id=>sideOf(id).n).join(', ')):'None')+'</b><button class="link" data-a="mwStep" data-v="4">Change</button></div>':'')+
     (main&&mw.link?'<div class="wrow"><span>Link</span><b class="small" style="word-break:break-all">'+esc(mw.link)+'</b><button class="link" data-a="mwStep" data-v="1">Change</button></div>':'')+'</div>';
     if(main&&mw.ret!=='wiz')h+='<div style="text-align:center;margin-top:16px"><button class="link" data-a="mwSave" data-v="plan">Save and plan it for a night ›</button></div>';
     next='<button class="pri wnext" data-a="mwSave">'+(mw.ret==='wiz'?'Save and use it ✓':'Save '+(main?'main':'side')+' ✓')+'</button>'}
   return h+'<div class="wbar">'+back+next+'</div>'}
+function mwKind(){const g=guessProteins(mw.n,mw.ing);mw.pr=['Chicken','Beef','Pork','Fish','Shrimp'].find(x=>g.includes(x))||mw.pr||'None';
+  if(!mw.q){const st=starterFor(mw.n);mw.q=st?st.q:/roast|slow|braise|stew|lasagn|brisket|\bribs?\b|pulled|smoked|whole|turkey|\bham\b|casserole|prime|pot pie|shepherd|cabbage roll/i.test(mw.n)?'L':'Q'}
+  if(mw.kind==='side'&&!mw.cat)mw.cat='other'}
 async function mwImport(){mwSync();let u=mw.link;if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;mw.link=u;mw.msg='Reading the recipe…';render();
   try{const{data,error}=await sb.functions.invoke('recipe-import',{body:{url:u}});if(error)throw error;
     if(!data.found||!(data.ingredients||[]).length){mw.msg='That site won\'t let the app read it. The link is kept; type the name and ingredients yourself.';if(!mw.n&&data.name)mw.n=data.name.slice(0,60);render();return}
@@ -1231,16 +1234,16 @@ document.addEventListener('click',e=>{
     case'wzStart':startWiz();break;
     case'mwStart':startMW(d.v);break;
     case'mwCancel':{const r=mw.ret;mw=null;tab=r==='wiz'&&wz?'wiz':r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}break}
-    case'mwStep':{mwSync();const v=+d.v;if(v>1&&!mw.n){alertMsg('Give it a name first.');mw.step=1;break}if(mw.kind==='side'&&v===4){mw.step=5;break}mw.step=v;scrollTo(0,0);
-      if(v===2&&mw.kind==='main'&&!mw.pr){const st=starterFor(mw.n);if(st){mw.pr=(st.pr||[])[0]||'None';mw.q=st.q;if(!mw.ing.length)mw.ing=[...st.ing]}else{const g=guessProteins(mw.n,[]);mw.pr=['Chicken','Beef','Pork','Fish'].find(x=>g.includes(x))||null}}
-      if(v===2&&mw.kind==='side'&&!mw.cat){const lo=mw.n.toLowerCase();mw.cat=/salad|slaw/.test(lo)?'salad':/potato|fries|rice|tots|mac|perog/.test(lo)?'starch':/bread|roll|naan|bun|biscuit/.test(lo)?'bread':/bean|broc|carrot|corn|pea|asparag|veg|squash|cauli|sprout|green/.test(lo)?'veg':null}
+    case'mwStep':{mwSync();let v=+d.v;if(v===2)v=3;if(v>1&&!mw.n){alertMsg('Give it a name first.');mw.step=1;break}if(mw.kind==='side'&&v===4){mw.step=5;break}mw.step=v;scrollTo(0,0);
+      if(v===3&&mw.kind==='main'&&!mw.pr){const st=starterFor(mw.n);if(st){mw.pr=(st.pr||[])[0]||'None';mw.q=st.q;if(!mw.ing.length)mw.ing=[...st.ing]}else{const g=guessProteins(mw.n,[]);mw.pr=['Chicken','Beef','Pork','Fish'].find(x=>g.includes(x))||null}}
+      if(v===3&&mw.kind==='side'&&!mw.cat){const lo=mw.n.toLowerCase();mw.cat=/salad|slaw/.test(lo)?'salad':/potato|fries|rice|tots|mac|perog/.test(lo)?'starch':/bread|roll|naan|bun|biscuit/.test(lo)?'bread':/bean|broc|carrot|corn|pea|asparag|veg|squash|cauli|sprout|green/.test(lo)?'veg':null}
       if(v===3&&!mw.ing.length&&mw.kind==='side')mw.ing=[mw.n];break}
     case'mwImport':mwImport();return;
     case'mwPr':mw.pr=d.v;break;case'mwQ':mw.q=d.v;break;case'mwCat':mw.cat=d.v;break;case'mwSCat':mw.scat=d.v;break;
     case'mwIngDel':mw.ing.splice(+d.i,1);break;
     case'mwPaste':{const t=(document.getElementById('mwp')||{}).value||'';t.split(/\r?\n/).map(x=>x.replace(/^[\s•\-–*▢☐□✓]+/,'').trim()).filter(Boolean).forEach(x=>{const c=cleanIng(x)||x;if(!mw.ing.some(i=>i.toLowerCase()===c.toLowerCase()))mw.ing.push(c)});break}
     case'mwSide':mw.sides=mw.sides.includes(d.s)?mw.sides.filter(x=>x!==d.s):[...mw.sides,d.s];break;
-    case'mwSave':{const r=mw.ret;let newId;
+    case'mwSave':{const r=mw.ret;let newId;mwKind();
       if(mw.kind==='main'){const o={id:'c'+Date.now(),n:mw.n.slice(0,80),pr:[mw.pr==='Other'?'None':(mw.pr||'None')],q:mw.q||'Q',c:P.map(p=>p.id),ing:[...mw.ing],steps:[]};if(mw.sides.length)o.sides=[...mw.sides];
         S.custom.push(o);addMeal(o);if(mw.link)S.src[o.id]={url:mw.link};newId=o.id}
       else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:mw.n.slice(0,40),ing:mw.ing.length?[...mw.ing]:[mw.n],cat:mw.cat||'other'};newId=id}
@@ -1623,7 +1626,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=209;
+const APP_V=210;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
