@@ -82,6 +82,10 @@ body:has(.wbar) #view{padding-bottom:96px}
 .blk{border:1.5px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}.blkh{display:flex;align-items:center;gap:8px;padding:14px;cursor:pointer;min-height:56px}.blkh b{font-size:18px}.blkt{white-space:nowrap;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .blkb{padding:0 12px 10px;border-top:1px solid var(--line)}.chev{color:var(--mut);font-size:14px;width:18px;text-align:center}.blkx{border:0;background:none;color:var(--warn);font-size:14px;min-height:36px;padding:0 6px}
 .qbadge.in{position:static;box-shadow:none;height:24px;padding:0 8px;font-size:13px}.sidesbox.bare{margin:6px 0 4px;padding:0;border:0}
+.wlist{display:flex;flex-direction:column;gap:10px}.wcard2{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:68px;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden}
+.wcard2 img{width:calc(100% + 32px);margin:-16px -16px 8px;height:110px;object-fit:cover}.wcn{font-size:20px;font-weight:800;position:relative;z-index:1}.wcs{font-size:14px;color:var(--mut);position:relative;z-index:1}
+.wcard2.quick::after{content:'⚡';position:absolute;right:10px;bottom:-14px;font-size:72px;opacity:.12;pointer-events:none}.wcard2.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.wtile.time b{font-size:24px}.wtile.big{min-height:150px}.wtile.big b{font-size:24px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -1021,39 +1025,45 @@ function mainCat(m){const n=m.n.toLowerCase(),pr=(m.pr||[]).join(' ');if(m.rest)
 function mainEmo(m){const n=m.n.toLowerCase();return m.rest?'🍴':/pizza/.test(n)?'🍕':/taco|burrito|fajita|enchilad|quesad|nacho/.test(n)?'🌮':/burger/.test(n)?'🍔':/\brib/.test(n)?'🍖':/drumstick|wing/.test(n)?'🍗':/soup|stew|chili|chowder/.test(n)?'🍲':/salad/.test(n)?'🥗':/sandw|wrap|blt|sub|panini/.test(n)?'🥪':/rice|stir ?fry|teriyaki|curry/.test(n)?'🍚':
   ({pasta:'🍝',chicken:'🍗',beef:'🥩',pork:'🥓',fish:'🐟'})[mainCat(m)]||'🍽️'}
 function allEat(k){const o=S.ov[k]=S.ov[k]||{};o.e={};P.forEach(p=>o.e[p.id]='Y')}
-function startWiz(k,step,mid){wz={step:step||(k?3:1),k:k||null,m:mid||null,sides:mid?((MM[mid]||{}).sides||[]).filter(sideOf):[],cat:'top',scat:'sug',q:'',cal:false};if(k)allEat(k);tab='wiz';open=recipe=null;try{history.pushState({t:'wiz'},'')}catch(e){}scrollTo(0,0)}
+function startWiz(k,step,mid){const m=mid&&MM[mid];wz={step:step||(k?'time':'night'),k:k||null,m:mid||null,where:m?(m.rest?'out':'home'):null,sides:mid?((m||{}).sides||[]).filter(sideOf):[],more:{},cal:false};if(k)allEat(k);tab='wiz';open=recipe=null;try{history.pushState({t:'wiz'},'')}catch(e){}scrollTo(0,0)}
 function wizTiles(items){return'<div class="wtiles">'+items.join('')+'</div>'}
-function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,steps=st===2?['Night','Who','Main','Sides','Done']:['Night','Main','Sides','Done'],si=st===2?2:st===1?1:st-1;
+const WZ_FLOW=w=>w==='out'?['night','time','where','main','review']:['night','time','where','main','sides','review'];
+const WZ_NAME={night:'Night',time:'Time',where:'Where',main:w=>w==='out'?'Place':'Main',sides:'Sides',review:'Done'};
+function wzPrev(st){if(st==='who')return'review';const f=WZ_FLOW(wz.where),i=f.indexOf(st);return i>0?f[i-1]:null}
+// one dinner per full-width card, best first; ⚡ shows faintly behind quick ones
+function wzCard(m,sel,act,attr,sub){const ds=!m.rest&&(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);
+  return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
+function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'?f.length:f.indexOf(st)+1;
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(k?esc(rel(k)):'')+(wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
-    '<div class="wprog">'+steps.map((x,i)=>'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+x+'</span>').join('')+'</div>';
-  let next='',back=st>1?'<button class="wback" data-a="wzStep" data-v="'+(st===2?5:st===3?1:st===5&&wz.m&&MM[wz.m].rest?3:st-1)+'">‹ Back</button>':'<span></span>';
-  if(st===1){h+='<h1 class="wq">Which night?</h1>';const ks=[];for(let d=isDone(TODAY)?1:0;d<14&&ks.length<8;d++)ks.push(add(d));
-    h+=wizTiles(ks.map(kk=>{const pl=S.plans[kk],has=pl&&(pl.t||(pl.m&&MM[pl.m]));const x=parse(kk);return'<button class="wtile'+(has?' dim':'')+'" data-a="wzDay" data-k="'+kk+'"><b>'+esc(diff(TODAY,kk)<2?rel(kk):WD[x.getDay()])+'</b><span>'+MO[x.getMonth()]+' '+x.getDate()+'</span>'+(has?'<em>'+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t)+'</em>':'<em class="free">Open</em>')+'</button>'}).concat(['<button class="wtile" data-a="wzCal"><b>📅</b><span>Another date</span></button>']));
+    '<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>';
+  const pv=wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
+  if(st==='night'){h+='<h1 class="wq">Which night?</h1>';const ks=[];for(let d=isDone(TODAY)?1:0;d<14&&ks.length<8;d++)ks.push(add(d));
+    h+=wizTiles(ks.map(kk=>{const pl=S.plans[kk],has=pl&&(pl.t||(pl.m&&MM[pl.m]));const x=parse(kk);return'<button class="wtile'+(has?' dim':'')+'" data-a="wzDay" data-k="'+kk+'"><b>'+esc(diff(TODAY,kk)<2?rel(kk):WD[x.getDay()])+'</b><span>'+MO[x.getMonth()]+' '+x.getDate()+'</span>'+(has?'<em>'+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t)+'</em>':'<em class="free">Open</em>')+'</button>'}).concat(['<button class="wtile" data-a="wzCal"><b>Another date</b><span>Pick from a calendar</span></button>']));
     if(wz.cal)h+=calPick(k||TODAY,'wzDay','',1)}
-  else if(st===2){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
+  else if(st==='time'){const cur=dinMin(k),opts=[990,1020,1050,1080,1110,1140,1170];if(!opts.includes(cur))opts.push(cur),opts.sort((a,b)=>a-b);
+    h+='<h1 class="wq">What time?</h1>'+wizTiles(opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtile time'+(v===cur?' sel':'')+'" data-a="wzTime" data-v="'+v+'"><b>'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+'</b><span>'+(hh<12?'AM':'PM')+'</span></button>'}))}
+  else if(st==='where'){h+='<h1 class="wq">Eating at home or going out?</h1>'+wizTiles(['<button class="wtile big'+(wz.where==='home'?' sel':'')+'" data-a="wzWhere" data-v="home"><b>At home</b><span>Cook something</span></button>','<button class="wtile big'+(wz.where==='out'?' sel':'')+'" data-a="wzWhere" data-v="out"><b>Eat out</b><span>Pick a restaurant</span></button>'])}
+  else if(st==='main'){const out=wz.where==='out',list=out?restRecs(k).map(x=>x.m):recs(k,999).map(x=>x.m),lim=wz.more.main?list.length:12;
+    h+='<h1 class="wq">'+(out?'Where to?':'What\'s for dinner?')+'</h1><div class="small mut" style="margin:-6px 2px 12px">Best picks first, based on what everyone likes and what you\'ve had lately.</div>';
+    h+=list.length?'<div class="wlist">'+list.slice(0,lim).map(m=>wzCard(m,wz.m===m.id,'wzMain','data-m="'+m.id+'"',out&&m.city?m.city:'')).join('')+'</div>':'<div class="mut" style="margin:20px 4px">'+(out?'No restaurants yet.':'No meals yet.')+'</div>';
+    if(list.length>lim)h+='<div style="text-align:center;margin:12px 0"><button class="link" data-a="wzMore" data-v="main">Show all '+list.length+'</button></div>';
+    h+='<div style="text-align:center;margin:14px 0"><span class="small mut">Not here?</span> '+(out?'<button class="link" data-a="tab" data-t="meals" data-inv="1">＋ Add a restaurant</button>':'<button class="link" data-a="mwStart" data-v="main">＋ Add a new main</button>')+'</div>'}
+  else if(st==='sides'){const m=MM[wz.m];h+='<h1 class="wq">Anything on the side?</h1><div class="small mut" style="margin:-6px 2px 12px">With '+esc(m.n)+'. Tap as many as you like.</div>';
+    const fake='__wz';S.plans[fake]={m:wz.m,pr:(m.pr||[])[0],sides:[]};const rank=sideSugg(fake);delete S.plans[fake];
+    const sec=(key,title,ids)=>{const lim=wz.more[key]?ids.length:5;return'<h2 class="wq2">'+title+'</h2><div class="wlist">'+ids.slice(0,lim).map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(x.n)+'</span><span class="wcs">'+esc(x.ing.slice(0,5).join(', ')+(x.ing.length>5?'…':''))+'</span></button>'}).join('')+'</div>'+
+      (ids.length>lim?'<div style="text-align:center;margin:8px 0"><button class="link" data-a="wzMore" data-v="'+key+'">Show all '+ids.length+'</button></div>':'')};
+    h+=sec('salad','Salads',rank.filter(id=>sideCat(id)==='salad'))+sec('other','Other sides',rank.filter(id=>sideCat(id)!=='salad'));
+    h+='<form class="row" id="wzsf" style="margin-top:14px;flex-wrap:nowrap"><input id="wzsn" placeholder="Something else? e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
+    next='<button class="pri wnext" data-a="wzStep" data-v="review">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
+  else if(st==='who'){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
     h+=wizTiles(P.map(p=>{const on=c.eat[p.id]!=='N';return'<button class="wtile person'+(on?' sel':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+on+'"><b>'+esc(p.n)+'</b><span>'+(on?'✓ Eating':'Not eating')+'</span></button>'}));
-    next='<button class="pri wnext" data-a="wzStep" data-v="5">Done ›</button>'}
-  else if(st===3){h+='<h1 class="wq">Pick the main</h1><div class="small mut" style="margin:-6px 2px 10px">Faces show how '+(P.filter(p=>ctx(k).eat[p.id]!=='N').length===P.length?'everyone':'tonight\'s eaters')+' rate it.</div>';
-    const ranked=recs(k,999).map(x=>x.m),rest=restRecs(k).map(x=>x.m),cats=[['top','Top picks'],['quick','Quick'],['chicken','Chicken'],['beef','Beef'],['pork','Pork'],['fish','Fish'],['pasta','Pasta'],['other','Other'],['out','Eat out']];
-    h+='<div class="wcats">'+cats.map(([id,l])=>'<button class="dchip'+(wz.cat===id?' on':'')+'" data-a="wzCat" data-v="'+id+'">'+l+'</button>').join('')+'</div>';
-    h+='<input id="wzq" type="search" placeholder="Search all '+ranked.length+' mains…" value="'+esc(wz.q)+'" autocomplete="off" style="width:100%;margin:4px 0 10px">';
-    let list=wz.q?[...ranked,...rest].filter(m=>m.n.toLowerCase().includes(wz.q.toLowerCase())):wz.cat==='top'?ranked.slice(0,12):wz.cat==='quick'?ranked.filter(m=>m.q==='Q'):wz.cat==='out'?rest:ranked.filter(m=>mainCat(m)===wz.cat);
-    h+=list.length?wizTiles(list.map(m=>{const ds=(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);return'<button class="wtile main'+(wz.m===m.id?' sel':'')+'" data-a="wzMain" data-m="'+m.id+'">'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')+'<b>'+esc(m.n)+(m.q==='Q'&&!m.rest?' ⚡':'')+'</b><span class="wf">'+P.filter(p=>ctx(k).eat[p.id]!=='N').map(p=>EMO(rating(p.id,m.id))).join('')+'</span></button>'})):'<div class="mut" style="margin:20px 4px">'+(wz.cat==='out'?'No restaurants yet.':'Nothing here.')+'</div>';
-    h+='<div style="text-align:center;margin:14px 0"><span class="small mut">Not here?</span> '+(wz.cat==='out'?'<button class="link" data-a="tab" data-t="meals" data-inv="1">＋ Add a restaurant</button>':'<button class="link" data-a="mwStart" data-v="main">＋ Add a new main</button>')+'</div>'}
-  else if(st===4){const m=MM[wz.m];h+='<h1 class="wq">Anything on the side?</h1><div class="small mut" style="margin:-6px 2px 10px">With '+esc(m.n)+'. Pick as many as you like.</div>';
-    const cats=[['sug','Goes well'],['salad','Salads'],['veg','Veggies'],['starch','Potatoes & rice'],['bread','Breads'],['other','Other']];
-    h+='<div class="wcats">'+cats.map(([id,l])=>'<button class="dchip'+(wz.scat===id?' on':'')+'" data-a="wzSCat" data-v="'+id+'">'+l+'</button>').join('')+'</div>';
-    const fake='__wz';S.plans[fake]={m:wz.m,pr:(m.pr||[])[0],sides:[]};const sug=sideSugg(fake);delete S.plans[fake];
-    const all=[...new Set([...SIDES.map(x=>x.id),...Object.keys(S.sides||{})])].filter(sideOf);
-    const list=wz.scat==='sug'?sug.slice(0,8):all.filter(id=>sideCat(id)===wz.scat).sort((a,b)=>sideOf(a).n.localeCompare(sideOf(b).n));
-    h+=wizTiles(list.map(id=>{const x=sideOf(id),on=wz.sides.includes(id);return'<button class="wtile side'+(on?' sel':'')+'" data-a="wzSide" data-s="'+id+'" aria-pressed="'+on+'"><b>'+(on?'✓ ':'')+esc(x.n)+'</b><span>'+esc(x.ing.slice(0,4).join(', ')+(x.ing.length>4?'…':''))+'</span></button>'}));
-    if(wz.scat==='other')h+='<form class="row" id="wzsf" style="margin-top:10px;flex-wrap:nowrap"><input id="wzsn" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
-    next='<button class="pri wnext" data-a="wzStep" data-v="5">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
+    next='<button class="pri wnext" data-a="wzStep" data-v="review">Done ›</button>'}
   else{const m=MM[wz.m],c=ctx(k);h+='<h1 class="wq">Look good?</h1><div class="wsum">'+
-    '<div class="wrow"><span>Night</span><b>'+esc(rel(k))+' · '+dinTxt(k)+'</b><button class="link" data-a="wzStep" data-v="1">Change</button></div>'+
-    '<div class="wrow"><span>Eating</span><b>'+esc(P.filter(p=>c.eat[p.id]!=='N').map(p=>p.n).join(', ')||'Nobody')+'</b><button class="link" data-a="wzStep" data-v="2">Change</button></div>'+
-    '<div class="wrow"><span>Main</span><b>'+esc(m.n)+'</b><button class="link" data-a="wzStep" data-v="3">Change</button></div>'+
-    (m.rest?'':'<div class="wrow"><span>Sides</span><b>'+(wz.sides.length?esc(wz.sides.map(id=>sideOf(id).n).join(', ')):'None')+'</b><button class="link" data-a="wzStep" data-v="4">Change</button></div>')+'</div>';
+    '<div class="wrow"><span>Night</span><b>'+esc(rel(k))+'</b><button class="link" data-a="wzStep" data-v="night">Change</button></div>'+
+    '<div class="wrow"><span>Time</span><b>'+dinTxt(k)+'</b><button class="link" data-a="wzStep" data-v="time">Change</button></div>'+
+    '<div class="wrow"><span>Eating</span><b>'+esc(P.filter(p=>c.eat[p.id]!=='N').map(p=>p.n).join(', ')||'Nobody')+'</b><button class="link" data-a="wzStep" data-v="who">Change</button></div>'+
+    '<div class="wrow"><span>'+(m.rest?'Place':'Main')+'</span><b>'+esc(m.n)+'</b><button class="link" data-a="wzStep" data-v="main">Change</button></div>'+
+    (m.rest?'':'<div class="wrow"><span>Sides</span><b>'+(wz.sides.length?esc(wz.sides.map(id=>sideOf(id).n).join(', ')):'None')+'</b><button class="link" data-a="wzStep" data-v="sides">Change</button></div>')+'</div>';
     next='<button class="pri wnext" data-a="wzDone">Add to plan ✓</button>'}
   return h+'<div class="wbar">'+back+next+'</div>'}
 
@@ -1143,7 +1153,7 @@ document.addEventListener('click',e=>{
         const st=history.state||{};if(st.t==='meals'){afterPick=go;history.go(st.o?-2:-1);setTimeout(()=>{if(afterPick)go()},600)}else go();return}
       render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
     case'unplan':{const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
-    case'fillPast':{startWiz(k,3);break}
+    case'fillPast':{startWiz(k,'where');break}
     case'fillPastOld':{mealInv=false;mealMode='home';mealDay=k;mealDayOpen=false;restAddOpen=false;pickAsk=null;tab='meals';open=recipe=null;try{history.pushState({t:'meals'},'')}catch(e){}scrollTo(0,0);break}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
     case'undoPast':{if(pastUndo&&pastUndo.k===k)S.plans[k]=pastUndo.prev;pastUndo=null;document.getElementById('toast').hidden=true;break}
@@ -1267,17 +1277,18 @@ document.addEventListener('click',e=>{
         S.custom.push(o);addMeal(o);if(mw.link)S.src[o.id]={url:mw.link};newId=o.id}
       else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:mw.n.slice(0,40),ing:mw.ing.length?[...mw.ing]:[mw.n],cat:mw.cat||'other'};newId=id}
       const nm=mw.n,kind=mw.kind;mw=null;
-      if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step=4;tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
-      else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,1,newId)}
+      if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
+      else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,'night',newId)}
       else{tab=r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' saved');return}
     case'wzCancel':wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
-    case'wzStep':wz.step=+d.v;wz.cal=false;scrollTo(0,0);break;
+    case'wzStep':wz.step=d.v;wz.cal=false;scrollTo(0,0);break;
+    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step='time';scrollTo(0,0);break;
+    case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step=wz.m?'review':'where';scrollTo(0,0);break}
+    case'wzWhere':if(wz.where!==d.v){wz.where=d.v;wz.m=null;wz.sides=[]}wz.step='main';wz.more={};scrollTo(0,0);break;
+    case'wzMore':wz.more[d.v]=1;break;
+    case'wzMain':{const m=MM[d.m];if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
     case'wzCal':wz.cal=!wz.cal;if(wz.cal){const d0=parse(wz.k||TODAY);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
-    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step=wz.m?(MM[wz.m].rest?5:4):3;scrollTo(0,0);break;
-    case'wzCat':wz.cat=d.v;wz.q='';break;
-    case'wzSCat':wz.scat=d.v;break;
-    case'wzMain':{const m=MM[d.m];if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?5:4;wz.scat='sug';scrollTo(0,0);break}
     case'wzSide':wz.sides=wz.sides.includes(d.s)?wz.sides.filter(x=>x!==d.s):[...wz.sides,d.s];break;
     case'wzDone':{const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m;choose(k2,mid);const pl=S.plans[k2];if(was&&was!==mid)pl.prev=was;
       if(MM[mid].rest){delete pl.sides}else if(wz.sides.length)pl.sides=[...wz.sides];else delete pl.sides;
@@ -1321,7 +1332,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='restadd')return;e.preve
 function filterSides(inp){const q=inp.value.trim().toLowerCase(),box=inp.closest('form').querySelector('.sideopts');let shown=0,exact=false;
   box.querySelectorAll('[data-n]').forEach((b,i)=>{const ok=q?b.dataset.n.includes(q)&&shown<8:i<6;b.hidden=!ok;if(ok)shown++;if(b.dataset.n===q)exact=true});
   const nb=box.querySelector('.sidenew');nb.hidden=!q||exact;nb.querySelector('span').textContent=inp.value.trim()}
-document.addEventListener('input',e=>{if(e.target.id==='wzq'&&wz){wz.q=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById('wzq');if(i){i.focus();i.setSelectionRange(pos,pos)}return}if(e.target.classList&&e.target.classList.contains('sideq')){filterSides(e.target);return}if(e.target.id==='mealq')filterMeals();if(e.target.id==='evn'){evDraft.n=e.target.value;const b=document.querySelector('[data-a=evCreate]');if(b)b.disabled=!(e.target.value.trim()&&evDraft.k)}});
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('sideq')){filterSides(e.target);return}if(e.target.id==='mealq')filterMeals();if(e.target.id==='evn'){evDraft.n=e.target.value;const b=document.querySelector('[data-a=evCreate]');if(b)b.disabled=!(e.target.value.trim()&&evDraft.k)}});
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset.k;
   if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
@@ -1645,7 +1656,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=211;
+const APP_V=212;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
