@@ -28,6 +28,7 @@ h1{font-size:22px;margin:4px 0 2px}h2{font-size:18px;margin:22px 0 8px}h3{font-s
 button{font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.actrow{display:flex;align-items:center;gap:10px;margin-top:12px}.actrow .sp{flex:1}.actrow .savebtn{margin:0;min-width:120px}button.delf{background:none;border-color:var(--warn);color:var(--warn);font-weight:600;white-space:nowrap}
 button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 button.link{border:0;background:none;color:var(--acc);padding:4px 0;min-height:32px}
 button.alt{font-size:14px;min-height:36px;padding:4px 10px}
@@ -1007,8 +1008,7 @@ function vSideEd(){const e=sideEd;
   return'<div class="sideed"><h3 class="sech">'+(e.id?'Edit side':'New side')+'</h3><input id="sedn" placeholder="Side name, e.g. Perogies" value="'+esc(e.n)+'" style="width:100%" maxlength="40">'+
     '<label class="f">Ingredients</label>'+(e.ing.length?'<div class="sidech">'+e.ing.map((i,ix)=>'<span class="sidec">'+esc(i)+'<button data-a="sedIngDel" data-i="'+ix+'" aria-label="Remove '+esc(i)+'">✕</button></span>').join('')+'</div>':'<div class="small mut" style="margin-bottom:6px">None yet. If you leave this empty, the side\'s name goes on the grocery list.</div>')+
     '<form class="row" id="sedf" style="flex-wrap:nowrap"><input id="sedi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'+(e.id?'<label class="f">Recipe</label>'+recArea(e.id):'')+
-    '<div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button data-a="sedCancel">Cancel</button><button class="pri savebtn" data-a="sedSave">Save side</button></div>'+
-    (e.id&&!SIDEM[e.id]?'<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn)" data-a="sedDel">Delete this side</button></div>':'')+'</div>'}
+    '<div class="actrow">'+(e.id&&!SIDEM[e.id]?'<button class="delf" data-a="sedDel">🗑 Delete forever</button>':'')+'<span class="sp"></span><button data-a="sedCancel">Cancel</button><button class="pri savebtn" data-a="sedSave">Save</button></div>'+'</div>'}
 // restaurants get a photo too (same storage and viewer as a dinner photo)
 function restPhoto(id){const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);let h='<input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
   if(ds)h+='<button class="dishph" style="margin-top:10px" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(MM[id].n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>';
@@ -1056,12 +1056,13 @@ function vRecipe(id){
   if(!m.rest)h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   h+=rat;
   // meal option cards get a plain Save at the bottom, so nobody has to guess that closing saves
-  const saveB=!rk&&!m.ev&&!(S.hide||{})[id]&&(tab!=='meals'||mealInv||!m.n)?'<div style="text-align:center"><button class="pri savebtn" data-a="saveMeal">Save</button></div>':'';
+  const saveOn=!rk&&!m.ev&&!(S.hide||{})[id]&&(tab!=='meals'||mealInv||!m.n),saveB=saveOn?'<div style="text-align:center"><button class="pri savebtn" data-a="saveMeal">Save</button></div>':'';
   if(!m.n&&saveB)h+='<div style="height:90px"></div><div class="delbar">'+saveB+'</div>';
   if(m.n&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
-    h+='<div style="height:'+(saveB?140:90)+'px"></div><div class="delbar">'+(neverAsk===id?'':saveB)+(gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
+    h+='<div style="height:90px"></div><div class="delbar">'+(gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
       :(neverAsk===id?'<div class="nevc" style="margin-top:16px"><span class="sp">'+(m.ev?'Cancel this special dinner? Its dishes and ingredients go too.':'This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.')+'</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">'+(m.ev?'Cancel it':'Delete Forever')+'</button><button data-a="neverNo">Keep It</button></div>'
-      :'<div style="text-align:center;margin-top:'+(saveB?6:56)+'px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">🗑 '+(m.ev?'Delete This Special Dinner':'Delete From '+(m.rest?'Restaurant':'Meal')+' Options For Good')+'</button></div>'))+'</div>'}
+      :m.ev?'<div style="text-align:center;margin-top:56px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">🗑 Delete This Special Dinner</button></div>'
+      :'<div class="actrow"><button class="delf" data-a="neverAsk" data-m="'+id+'" aria-label="Delete '+esc(m.n)+' forever">🗑 Delete forever</button><span class="sp"></span>'+(saveOn?'<button class="pri savebtn" data-a="saveMeal">Save</button>':'')+'</div>'))+'</div>'}
   return h;
 }
 function vSheet(k){
@@ -1813,7 +1814,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=250;
+const APP_V=251;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
