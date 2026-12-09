@@ -808,7 +808,7 @@ function mealBody(id,k,sel){
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
     const blk=(key,title,tag,items,rowFn,extra,rm)=>{const q=items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
-        (q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+(rm||'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
+        (rm||'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b>?</span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     h+='<h3 class="nsec">Main'+(m.ev?'':'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>')+'</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
     h+=m.ev||m.rest?'':'<h3 class="nsec">Sides<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="sides">'+(sids.length?'Change':'＋ Add')+'</button></h3>'+(sids.length?'':'<div class="small mut" style="margin:0 2px 6px">No sides</div>');
@@ -1691,7 +1691,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=218;
+const APP_V=219;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
