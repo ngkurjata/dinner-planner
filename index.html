@@ -743,7 +743,7 @@ function mealBody(id,k,sel){
   const m=MM[id],src=S.src[id]||{},files=src.files||[],pl=k&&S.plans[k];let h='';
   h+='<label class="f">Name</label><input data-a2="eName" data-m="'+id+'" class="enm" value="'+esc(m.n)+'" placeholder="e.g. Jambalaya" style="width:100%;font-weight:700">';
   {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
-  if(sel&&!m.ev&&!m.rest)h+=sidesBox(k);else if(!k&&!m.ev&&!m.rest&&m.n)h+=mealSidesBox(id);
+  if(sel&&!m.ev&&!m.rest)h+=sidesBox(k);else if(!k&&!m.ev&&!m.rest&&m.n&&tab==='meals'&&mealInv)h+=mealSidesBox(id);
   const sids=((sel?pl&&pl.sides:m.sides)||[]).filter(sideOf),sideNm=new Set(sids.map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
   // each side's ingredients, under the side's name; ✕ there changes that side (for every meal it goes with)
   const sideGroups=row=>sids.map(sid=>{const x=sideOf(sid),its=x.ing.filter(i=>!mainLo.has(i.toLowerCase()));
@@ -1425,7 +1425,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=201;
+const APP_V=202;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
