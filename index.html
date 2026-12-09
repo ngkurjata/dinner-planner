@@ -508,7 +508,7 @@ function carryOver(k,mid){const m=MM[mid];if(!m)return;const items=[...m.ing,...
   if(!best)return;const {d}=best;
   items.forEach(i=>{const from=d+'|'+i,to=k+'|'+i;if(from in S.have&&!(to in S.have))S.have[to]=S.have[from]});
   const src=S.plans[d];if(src&&src.was&&src.was.m===mid){if(src.was.pulled&&!S.plans[k].pulled)S.plans[k].pulled=src.was.pulled;delete src.was}}
-function choose(k,mid,pr){const m=MM[mid],old=S.plans[k];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};if((m.sides||[]).length)S.plans[k].sides=m.sides.filter(sideOf);if(typeof UI!=='undefined'&&UI.me)S.plans[k].by=UI.me;
+function choose(k,mid,pr){const m=MM[mid],old=S.plans[k];pr=pr||(score(k,m,ctx(k))||{pr:m.pr[0]}).pr;S.plans[k]={m:mid,pr,cut:cutPlan(m,pr,k).cut};if(typeof UI!=='undefined'&&UI.me)S.plans[k].by=UI.me;
   if(old&&old.m&&old.m!==mid)S.plans[k].was={m:old.m,pulled:old.pulled||null};carryOver(k,mid)}
 // an added ingredient that is really the meat (a freezer item like "Bacon", or just "beef") becomes the meal's protein,
 // so freezer pulls, the to-do list and the grocery list treat it like any other meat
@@ -569,8 +569,10 @@ function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new S
   const has=new Set([...Object.keys(GRP).filter(g=>GRP[g].test(n+' '+[...mi].join(' '))),...[...chosen].map(sideOf).filter(Boolean).map(kind).filter(Boolean)]);
   const dup=x=>x.ing.every(i=>mi.has(i.toLowerCase()))||n.includes(x.n.split(' ')[0].toLowerCase().replace(/s$/,''))||has.has(kind(x));
   [...SIDES.map(x=>x.id),...Object.keys(S.sides||{})].forEach(id=>bump(id,0));
+  // the meal's usual sides go to the top of the list, but are never ticked automatically
+  const usual=new Set((m.sides||[]).filter(sideOf));usual.forEach(id=>bump(id,1000));
   Object.keys(sc).forEach(id=>{const a=S.R[id];if(a){const av=a.reduce((x,y)=>x+y,0)/a.length;sc[id]+=(av-3)*1.5}});
-  return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>(dup(sideOf(a))-dup(sideOf(b)))||sc[b]-sc[a])}
+  return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>((usual.has(b)-usual.has(a))||(dup(sideOf(a))-dup(sideOf(b))))||sc[b]-sc[a])}
 // the family's own copy of a side (built-in ones get copied the first time they're changed)
 function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch)}
 const sideNames=pl=>(pl&&pl.sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);
@@ -831,7 +833,7 @@ function mealBody(id,k,sel){
   h+='<label class="f">Name</label><input data-a2="eName" data-m="'+id+'" class="enm" value="'+esc(m.n)+'" placeholder="e.g. Jambalaya" style="width:100%;font-weight:700">';
   {const st=!m.ing.length&&starterFor(m.n);if(st)h+='<div class="card alert" style="margin-top:12px"><b>Starting list for '+esc(m.n)+'</b><div class="small" style="margin:4px 0 8px">'+esc(st.ing.join(', '))+' · '+esc(st.pr.join(' or '))+' · '+(st.q==='Q'?'Quick':'Long')+'</div><button class="pri" data-a="starter" data-m="'+id+'">Use this starting list</button></div>'}
   if(sel&&!m.ev&&!m.rest){}else if(!k&&!m.ev&&!m.rest&&m.n&&tab==='meals'&&mealInv)h+=mealSidesBox(id);
-  const sids=((sel?pl&&pl.sides:m.sides)||[]).filter(sideOf),sideNm=new Set(sids.map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
+  const sids=((sel?pl&&pl.sides:[])||[]).filter(sideOf),sideNm=new Set(((sel?sids:m.sides)||[]).filter(sideOf).map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
   // each side's ingredients, under the side's name; ✕ there changes that side (for every meal it goes with)
   const addBox=(to,label,btn,mid)=>addOpen===(to||'main')?'<form class="row ingadd" data-m="'+(mid||id)+'"'+(to&&to[0]!=='_'?' data-to="'+to+'"':'')+' style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+esc(label)+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'<button class="link addl" data-a="addOpen" data-g="'+(to||'main')+'">＋ '+esc(btn||label.replace('…',''))+'</button>';
   const mainForm=addBox('',sids.length?'Add to '+m.n+'…':'Add an ingredient…');
@@ -866,8 +868,6 @@ function mealBody(id,k,sel){
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
     mainForm+sideGroups((i,x)=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span>'+x+'</div>');
   if(!sel&&sids.length)h=h.replace('<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>','<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div><div class="sideg">'+esc(m.n)+' <span>main</span></div>');
-  h+=(k?'':
-    '<details style="margin-top:8px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="5" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button></details>');
   h+='</details>';
   }
   // recipe: a link (opens a clean, stay-awake view) or a photo
@@ -892,7 +892,7 @@ function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),ope
     h+='<div class="sideadd">'+all.map(s=>'<button data-a="msideAdd" data-m="'+id+'" data-s="'+s+'">＋ '+esc(sideOf(s).n)+'</button>').join('')+'</div><form class="row sideform" data-m="'+id+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}
   else h+='<button class="link sidemore" data-a="sideMore" data-k="m:'+id+'">＋ Add a side</button>';
   if(movable.length)h+='<div class="sideadd" style="margin-top:8px"><span class="small">Side or main? ⇡ moves it to sides, ✕ keeps it with the main.</span>'+movable.map(i=>'<span class="sidec mv"><button data-a="ingToSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Move '+esc(i)+' to sides">⇡ '+esc(i)+'</button><button data-a="notSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Keep '+esc(i)+' with the main">✕</button></span>').join('')+'</div>';
-  return h+'<div class="small mut" style="margin-top:6px">Usual sides get added each time this meal is picked.</div></div>'}
+  return h+'<div class="small mut" style="margin-top:6px">Usual sides show first when you pick sides for this meal.</div></div>'}
 // a dish's recipe inside its block on a night: open it, or add one (a link or a photo)
 const dishName=id=>(MM[id]||sideOf(id)||{}).n||'Recipe';
 function recArea(id){const src=S.src[id]||{},imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
@@ -1228,8 +1228,7 @@ function vMW(){if(mw.kind==='rest')return vRestKiosk();const main=mw.kind==='mai
       next='<button class="pri wnext" data-a="mwStep" data-v="3"'+(mw.cat?'':' disabled')+'>Next ›</button>'}}
   else if(st===3){h+='<h1 class="wq">What goes in it?</h1><div class="small mut" style="margin:-6px 2px 10px">These are what show up to check off and to put on the grocery list.</div>';
     h+=(mw.ing.length?'<div class="sidech">'+mw.ing.map((i,ix)=>'<span class="sidec">'+esc(i)+'<button data-a="mwIngDel" data-i="'+ix+'" aria-label="Remove '+esc(i)+'">✕</button></span>').join('')+'</div>':'<div class="small mut" style="margin:6px 2px 10px">Nothing yet.</div>')+
-      '<form id="mwif" class="row" style="flex-wrap:nowrap"><input id="mwi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'+
-      '<details style="margin-top:10px"><summary class="small">Paste a whole list</summary><textarea id="mwp" rows="5" placeholder="One per line"></textarea><button style="margin-top:6px" data-a="mwPaste">Add these</button></details>';
+      '<form id="mwif" class="row" style="flex-wrap:nowrap"><input id="mwi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
     next='<button class="pri wnext" data-a="mwStep" data-v="4">'+(mw.ing.length?'Next ›':'Skip ›')+'</button>'}
   else if(st===4&&main){h+='<h1 class="wq">Usually served with?</h1><div class="small mut" style="margin:-6px 2px 10px">Picked automatically each time you plan it. You can change them on the night.</div>';
     const cats=[['sug','Goes well'],['salad','Salads'],['veg','Veggies'],['starch','Potatoes & rice'],['bread','Breads'],['other','Other']];
@@ -1445,7 +1444,7 @@ document.addEventListener('click',e=>{
     case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;if(wz.edit==='time'){wzFinish();return}wz.step='review';scrollTo(0,0);break}
     case'wzWhere':if(wz.where!==d.v){wz.where=d.v;wz.m=null;wz.sides=[]}wz.step='main';wz.more={};scrollTo(0,0);break;
     case'wzMore':wz.more[d.v]=1;break;
-    case'wzMain':{const m=MM[d.m];if(wz.edit==='main'){wz.m=d.m;if(m.rest)wz.sides=[];wzFinish();return}if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
+    case'wzMain':{const m=MM[d.m];if(wz.edit==='main'){wz.m=d.m;if(m.rest)wz.sides=[];wzFinish();return}if(wz.m!==d.m){wz.m=d.m;wz.sides=[]}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
     case'wzMo':wz.mo=(wz.mo||0)+(+d.v);break;
     case'wzCal':wz.cal=!wz.cal;if(wz.cal){const d0=parse(wz.k||TODAY);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
     case'wzSide':wz.sides=wz.sides.includes(d.s)?wz.sides.filter(x=>x!==d.s):[...wz.sides,d.s];break;
@@ -1814,7 +1813,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=251;
+const APP_V=252;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
