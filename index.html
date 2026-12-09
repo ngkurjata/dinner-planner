@@ -58,6 +58,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
 .dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
+.sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -317,7 +318,7 @@ function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1
 const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
-let afterPick=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let afterPick=null,sideEd=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
 // which family this phone is signed into; the original (legacy) family keeps its old cache key
 let HH=null;try{HH=JSON.parse(localStorage.getItem('dinnerHH'))}catch(e){}
 const LEG=()=>!HH||HH.legacy;
@@ -489,7 +490,7 @@ const SIDES=[['rice','Rice','Rice'],['mash','Mashed potatoes','Potatoes|Butter|M
   ['broc','Broccoli','Broccoli'],['beans','Green beans','Green beans'],['corn','Corn','Corn'],['peas','Peas','Frozen peas'],['carrots','Carrots','Carrots'],['rveg','Roasted veggies','Zucchini|Bell pepper|Onion'],
   ['asp','Asparagus','Asparagus'],['chips','Chips & salsa','Tortilla chips|Salsa'],['fruit','Fruit','Fruit'],['naan','Naan','Naan']].map(([id,n,ing])=>({id,n,ing:ing.split('|')}));
 const SIDEM=Object.fromEntries(SIDES.map(x=>[x.id,x]));
-const sideOf=id=>(S.sides||{})[id]||SIDEM[id]||null;
+const sideOf=id=>{const x=(S.sides||{})[id]||SIDEM[id]||null;return x&&!x.gone?x:null};
 const PAIR=[[/steak|roast|tender|prime rib|brisket|meatloaf|shep|chops|loin/,['mash','bakedp','roastp','caesar','beans','corn','asp']],
   [/burger|sandw|wrap|blt|smokies|hot ?dog|pulled|panini|melt/,['fries','chips','slaw','garden','fruit']],
   [/pasta|alfredo|spag|tortell|lasagn|penne|mac |ravioli|carbonara|rotini|fettuc/,['caesar','gbread','garden','broc']],
@@ -776,7 +777,7 @@ function mealSidesBox(id){const m=MM[id],chosen=(m.sides||[]).filter(sideOf),ope
   const SIDEY=/^(baby |mini |red |yukon )?(potato(es)?|carrots?|corn( on the cob)?|broccoli|green beans|peas|frozen peas|rice|asparagus|coleslaw( mix)?|garlic bread|dinner rolls|caesar salad( kit)?|salad|garden salad|fries|frozen fries|fruit|naan|mixed veg(etables)?|frozen mixed veg|applesauce|perogies|cauliflower|brussels sprouts|zucchini|baked beans)$/i;
   const cov=new Set(chosen.flatMap(s=>[sideOf(s).n,...sideOf(s).ing]).map(x=>x.toLowerCase())),movable=m.ing.filter(i=>SIDEY.test(i.trim())&&!(m.notSide||[]).includes(i)&&!cov.has(i.toLowerCase()));
   let h='<div class="sidesbox"><h3 class="sech">Usual sides</h3>'+(chosen.length?'<div class="sidech">'+chosen.map(s=>'<span class="sidec">'+esc(sideOf(s).n)+'<button data-a="msideDel" data-m="'+id+'" data-s="'+s+'" aria-label="Remove '+esc(sideOf(s).n)+'">✕</button></span>').join('')+'</div>':'');
-  if(open){const all=[...SIDES.map(x=>x.id),...Object.keys(S.sides||{})].filter(s=>!chosen.includes(s));
+  if(open){const all=[...new Set([...SIDES.map(x=>x.id),...Object.keys(S.sides||{})])].filter(s=>sideOf(s)&&!chosen.includes(s));
     h+='<div class="sideadd">'+all.map(s=>'<button data-a="msideAdd" data-m="'+id+'" data-s="'+s+'">＋ '+esc(sideOf(s).n)+'</button>').join('')+'</div><form class="row sideform" data-m="'+id+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}
   else h+='<button class="link sidemore" data-a="sideMore" data-k="m:'+id+'">＋ Add a side</button>';
   if(movable.length)h+='<div class="sideadd" style="margin-top:8px"><span class="small">Side or main? ⇡ moves it to sides, ✕ keeps it with the main.</span>'+movable.map(i=>'<span class="sidec mv"><button data-a="ingToSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Move '+esc(i)+' to sides">⇡ '+esc(i)+'</button><button data-a="notSide" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Keep '+esc(i)+' with the main">✕</button></span>').join('')+'</div>';
@@ -833,7 +834,8 @@ function vMeals(){
   if(!inv)h+='<div style="text-align:center;margin-top:8px"><button class="daybtn" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'"><span class="small">Planning for</span><b>📅 '+esc(dlabel(k))+' <span aria-hidden="true">'+(mealDayOpen?'▴':'▾')+'</span></b></button></div>';
   if(mealDayOpen&&!inv)h+=calPick(k,'mealDay','',1);
   h+='<div class="seg" role="tablist"><button role="tab" aria-selected="'+!out+'" class="'+(out?'':'on')+'" data-a="mealMode" data-v="home">🏠 At Home</button><button role="tab" aria-selected="'+out+'" class="'+(out?'on':'')+'" data-a="mealMode" data-v="out">🍴 Eat Out</button></div>';
-  h+='<div style="text-align:center;margin-top:8px">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':'<button class="addsm" data-a="addMeal">＋ Meal</button>')+'</div>';
+  h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(out?'<button class="addsm" data-a="restAddToggle">＋ Restaurant</button>':'<button class="addsm" data-a="addMeal">＋ Main</button>'+(inv?'<button class="addsm" data-a="sideNew">＋ Side</button>':''))+'</div>';
+  if(inv&&!out&&sideEd)h+=vSideEd();
   if(out&&restAddOpen)h+='<form id="restadd2" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input id="rname2" placeholder="Name, e.g. Bin 42" autocomplete="off" style="flex:2;min-width:0"><input id="rcity2" placeholder="City" autocomplete="off" style="flex:1;min-width:0" value="'+esc(lastCity())+'"></div><button class="pri" type="submit" style="width:100%;margin-top:8px">Add restaurant</button></form>';
   h+='<input id="mealq" type="search" placeholder="Search '+list.length+' '+(out?'restaurants':'meals')+'…" autocomplete="off" style="width:100%;margin:8px 0 2px"></div>';
   if(out&&!list.length)h+='<div class="small mut" style="margin:10px 2px">No restaurants yet. Tap ＋ Restaurant to add one.</div>';
@@ -842,8 +844,17 @@ function vMeals(){
       '<div class="moods">'+P.map(p=>{const v=rating(p.id,m.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="md mdb'+(inv||c.eaters.includes(p.id)?'':' off')+'" data-a="rate" data-p="'+p.id+'" data-m="'+m.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates '+esc(m.n)+' '+v+'. Tap to change"><span class="me">'+EMO(v)+'</span><span class="mn">'+esc(p.n)+'</span></button>'}).join('')+'</div></span></div>'+
       (neverAsk===m.id?'<div class="nevc" style="margin:6px 0 8px"><span class="sp">This will <b>PERMANENTLY DELETE</b> this '+(m.rest?'restaurant':'meal option')+' going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'}).join('')+'</div>';
   h+='<div id="mealnone" class="mut" hidden style="margin-top:10px">Nothing matches.</div>';
+  // every side the family uses, tap to change its ingredients
+  if(inv&&!out){const all=[...SIDES.map(x=>x.id),...Object.keys(S.sides||{}).filter(id=>!SIDEM[id])].map(sideOf).filter(x=>x&&!x.gone).sort((a,b)=>a.n.localeCompare(b.n));
+    h+='<details id="sidelist"'+(UI.sidesOpen?' open':'')+' style="margin-top:18px"><summary><b>Sides</b> <span class="small">'+all.length+'</span></summary>'+all.map(x=>'<div class="mrow" role="button" tabindex="0" data-a="sideEdOpen" data-s="'+x.id+'"><span class="sp"><b>'+esc(x.n)+'</b><div class="small mut">'+esc(x.ing.join(', '))+'</div></span></div>').join('')+'</details>'}
   if(gone.length)h+='<details id="hidden"'+(UI.hidOpen?' open':'')+' style="margin-top:18px"><summary><b>Deleted '+(out?'restaurants':'meals')+'</b> <span class="small">'+gone.length+'</span></summary>'+gone.map(m=>'<div class="mrow" style="cursor:default"><span class="sp mut">'+esc(m.n)+'</span>'+(permAsk===m.id?'<button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="permDel" data-m="'+m.id+'">Delete forever</button><button data-a="permAsk">Keep</button>':'<button data-a="unhide" data-m="'+m.id+'">Bring back</button><button class="link" style="color:var(--warn);margin-left:4px" data-a="permAsk" data-m="'+m.id+'">Delete</button>')+'</div>').join('')+'</details>';
   return h}
+function vSideEd(){const e=sideEd;
+  return'<div class="sideed"><h3 class="sech">'+(e.id?'Edit side':'New side')+'</h3><input id="sedn" placeholder="Side name, e.g. Perogies" value="'+esc(e.n)+'" style="width:100%" maxlength="40">'+
+    '<label class="f">Ingredients</label>'+(e.ing.length?'<div class="sidech">'+e.ing.map((i,ix)=>'<span class="sidec">'+esc(i)+'<button data-a="sedIngDel" data-i="'+ix+'" aria-label="Remove '+esc(i)+'">✕</button></span>').join('')+'</div>':'<div class="small mut" style="margin-bottom:6px">None yet. If you leave this empty, the side\'s name goes on the grocery list.</div>')+
+    '<form class="row" id="sedf" style="flex-wrap:nowrap"><input id="sedi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'+
+    '<div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button data-a="sedCancel">Cancel</button><button class="pri savebtn" data-a="sedSave">Save side</button></div>'+
+    (e.id&&!SIDEM[e.id]?'<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn)" data-a="sedDel">Delete this side</button></div>':'')+'</div>'}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   const rk=recipeK,rpl=rk&&S.plans[rk],isPlanned=!!(rpl&&rpl.m===id),rpast=rk&&(rk<TODAY||isDone(rk));
@@ -1055,6 +1066,14 @@ document.addEventListener('click',e=>{
       editMeal(d.m,{ing:m.ing.filter(j=>j!==i),sides:[...(m.sides||[]).filter(s=>s!==x.id),x.id]});break}
     case'notSide':{const m=MM[d.m];editMeal(d.m,{notSide:[...(m.notSide||[]),d.i]});break}
     case'sideIngDel':{const x=sideOf(d.s);if(x)setSide(d.s,{ing:x.ing.filter(i=>i!==d.i)});break}
+    case'sideNew':sideEd={id:null,n:'',ing:[]};setTimeout(()=>{const i=document.getElementById('sedn');if(i)i.focus()},50);break;
+    case'sideEdOpen':{const x=sideOf(d.s);if(!x)return;sideEd={id:x.id,n:x.n,ing:[...x.ing]};scrollTo(0,0);break}
+    case'sedIngDel':{sedSync();sideEd.ing.splice(+d.i,1);break}
+    case'sedCancel':sideEd=null;break;
+    case'sedDel':{if(!confirm('Delete this side?'))return;S.sides[sideEd.id]=Object.assign({},S.sides[sideEd.id],{gone:1});sideEd=null;break}
+    case'sedSave':{sedSync();const n=sideEd.n.trim();if(!n){alertMsg('Give the side a name.');return}const pend=(document.getElementById('sedi')||{}).value||'';if(pend.trim())sideEd.ing.push(pend.trim());
+      const ing=sideEd.ing.length?sideEd.ing:[n];if(sideEd.id)setSide(sideEd.id,{n,ing});else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n,ing}}
+      alertMsg(n+' saved');sideEd=null;break}
     case'msideDel':{const m=MM[d.m];editMeal(d.m,{sides:(m.sides||[]).filter(x=>x!==d.s)});break}
     case'saveMeal':{const m=MM[recipe];if(m&&!m.n){alertMsg('Give the meal a name first.');const i=document.getElementById('enm');if(i)i.focus();return}const nm=m?m.n:'';recipe=null;recipeK=null;importNote='';sideMore=null;if(history.state&&history.state.o){history.back()}render();alertMsg(nm+' saved');return}
     case'day':{const o=S.ov[d.d]=S.ov[d.d]||{};o.e=o.e||{};o.e[d.p]={Y:'Q',Q:'N',N:'Y'}[ctx(d.d).eat[d.p]];break}
@@ -1113,7 +1132,7 @@ document.addEventListener('change',e=>{
   }
   render();
 });
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){secOpen[e.target.dataset.sec]=e.target.open;return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='evsec'){UI.evOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('sec')){secOpen[e.target.dataset.sec]=e.target.open;return}if(e.target.id==='sidelist'){UI.sidesOpen=e.target.open;saveUI();return}if(e.target.id==='recent'){UI.recentOpen=e.target.open;saveUI()}if(e.target.id==='evsec'){UI.evOpen=e.target.open;saveUI()}if(e.target.id==='hidden'){UI.hidOpen=e.target.open;saveUI()}if(e.target.id==='gotlist'){UI.gotOpen=e.target.open;saveUI()}},true);
 document.getElementById('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){open=recipe=null;render()}});
 // ---------- shared storage (Supabase) ----------
 const SB_URL='https://ocnadquwtochpjcfyqbp.supabase.co',SB_KEY='sb_publishable_NAF_zaQVYAtBOI9ZgrjP6A_VG5Q08gD';
@@ -1366,7 +1385,9 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
     S.custom.push(o);addMeal(o);S.src[o.id]={url:data.url||url};recipe=o.id;render();
     if(!data.found){importNote='Couldn\'t find recipe details on that page. The link is saved. Paste the ingredients into the box below and tap Tidy and add.';render()}}
   catch(e){msg.textContent='Couldn\'t import that link. Check your connection and try again.'}}
-document.addEventListener('submit',e=>{if(e.target.classList.contains('sideform')){e.preventDefault();const k=e.target.dataset.k,mid=e.target.dataset.m,n=e.target.querySelector('.sidename').value.trim(),pl=k&&S.plans[k];if(!n||(!pl&&!mid))return;
+function sedSync(){const n=document.getElementById('sedn');if(n&&sideEd)sideEd.n=n.value}
+document.addEventListener('submit',e=>{if(e.target.id==='sedf'){e.preventDefault();sedSync();const i=document.getElementById('sedi'),v=i.value.trim();if(v&&!sideEd.ing.includes(v))sideEd.ing.push(v);render();const j=document.getElementById('sedi');if(j)j.focus();return}
+  if(e.target.classList.contains('sideform')){e.preventDefault();const k=e.target.dataset.k,mid=e.target.dataset.m,n=e.target.querySelector('.sidename').value.trim(),pl=k&&S.plans[k];if(!n||(!pl&&!mid))return;
     let x=SIDES.find(x=>x.n.toLowerCase()===n.toLowerCase())||Object.values(S.sides||{}).find(x=>x.n.toLowerCase()===n.toLowerCase());if(!x){x={id:'x'+Date.now().toString(36),n:n.slice(0,40),ing:[n.slice(0,40)]};(S.sides=S.sides||{})[x.id]=x}
     if(mid){editMeal(mid,{sides:[...(MM[mid].sides||[]).filter(i=>i!==x.id),x.id]});sideMore=null;render();return}
     pl.sides=[...(pl.sides||[]).filter(i=>i!==x.id),x.id];const hm=(S.sideHist=S.sideHist||{})[pl.m]=(S.sideHist[pl.m]||{});hm[x.id]=(hm[x.id]||0)+1;sideMore=null;render();return}
@@ -1404,7 +1425,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=200;
+const APP_V=201;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
