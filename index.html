@@ -337,7 +337,11 @@ const MORE=[
 ].map(([id,n,pr,q,cut,ing,steps])=>({id,n,pr:[pr],q,c:['nate','part','k1','k2'],...(cut?{cuts:[cut]}:pr==='None'?{}:{}),ing:ing.split('|'),steps:steps.split('|'),nw:1}));
 IDEAS.push(...MORE);
 function addMeal(o){if(MM[o.id])return;M.push(o);MM[o.id]=o;if(S&&S.R&&!S.R[o.id])S.R[o.id]=P.map(()=>3)}
-function editMeal(id,patch){Object.assign(MM[id],patch);S.edit[id]=Object.assign(S.edit[id]||{},patch)}
+function editMeal(id,patch){Object.assign(MM[id],patch);S.edit[id]=Object.assign(S.edit[id]||{},patch);if(byHand()&&MM[id].n&&!(typeof newMain!=='undefined'&&newMain&&newMain.id===id))logAct('edited '+MM[id].n,'edit:'+id)}
+// activity entries for things people do by hand (not app housekeeping); repeated edits of the same thing within 20 min are one entry
+const byHand=()=>!!(window.event&&window.event.isTrusted);
+function logAct(txt,key){if(!S)return;S.log=S.log||[];const t=Date.now(),me=UI.me||null;let x=null;for(let q=S.log.length-1;q>=0;q--){const e=S.log[q];if(e.key===key&&e.by===me&&t-e.t<20*6e4){x=e;break}}
+  if(x){x.t=t;x.txt=txt}else S.log.push({id:t.toString(36)+'a',t,by:me,txt,key});S.log=S.log.slice(-40)}
 // ratings 5 Love / 3 OK / 1 No — nate, part, k1, k2 (sample)
 const R0={caesar:[5,5,3,3],pastasal:[3,5,1,3],chops:[5,3,5,3],loin:[5,5,3,3],burgers:[5,3,5,5],chburg:[3,5,3,3],smokies:[3,1,5,5],ribs:[5,5,5,3],roast:[5,5,3,1],barley:[5,5,1,3],jamb:[5,3,1,3],thai:[3,5,3,1],chili:[5,3,3,5],taco:[5,5,5,5],wraps:[3,3,5,5],fajitas:[5,5,5,3],cabbage:[5,5,1,3],alfredo:[3,5,5,5],blt:[5,5,3,5],sandw:[5,5,3,3],stirfry:[5,5,3,3],fried:[5,3,5,5],pizza:[3,3,5,5],steak:[5,5,5,3]};
 const patE=o=>Object.fromEntries(Object.entries(o).map(([p,a])=>[p,a.map(c=>c==='A'?'N':c==='Q'?'Q':'Y')]));
@@ -588,7 +592,7 @@ function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new S
   Object.keys(sc).forEach(id=>{const a=S.R[id];if(a){const av=a.reduce((x,y)=>x+y,0)/a.length;sc[id]+=(av-3)*1.5}});
   return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>{const dp=id=>!learned[id]&&!usual.has(id)&&dup(sideOf(id));return(usual.has(b)-usual.has(a))||(dp(a)-dp(b))||sc[b]-sc[a]})}
 // the family's own copy of a side (built-in ones get copied the first time they're changed)
-function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch)}
+function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch);if(byHand())logAct('edited '+S.sides[id].n,'edit:'+id)}
 const sideNames=pl=>(pl&&pl.sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);
 function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],em=m.ev&&pl.em&&MM[pl.em],items=[...(em?em.ing:[]),...m.ing.filter(i=>!(em&&em.ing.some(j=>j.toLowerCase()===i.toLowerCase())))];if(pl.pr&&pl.pr!=='None'&&!items.some(i=>i.toLowerCase()===pl.pr.toLowerCase()))items.unshift(pl.pr);
   (pl.sides||[]).forEach(id=>{const x=sideOf(id);if(x)(x.ing.length?x.ing:[x.n]).forEach(i=>{if(!items.some(j=>j.toLowerCase()===i.toLowerCase()))items.push(i)})});return items}
@@ -1413,8 +1417,8 @@ document.addEventListener('click',e=>{
     case'doneUndo':{const pl=S.plans[doneUndo];if(pl){unuseCut(doneUndo);delete pl.done;delete pl.o}doneUndo=null;document.getElementById('toast').hidden=true;break}
     case'neverAsk':neverAsk=neverAsk===d.m?null:d.m;break;
     case'neverNo':neverAsk=null;break;
-    case'hideSide':{neverAsk=null;const x=sideOf(d.s);if(!x)break;(S.sides=S.sides||{})[d.s]=Object.assign({id:d.s,n:x.n,ing:[...x.ing]},S.sides[d.s]||{},{gone:1});alertMsg(x.n+' deleted');break}
-    case'hideMeal':{neverAsk=null;if(MM[d.m]&&MM[d.m].ev)for(const[k,pl]of Object.entries(S.plans))if(pl.m===d.m)delete S.plans[k];if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
+    case'hideSide':{neverAsk=null;const x=sideOf(d.s);if(!x)break;logAct('deleted '+x.n+' from the sides','del:'+d.s);(S.sides=S.sides||{})[d.s]=Object.assign({id:d.s,n:x.n,ing:[...x.ing]},S.sides[d.s]||{},{gone:1});alertMsg(x.n+' deleted');break}
+    case'hideMeal':{neverAsk=null;if(MM[d.m]&&MM[d.m].ev)for(const[k,pl]of Object.entries(S.plans))if(pl.m===d.m)delete S.plans[k];if(recipe===d.m){recipe=null;recipeK=null}S.hide=S.hide||{};S.hide[d.m]=1;if(exp===d.m)exp=false;const nm=MM[d.m].n;logAct('deleted '+nm+' from Meal Options','del:'+d.m);const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' deleted</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'todoChk':{const pl=S.plans[k];if(!pl)break;
       if(pl.pulled){const u=pl.pulled;if(u.moved){const f=S.fz.find(x=>x.id===u.fid);if(f){f.c++;f.f=Math.max(0,(f.f||0)-1)}}delete pl.pulled;break}
       const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:d.n||(f?f.n:pl.pr),moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
@@ -1439,7 +1443,7 @@ document.addEventListener('click',e=>{
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
     case'newItem':{const n=document.getElementById('fzN').value.trim(),c=Math.max(1,parseInt(document.getElementById('fzC').value)||1);if(!n)return;const r=item(n,document.getElementById('fzP').value);if(d.v==='fz'){r.c+=c;r.rec=TODAY}else r.f=(r.f||0)+c;break}
     case'srcSave':{let u=document.getElementById('srcUrl').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;if(!/^https?:\/\/\S+\.\S+/i.test(u)){alertMsg('That doesn\'t look like a link.');return}
-      S.src[d.m]=S.src[d.m]||{};S.src[d.m].url=u;delete S.src[d.m].view;linkAsk=null;fetchView(d.m);break}
+      S.src[d.m]=S.src[d.m]||{};S.src[d.m].url=u;logAct('added a recipe link to '+dishName(d.m),'rec:'+d.m);delete S.src[d.m].view;linkAsk=null;fetchView(d.m);break}
     case'recAsk':recAsk=d.m||null;if(e.target.closest('label'))return;break;
     case'linkAsk':recAsk=null;linkAsk=d.m||null;if(linkAsk)setTimeout(()=>{const i=document.getElementById('srcUrl');if(i)i.focus()},50);break;
     case'recOpen':openViewer(d.m,'link');return;
@@ -1469,7 +1473,7 @@ document.addEventListener('click',e=>{
     case'sedCancel':sedClose();break;
     case'sedDel':{if(!confirm('Delete this side forever?'))return;(S.sides=S.sides||{})[sideEd.id]=Object.assign({},sideOf(sideEd.id),S.sides[sideEd.id]||{},{gone:1});sedClose();break}
     case'sedSave':{sedSync();const n=sideEd.n.trim();if(!n){alertMsg('Give the side a name.');const i=document.getElementById('sedn');if(i)i.focus();return}const pend=(document.getElementById('sedi')||{}).value||'';if(pend.trim()&&!sideEd.ing.includes(pend.trim()))sideEd.ing.push(pend.trim());
-      const id=sideEd.id,ing=[...sideEd.ing],ret=sideEd.ret;if(sideEd.saved)setSide(id,{n,ing});else{const lo=n.toLowerCase();(S.sides=S.sides||{})[id]={id,n,ing,cat:/salad|slaw/.test(lo)?'salad':/potato|fries|rice|tots|mac|perog/.test(lo)?'starch':/bread|roll|naan|bun|biscuit/.test(lo)?'bread':/bean|broc|carrot|corn|pea|asparag|veg|squash|cauli|sprout|green/.test(lo)?'veg':'other'}}
+      const id=sideEd.id,ing=[...sideEd.ing],ret=sideEd.ret;if(sideEd.saved)setSide(id,{n,ing});else{logAct('added '+n+' to the sides','new:'+id);const lo=n.toLowerCase();(S.sides=S.sides||{})[id]={id,n,ing,cat:/salad|slaw/.test(lo)?'salad':/potato|fries|rice|tots|mac|perog/.test(lo)?'starch':/bread|roll|naan|bun|biscuit/.test(lo)?'bread':/bean|broc|carrot|corn|pea|asparag|veg|squash|cauli|sprout|green/.test(lo)?'veg':'other'}}
       sedClose();if(ret==='wiz'&&wz&&!wz.sides.includes(id))wz.sides=[...wz.sides,id];alertMsg(n+' saved');break}
     case'blkTog':blkOpen[d.g]=!blkOpen[d.g];break;
     case'addOpen':addOpen=d.g;setTimeout(()=>{const i=document.querySelector('.ingadd .ingname,.evdish .evdn,#sedi');if(i)i.focus()},50);break;
@@ -1518,7 +1522,7 @@ document.addEventListener('click',e=>{
     case'wzSide':wz.sides=wz.sides.includes(d.s)?wz.sides.filter(x=>x!==d.s):[...wz.sides,d.s];break;
     case'wzDone':wzFinish();return
     case'msideDel':{const m=MM[d.m];editMeal(d.m,{sides:(m.sides||[]).filter(x=>x!==d.s)});break}
-    case'saveMeal':{const m=MM[recipe];if(m&&!m.n){alertMsg('Give the meal a name first.');const i=document.getElementById('enm');if(i)i.focus();return}if(newMain&&m&&newMain.id===m.id){const nm=newMain;newMain=null;recipe=nm.back.recipe;recipeK=nm.back.recipeK;open=nm.back.open;if(nm.ret==='wiz'&&wz){recipe=null;recipeK=null;useNewMain(m.id)}render();alertMsg(m.n+' saved');return}if(editBack){recipe=editBack.m;recipeK=editBack.k;editBack=null;render();alertMsg(m.n+' saved');return}const nm=m?m.n:'';recipe=null;recipeK=null;importNote='';sideMore=null;if(history.state&&history.state.o){history.back()}render();alertMsg(nm+' saved');return}
+    case'saveMeal':{const m=MM[recipe];if(m&&!m.n){alertMsg('Give the meal a name first.');const i=document.getElementById('enm');if(i)i.focus();return}if(newMain&&m&&newMain.id===m.id){const nm=newMain;newMain=null;logAct('added '+m.n+' to Meal Options','new:'+m.id);recipe=nm.back.recipe;recipeK=nm.back.recipeK;open=nm.back.open;if(nm.ret==='wiz'&&wz){recipe=null;recipeK=null;useNewMain(m.id)}render();alertMsg(m.n+' saved');return}if(editBack){recipe=editBack.m;recipeK=editBack.k;editBack=null;render();alertMsg(m.n+' saved');return}const nm=m?m.n:'';recipe=null;recipeK=null;importNote='';sideMore=null;if(history.state&&history.state.o){history.back()}render();alertMsg(nm+' saved');return}
     case'day':{const o=S.ov[d.d]=S.ov[d.d]||{};o.e=o.e||{};o.e[d.p]={Y:'Q',Q:'N',N:'Y'}[ctx(d.d).eat[d.p]];break}
     case'dayc':{const o=S.ov[d.d]=S.ov[d.d]||{};o.c=o.c||{};o.c[d.p]=!ctx(d.d).ck[d.p];break}
     case'pat':S.pe[d.p][+d.d]={Y:'Q',Q:'N',N:'Y'}[S.pe[d.p][+d.d]];break;
@@ -1775,8 +1779,8 @@ async function uploadFile(id,file,kind){if(!sb)return;uploading=id;render();
   const{error}=await sb.storage.from('dinner-files').upload(path,f,{contentType:f.type,upsert:false});uploading='';
   if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
   S.src[id]=S.src[id]||{};
-  if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};render();alertMsg('Photo saved to '+dishName(id));return}
-  const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+dishName(id))}
+  if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};logAct('added a photo of '+dishName(id),'pic:'+id);render();alertMsg('Photo saved to '+dishName(id));return}
+  const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];logAct('added a recipe photo to '+dishName(id),'rec:'+id);render();alertMsg('Photo saved to '+dishName(id))}
 let vwake=null;
 async function viewWake(on){try{if(on&&viewer&&document.visibilityState==='visible'&&!vwake&&'wakeLock' in navigator){vwake=await navigator.wakeLock.request('screen');vwake.addEventListener('release',()=>{vwake=null})}else if(!on&&vwake){const w=vwake;vwake=null;await w.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&viewer)viewWake(true)});
@@ -1850,7 +1854,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='mwif'){e.preventDefault
   if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
   if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim(),to=e.target.dataset.to||'';ingTo=to;if(!n)return;
     if(to){const x=sideOf(to);if(x&&!x.ing.some(i=>i.toLowerCase()===n.toLowerCase()))setSide(to,{ing:[...x.ing,n]});render();const ni=document.querySelector('.ingadd[data-to="'+to+'"] .ingname');if(ni)ni.focus();return}if(!asProtein(id,n)&&!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
-  if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};document.getElementById('gname').value='';render();const g=document.getElementById('gname');g.focus();setTimeout(()=>g.scrollIntoView({block:'nearest'}),250)});
+  if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};logAct('added '+n+' to the grocery list','g:'+id);document.getElementById('gname').value='';render();const g=document.getElementById('gname');g.focus();setTimeout(()=>g.scrollIntoView({block:'nearest'}),250)});
 document.getElementById('lswap').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
 document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('lerr'),up=e.target.dataset.m==='up',email=document.getElementById('le').value.trim(),password=document.getElementById('lp').value;
   if(up){if(password.length<8){err.textContent='Use at least 8 characters for your password.';return}err.textContent='Creating your account…';
@@ -1881,7 +1885,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=276;
+const APP_V=277;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
