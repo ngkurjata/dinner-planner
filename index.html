@@ -86,6 +86,11 @@ body:has(.wbar) #view{padding-bottom:96px}
 .wcard2 img{width:calc(100% + 32px);margin:-16px -16px 8px;height:110px;object-fit:cover}.wcn{font-size:20px;font-weight:800;position:relative;z-index:1}.wcs{font-size:14px;color:var(--mut);position:relative;z-index:1}
 .wcard2.quick::after{content:'⚡';position:absolute;right:10px;bottom:-14px;font-size:72px;opacity:.12;pointer-events:none}.wcard2.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 .wtile.time b{font-size:24px}.wtile.big{min-height:150px}.wtile.big b{font-size:24px}
+.bcal{border:2px solid var(--line);border-radius:18px;padding:10px}.bcalh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.bcalh b{font-size:20px}.bcnav{min-width:52px;min-height:48px;font-size:26px;border-radius:12px}.bcnav[disabled]{opacity:.3}
+.bcgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.bcw{text-align:center;font-size:13px;font-weight:700;color:var(--mut);padding:4px 0}
+.bcd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:2px;border-radius:12px;border:0;background:none;color:var(--ink);min-width:0}.bcd b{font-size:19px}.bcd i{font-style:normal;font-size:10px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcd.today{box-shadow:inset 0 0 0 2px var(--acc)}.bcd.today b{color:var(--acc)}.bcd.has{background:var(--line)}.bcd.old{opacity:.5}.bcd.off{color:var(--mut);opacity:.3;display:flex;align-items:center;justify-content:center;min-height:58px;font-size:17px}
+.wtime{width:100%;justify-content:center;text-align:center;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:800}.wtime.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}.wtime span{color:var(--acc)}.wtimes{gap:8px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -1037,11 +1042,16 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(k?esc(rel(k)):'')+(wz.m&&MM[wz.m]?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
     '<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>';
   const pv=wzPrev(st);let next='',back=pv?'<button class="wback" data-a="wzStep" data-v="'+pv+'">‹ Back</button>':'<span></span>';
-  if(st==='night'){h+='<h1 class="wq">Which night?</h1>';const ks=[];for(let d=isDone(TODAY)?1:0;d<14&&ks.length<8;d++)ks.push(add(d));
-    h+=wizTiles(ks.map(kk=>{const pl=S.plans[kk],has=pl&&(pl.t||(pl.m&&MM[pl.m]));const x=parse(kk);return'<button class="wtile'+(has?' dim':'')+'" data-a="wzDay" data-k="'+kk+'"><b>'+esc(diff(TODAY,kk)<2?rel(kk):WD[x.getDay()])+'</b><span>'+MO[x.getMonth()]+' '+x.getDate()+'</span>'+(has?'<em>'+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t)+'</em>':'<em class="free">Open</em>')+'</button>'}).concat(['<button class="wtile" data-a="wzCal"><b>Another date</b><span>Pick from a calendar</span></button>']));
-    if(wz.cal)h+=calPick(k||TODAY,'wzDay','',1)}
-  else if(st==='time'){const cur=dinMin(k),opts=[990,1020,1050,1080,1110,1140,1170];if(!opts.includes(cur))opts.push(cur),opts.sort((a,b)=>a-b);
-    h+='<h1 class="wq">What time?</h1>'+wizTiles(opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtile time'+(v===cur?' sel':'')+'" data-a="wzTime" data-v="'+v+'"><b>'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+'</b><span>'+(hh<12?'AM':'PM')+'</span></button>'}))}
+  if(st==='night'){
+    // a big month calendar; days with a dinner already show it underneath
+    const t0=parse(TODAY),base=new Date(t0.getFullYear(),t0.getMonth()+(wz.mo||0),1),y=base.getFullYear(),mo=base.getMonth(),first=base.getDay(),days=new Date(y,mo+1,0).getDate(),lo=add(-PAST_DAYS);
+    h+='<h1 class="wq">Which night?</h1><div class="bcal"><div class="bcalh"><button class="bcnav" data-a="wzMo" data-v="-1"'+((wz.mo||0)<=0&&key(base)<=lo?' disabled':'')+' aria-label="Previous month">‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button class="bcnav" data-a="wzMo" data-v="1" aria-label="Next month">›</button></div>'+
+      '<div class="bcgrid">'+['S','M','T','W','T','F','S'].map(x=>'<span class="bcw">'+x+'</span>').join('')+'<span></span>'.repeat(first);
+    for(let dd=1;dd<=days;dd++){const kk=key(new Date(y,mo,dd)),pl=S.plans[kk],has=pl&&(pl.t||(pl.m&&MM[pl.m])),past=kk<lo,old=kk<TODAY;
+      h+=past?'<span class="bcd off">'+dd+'</span>':'<button class="bcd'+(kk===TODAY?' today':'')+(has?' has':'')+(old?' old':'')+'" data-a="wzDay" data-k="'+kk+'" aria-label="'+esc(rel(kk))+(has?', has '+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t):'')+'"><b>'+dd+'</b>'+(has?'<i>'+esc((pl.m&&MM[pl.m]?MM[pl.m].n:pl.t).split(' ')[0])+'</i>':'')+'</button>'}
+    h+='</div></div><div class="small mut" style="margin:8px 2px">Days with a dinner already planned show its name. Picking one of those replaces it.</div>'}
+  else if(st==='time'){const cur=dinMin(k),opts=[];for(let v=930;v<=1230;v+=30)opts.push(v);if(!opts.includes(cur)){opts.push(cur);opts.sort((a,b)=>a-b)}
+    h+='<h1 class="wq">What time?</h1><div class="wlist wtimes">'+opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtime'+(v===cur?' sel':'')+(v===1020?' mid':'')+'" data-a="wzTime" data-v="'+v+'">'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+' '+(hh<12?'AM':'PM')+(v===cur?' <span>✓</span>':'')+'</button>'}).join('')+'</div>'}
   else if(st==='where'){h+='<h1 class="wq">Eating at home or going out?</h1>'+wizTiles(['<button class="wtile big'+(wz.where==='home'?' sel':'')+'" data-a="wzWhere" data-v="home"><b>At home</b><span>Cook something</span></button>','<button class="wtile big'+(wz.where==='out'?' sel':'')+'" data-a="wzWhere" data-v="out"><b>Eat out</b><span>Pick a restaurant</span></button>'])}
   else if(st==='main'){const out=wz.where==='out',list=out?restRecs(k).map(x=>x.m):recs(k,999).map(x=>x.m),lim=wz.more.main?list.length:12;
     h+='<h1 class="wq">'+(out?'Where to?':'What\'s for dinner?')+'</h1><div class="small mut" style="margin:-6px 2px 12px">Best picks first, based on what everyone likes and what you\'ve had lately.</div>';
@@ -1118,7 +1128,7 @@ async function mwImport(){mwSync();let u=mw.link;if(!u)return;if(!/^https?:\/\//
   catch(e){mw.msg='Couldn\'t reach that link just now.';render()}}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
@@ -1282,12 +1292,13 @@ document.addEventListener('click',e=>{
       else{tab=r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' saved');return}
     case'wzCancel':wz=null;tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}break;
-    case'wzStep':wz.step=d.v;wz.cal=false;scrollTo(0,0);break;
-    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step='time';scrollTo(0,0);break;
+    case'wzStep':wz.step=d.v;wz.timeScrolled=0;wz.cal=false;scrollTo(0,0);break;
+    case'wzDay':wz.k=k;wz.cal=false;allEat(k);wz.step='time';wz.timeScrolled=0;scrollTo(0,0);break;
     case'wzTime':{const o=S.ov[wz.k]=S.ov[wz.k]||{};o.dt=+d.v;wz.step=wz.m?'review':'where';scrollTo(0,0);break}
     case'wzWhere':if(wz.where!==d.v){wz.where=d.v;wz.m=null;wz.sides=[]}wz.step='main';wz.more={};scrollTo(0,0);break;
     case'wzMore':wz.more[d.v]=1;break;
     case'wzMain':{const m=MM[d.m];if(wz.m!==d.m){wz.m=d.m;wz.sides=(m.sides||[]).filter(sideOf)}wz.step=m.rest?'review':'sides';wz.more={};scrollTo(0,0);break}
+    case'wzMo':wz.mo=(wz.mo||0)+(+d.v);break;
     case'wzCal':wz.cal=!wz.cal;if(wz.cal){const d0=parse(wz.k||TODAY);calOff=(d0.getFullYear()-T0.getFullYear())*12+d0.getMonth()-T0.getMonth()}break;
     case'wzSide':wz.sides=wz.sides.includes(d.s)?wz.sides.filter(x=>x!==d.s):[...wz.sides,d.s];break;
     case'wzDone':{const k2=wz.k,mid=wz.m,was=S.plans[k2]&&S.plans[k2].m;choose(k2,mid);const pl=S.plans[k2];if(was&&was!==mid)pl.prev=was;
@@ -1656,7 +1667,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=212;
+const APP_V=213;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
