@@ -618,7 +618,7 @@ function timeChip(k,draft){const cur=draft?(evDraft.dt||1080):dinMin(k),opts=[];
 const planName=pl=>pl?(pl.m&&MM[pl.m]?MM[pl.m].n:(pl.w||pl.t||'Dinner')):'';
 const hasPlan=k=>{const pl=S.plans[k];return!!(pl&&(pl.m&&MM[pl.m]||pl.t))};
 function dayChip(k){const opts=[];for(let d=0;d<21;d++){const o=add(d);if(o===k||!isDone(o))opts.push(o)}if(!opts.includes(k))opts.unshift(k);
-  return'<label class="dmove"><span class="dday">'+esc(rel(k))+'</span><span class="dchev" aria-hidden="true">▾</span><select data-a2="dmove" data-k="'+k+'" aria-label="Move '+esc(planName(S.plans[k]))+' to another night">'+opts.map(o=>'<option value="'+o+'"'+(o===k?' selected':'')+'>'+esc(rel(o)+(o!==k&&hasPlan(o)?' · '+planName(S.plans[o]):''))+'</option>').join('')+'</select></label>'}
+  return'<label class="dmove"><span class="ntime">'+esc(rel(k))+'</span><select data-a2="dmove" data-k="'+k+'" aria-label="Move '+esc(planName(S.plans[k]))+' to another night">'+opts.map(o=>'<option value="'+o+'"'+(o===k?' selected':'')+'>'+esc(rel(o)+(o!==k&&hasPlan(o)?' · '+planName(S.plans[o]):''))+'</option>').join('')+'</select></label>'}
 // everything that belongs to one night's dinner: the plan, its have/maybe/buy ticks, and its dinner time
 function dayBits(k){const pl=S.plans[k]?JSON.parse(JSON.stringify(S.plans[k])):null,have={};for(const[x,v]of Object.entries(S.have))if(x.startsWith(k+'|'))have[x.slice(k.length+1)]=v;return{pl,have,dt:(S.ov[k]||{}).dt}}
 function putBits(k,b,fresh){if(b.pl)S.plans[k]=b.pl;else delete S.plans[k];
@@ -628,7 +628,7 @@ function putBits(k,b,fresh){if(b.pl)S.plans[k]=b.pl;else delete S.plans[k];
   // a new night means new thaw timing: pick the cut again unless the meat is already out or used
   const pl=S.plans[k];if(pl&&fresh){delete pl.was;const m=pl.m&&MM[pl.m];if(m&&!m.ev&&!m.rest&&!pl.pulled&&!pl.used&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null)pl.cut=c}}}
 let moveAsk=null,moveUndo=null;
-function movePlan(from,to,mode){const a=dayBits(from),b=dayBits(to),nm=planName(a.pl),other=planName(b.pl);moveUndo={from,to,a,b};
+function movePlan(from,to,mode){if(recipeK===from)recipeK=to;const a=dayBits(from),b=dayBits(to),nm=planName(a.pl),other=planName(b.pl);moveUndo={from,to,a,b};
   putBits(to,a,true);putBits(from,mode==='swap'?b:{pl:null,have:{},dt:undefined},mode==='swap');
   const late=k=>{const pl=S.plans[k];return pl&&!proteinReady(k)&&tasksAll().some(t=>t.k===k&&t.late)?cutOf(pl):null};
   const warn=[to,mode==='swap'?from:null].filter(Boolean).map(late).filter(Boolean)[0];
@@ -655,7 +655,7 @@ function vPlan(){
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
-      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b>?</span>':''})()+'<div class="dch">'+dayChip(k)+'<span class="dsub">'+sub+'</span>'+timeChip(k)+'<span class="sp"></span>'+
+      (()=>{const u=d<7?unsure(k):0;return u?'<span class="qbadge" role="img" aria-label="'+u+' ingredient'+(u>1?'s':'')+' to check"><b>'+u+'</b>?</span>':''})()+'<div class="dch"><span class="dday">'+esc(day)+'</span><span class="dsub">· '+dinTxt(k)+'</span>'+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
@@ -664,7 +664,7 @@ function vPlan(){
     if(isEv){evH+=card;evN++}else h+=card;
   }
   // later special dinners (beyond the window) still belong in the special section
-  for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+rel(k)+'</span>'+timeChip(k)+'</div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
+  for(const[k,pl]of Object.entries(S.plans).sort()){if(k<add(st+n)||!pl.m||!MM[pl.m]||!MM[pl.m].ev)continue;evN++;evH+='<div class="dc ev" role="button" tabindex="0" data-a="open" data-k="'+k+'"><div class="dch"><span class="dday">'+rel(k)+'</span><span class="dsub">· '+dinTxt(k)+'</span></div><div class="dname">🎉 '+esc(MM[pl.m].n)+'</div></div>'}
   if(!btnDone)h+=newBtn;
   if(evN)h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>With Company</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a dinner with company</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
@@ -1021,11 +1021,11 @@ function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
   const rk=recipeK,rpl=rk&&S.plans[rk],isPlanned=!!(rpl&&rpl.m===id),rpast=rk&&(rk<TODAY||isDone(rk));
   const ckr=rk&&isPlanned&&m.ev,night=rk&&isPlanned&&!m.ev;
-  if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+esc(rel(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div><h2 class="nname">'+esc(m.n)+(m.q==='Q'&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':'')+'</h2>'+(()=>{const sn=sideNames(S.plans[rk]);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
+  if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+(rpast?esc(rel(rk)):dayChip(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div><h2 class="nname">'+esc(m.n)+(m.q==='Q'&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':'')+'</h2>'+(()=>{const sn=sideNames(S.plans[rk]);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     return h+nightBody(id,rk,rpast)}
   // a dinner with company: same look as a night card (header, sections, Done at the bottom)
   if(ckr){const dn=x=>MM[x]?MM[x].n:x,ds=m.dishes||[];
-    let h='<div class="nhead"><div class="sp"><div class="nday">'+esc(rel(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div>'+
+    let h='<div class="nhead"><div class="sp"><div class="nday">'+(rpast?esc(rel(rk)):dayChip(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div>'+
       '<input id="enm" class="nname nnamein" data-a2="eName" data-m="'+id+'" value="'+esc(m.n)+'" placeholder="Who\'s coming?" aria-label="Name">'+
       '<div class="nwith">With company</div></div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
@@ -1335,7 +1335,7 @@ document.addEventListener('click',e=>{
       planUndo={k,prev};const el=document.getElementById('toast');el.innerHTML='<span>'+(S.plans[k]?esc(MM[d.m].n)+' planned for '+esc(label(k)):'Removed from '+esc(label(k)))+'</span><button data-a="planUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
     case'mvSwap':case'mvReplace':{const m=moveAsk;moveAsk=null;if(m&&hasPlan(m.from))movePlan(m.from,m.to,d.a==='mvSwap'?'swap':'replace');break}
     case'mvCancel':moveAsk=null;break;
-    case'moveUndo':{const u=moveUndo;if(!u)return;moveUndo=null;putBits(u.from,u.a);putBits(u.to,u.b);document.getElementById('toast').hidden=true;break}
+    case'moveUndo':{const u=moveUndo;if(!u)return;moveUndo=null;putBits(u.from,u.a);putBits(u.to,u.b);if(recipeK===u.to)recipeK=u.from;document.getElementById('toast').hidden=true;break}
     case'planCal':planCal=!planCal;planCalOff=0;break;
     case'planCalM':planCalOff=Math.max(0,planCalOff+(+d.v));break;
     case'done':{const pl=S.plans[k];if(!pl)break;pl.done=1;pl.o='yes';useCut(k);doneUndo=k;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(MM[pl.m]?MM[pl.m].n:'Dinner')+' done. On to tomorrow</span><button data-a="doneUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000);break}
@@ -1807,7 +1807,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=248;
+const APP_V=249;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
