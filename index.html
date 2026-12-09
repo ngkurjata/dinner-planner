@@ -56,7 +56,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .dsides{font-size:15px;color:var(--mut);margin:-4px 0 8px}
 .sech{margin:4px 0 8px;font-size:17px}
 .msec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.wc.need{box-shadow:0 0 0 3px #f4b400}.rateask{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
-.pastrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}.plab{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}.pname{font-size:18px}.pedit{flex:none;min-height:40px;padding:4px 16px;border-radius:10px;font-weight:700}.pdish .whos{margin:0}
+.pastrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}.plab{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}.pname{font-size:18px}.pdel{flex:none;min-height:40px;padding:4px 10px;border:0;background:none;color:var(--warn);font-size:14px;font-weight:600}.pedit{flex:none;min-height:40px;padding:4px 16px;border-radius:10px;font-weight:700}.pdish .whos{margin:0}
 .msec.mrec{margin:4px 0 14px;padding-top:4px;border-top:0}.msec .recb{margin-top:4px}.addcard{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;border:1.5px dashed var(--acc);border-radius:12px;padding:10px 14px;background:none;color:var(--ink);font:inherit;cursor:pointer;box-sizing:border-box}.addcard .ai{font-size:24px;flex:none}.addcard b{display:block;color:var(--acc);font-size:16px}.addcard .s{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:2px}.savebtn{justify-content:center;text-align:center;min-width:180px;min-height:48px;font-size:17px}.sidec.mv{background:none;border:1.5px solid var(--line);padding-left:2px}.sidec.mv button:first-child{font-weight:600;color:var(--ink);font-size:15px;padding:0 6px 0 8px;min-width:0}
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
@@ -1054,7 +1054,7 @@ function nightBody(id,rk,rpast){const m=MM[id];let h='';
       (owe.has(did)?'<div class="rateask"><span class="qbadge in" aria-hidden="true"><b>1</b></span><span class="sp">'+esc(pname(UI.me))+', tap your face to rate it</span><button class="link small" data-a="rateOk" data-p="'+UI.me+'" data-m="'+did+'" data-k="'+rk+'">👍 '+EMO(rating(UI.me,did))+' is right</button></div>':'');
     const blk=(lab,name,edit,did,first)=>'<div class="msec pdish'+(first?' mrec':'')+'"><div class="pastrow"><div class="sp"><div class="plab">'+lab+'</div><b class="pname">'+esc(name)+'</b></div>'+edit+'</div>'+faces(did)+'</div>';
     h+=blk('Main',m.n,'<button class="pedit" data-a="pastEdit" data-m="'+id+'" data-k="'+rk+'">Edit</button>',id,true);
-    ((S.plans[rk]||{}).sides||[]).filter(sideOf).forEach(sid=>{const x=sideOf(sid);h+=blk('Side',x.n,SIDEM[sid]&&!(S.sides||{})[sid]?'<button class="pedit" data-a="sideEdOpen" data-s="'+sid+'">Edit</button>':'<button class="pedit" data-a="sideEdOpen" data-s="'+sid+'">Edit</button>',sid)})}
+    ((S.plans[rk]||{}).sides||[]).filter(sideOf).forEach(sid=>{const x=sideOf(sid);h+=blk('Side',x.n,'<button class="pdel" data-a="sideDel" data-k="'+rk+'" data-s="'+sid+'" aria-label="We didn\'t have '+esc(x.n)+'">✕ Didn\'t have it</button><button class="pedit" data-a="sideEdOpen" data-s="'+sid+'">Edit</button>',sid)})}
   else h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   if(rpast&&m.rest)h+='<div class="who"><div class="whol">How does everyone like it? Tap a face to change.</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on'+(p.id===UI.me&&toRate(rk).includes(id)?' need':'')+'" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-k="'+rk+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+sc+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
   const g=S.plans[rk]&&S.plans[rk].g,gl=g?'<button class="nguest" data-a="wzEdit" data-k="'+rk+'" data-v="guests">With '+esc(g)+'</button>':rpast?'':'<button class="link nguestadd" data-a="wzEdit" data-k="'+rk+'" data-v="guests">＋ Guests coming?</button>';
@@ -1436,7 +1436,7 @@ document.addEventListener('click',e=>{
     case'vPasteSave':{const t=(document.getElementById('vpaste')||{}).value||'';if(!t.trim()){alertMsg('Paste the recipe first.');return}const id=viewer.m;S.src[id].view=parsePasted(t);viewer.paste=0;break}
     case'vRetry':{const id=viewer.m;delete S.src[id].view;fetchView(id);break}
     case'sideAdd':{const pl=S.plans[k];if(!pl)return;pl.sides=[...(pl.sides||[]).filter(x=>x!==d.s),d.s];const h=S.sideHist=S.sideHist||{},hm=h[pl.m]=h[pl.m]||{};hm[d.s]=(hm[d.s]||0)+1;sideMore=null;break}
-    case'sideDel':{const pl=S.plans[k];if(!pl)return;pl.sides=(pl.sides||[]).filter(x=>x!==d.s);if(!pl.sides.length)delete pl.sides;break}
+    case'sideDel':{const pl=S.plans[k];if(!pl)return;pl.sides=(pl.sides||[]).filter(x=>x!==d.s);if(!pl.sides.length)delete pl.sides;{const hm=(S.sideHist||{})[pl.m];if(hm&&hm[d.s]){hm[d.s]--;if(hm[d.s]<=0)delete hm[d.s]}}break}
     case'sideMore':sideMore=k;if(k)setTimeout(()=>{const i=document.querySelector('.sideq');if(i)i.focus()},50);break;
     case'msideAdd':{const m=MM[d.m];editMeal(d.m,{sides:[...(m.sides||[]).filter(x=>x!==d.s),d.s]});sideMore=null;break}
     case'ingToSide':{const m=MM[d.m],i=d.i,lo=i.toLowerCase();let x=SIDES.find(x=>x.n.toLowerCase()===lo||(x.ing.length===1&&x.ing[0].toLowerCase()===lo))||Object.values(S.sides||{}).find(x=>x.n.toLowerCase()===lo);
@@ -1860,7 +1860,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=266;
+const APP_V=267;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
