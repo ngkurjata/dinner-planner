@@ -59,6 +59,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
 .dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
 .sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
+.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -517,7 +518,7 @@ function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new S
 function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch)}
 const sideNames=pl=>(pl&&pl.sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);
 function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],items=[...m.ing];if(pl.pr&&pl.pr!=='None'&&!items.some(i=>i.toLowerCase()===pl.pr.toLowerCase()))items.unshift(pl.pr);
-  (pl.sides||[]).forEach(id=>{const x=sideOf(id);if(x)x.ing.forEach(i=>{if(!items.some(j=>j.toLowerCase()===i.toLowerCase()))items.push(i)})});return items}
+  (pl.sides||[]).forEach(id=>{const x=sideOf(id);if(x)(x.ing.length?x.ing:[x.n]).forEach(i=>{if(!items.some(j=>j.toLowerCase()===i.toLowerCase()))items.push(i)})});return items}
 // untouched ingredients start as maybe (?); only an explicit tap makes them 🛒 (0) or ✓ (1)
 const isMaybe=x=>x in S.have?S.have[x]===2:!isHave(x);
 function isHave(x){if(x in S.have)return S.have[x]===1||S.have[x]===true;const i=x.indexOf('|'),k=x.slice(0,i),n=x.slice(i+1),pl=S.plans[k];return!!(pl&&pl.pr===n&&cutOf(pl))}
@@ -746,17 +747,20 @@ function mealBody(id,k,sel){
   if(sel&&!m.ev&&!m.rest)h+=sidesBox(k);else if(!k&&!m.ev&&!m.rest&&m.n&&tab==='meals'&&mealInv)h+=mealSidesBox(id);
   const sids=((sel?pl&&pl.sides:m.sides)||[]).filter(sideOf),sideNm=new Set(sids.map(x=>sideOf(x).n.toLowerCase())),mainLo=new Set([...m.ing.filter(i=>!sideNm.has(i.toLowerCase())),...(sel&&pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase()));
   // each side's ingredients, under the side's name; ✕ there changes that side (for every meal it goes with)
+  const mainForm='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+(sids.length?'Add to '+esc(m.n)+'…':'Add an ingredient…')+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   const sideGroups=row=>sids.map(sid=>{const x=sideOf(sid),its=x.ing.filter(i=>!mainLo.has(i.toLowerCase()));
-    return'<div class="sideg">'+esc(x.n)+' <span>side</span></div>'+its.map(i=>row(i,'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>')).join('')}).join('');
+    const list=x.ing.length?its:[x.n];
+    return'<div class="sideg">'+esc(x.n)+' <span>side</span></div>'+list.map(i=>row(i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>')).join('')+
+      (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+
+      '<form class="row ingadd" data-m="'+id+'" data-to="'+sid+'" style="margin-top:6px;flex-wrap:nowrap"><input class="ingname" placeholder="Add to '+esc(x.n)+'…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}).join('');
   h+='<details class="sec" data-sec="ing"'+(secOpen.ing!==false?' open':'')+'><summary><h3>Ingredients</h3></summary>';
   if(sel){h+='<div class="ihd"><span>Have it?</span><span class="sp"></span><span>Remove ingredient</span></div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
       if(i===pl.pr)return ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>');
-      return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')+sideGroups((i,x)=>ingRow(k,i,i,x))}
+      return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')+mainForm+sideGroups((i,x)=>ingRow(k,i,i,x))}
   else h+='<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
-    sideGroups((i,x)=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span>'+x+'</div>');
+    mainForm+sideGroups((i,x)=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span>'+x+'</div>');
   if(!sel&&sids.length)h=h.replace('<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div>','<div class="ihd"><span class="sp"></span><span>Remove ingredient</span></div><div class="sideg">'+esc(m.n)+' <span>main</span></div>');
-  h+='<form class="row ingadd" data-m="'+id+'" style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0">'+
-    (sids.length?'<select class="ingto" aria-label="Add to"><option value="">Main</option>'+sids.map(sid=>'<option value="'+sid+'"'+(ingTo===sid?' selected':'')+'>'+esc(sideOf(sid).n)+'</option>').join('')+'</select>':'')+'<button type="submit">Add</button></form>'+(k?'':
+  h+=(k?'':
     '<details style="margin-top:8px"'+(importNote?' open':'')+'><summary class="small">Paste a whole list from a recipe</summary><textarea id="eIng" rows="5" placeholder="Paste the recipe ingredient list here"></textarea><button style="margin-top:6px" data-a="tidy" data-m="'+id+'">Tidy and add</button></details>');
   h+='</details>';
   // recipe: a link (opens a clean, stay-awake view) or a photo
@@ -789,7 +793,7 @@ function sidesBox(k){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideOf),su
     last=lastK?S.plans[lastK].sides.filter(id=>sideOf(id)&&!(pl.sides||[]).includes(id)):[];
   if(last.length)h+='<div class="sideadd"><span class="small">Last time</span>'+last.map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+'</div>';
   if(sideMore===k)h+='<div class="sideadd" style="margin-top:10px"><span class="small">More sides</span>'+sug.filter(id=>!last.includes(id)).map(id=>'<button data-a="sideAdd" data-k="'+k+'" data-s="'+id+'">＋ '+esc(sideOf(id).n)+'</button>').join('')+'</div>';
-  else h+='<button class="link sidemore" data-a="sideMore" data-k="'+k+'">＋ Add a side</button>';
+  else h+='<button class="sidebtn" data-a="sideMore" data-k="'+k+'">＋ Add a side to this dinner</button>';
   if(sideMore===k)h+='<form class="row sideform" data-k="'+k+'" style="margin-top:6px;flex-wrap:nowrap"><input class="sidename" placeholder="Something else, e.g. Perogies" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   return h+'</div>'}
 // freezer to-dos: every chosen dinner in the next 3 days whose meat lives in the freezer gets one, and it stays until
@@ -877,7 +881,7 @@ function vRecipe(id){
   if(!m.rest)h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   h+=rat;
   // meal option cards get a plain Save at the bottom, so nobody has to guess that closing saves
-  const saveB=!rk&&!m.ev&&!(S.hide||{})[id]?'<div style="text-align:center"><button class="pri savebtn" data-a="saveMeal">Save</button></div>':'';
+  const saveB=!rk&&!m.ev&&!(S.hide||{})[id]&&(tab!=='meals'||mealInv||!m.n)?'<div style="text-align:center"><button class="pri savebtn" data-a="saveMeal">Save</button></div>':'';
   if(!m.n&&saveB)h+='<div style="height:90px"></div><div class="delbar">'+saveB+'</div>';
   if(m.n&&S.custom.every(o=>o.id!==id||o.n)){const gone=(S.hide||{})[id];
     h+='<div style="height:'+(saveB?140:90)+'px"></div><div class="delbar">'+(neverAsk===id?'':saveB)+(gone?'<div class="row" style="margin-top:16px"><span class="sp mut">This meal is deleted.</span><button data-a="unhide" data-m="'+id+'">Bring back</button></div>'
@@ -1392,8 +1396,8 @@ document.addEventListener('submit',e=>{if(e.target.id==='sedf'){e.preventDefault
     if(mid){editMeal(mid,{sides:[...(MM[mid].sides||[]).filter(i=>i!==x.id),x.id]});sideMore=null;render();return}
     pl.sides=[...(pl.sides||[]).filter(i=>i!==x.id),x.id];const hm=(S.sideHist=S.sideHist||{})[pl.m]=(S.sideHist[pl.m]||{});hm[x.id]=(hm[x.id]||0)+1;sideMore=null;render();return}
   if(e.target.id==='imp'){e.preventDefault();const u=document.getElementById('impurl').value.trim();if(u)importRecipe(/^https?:\/\//i.test(u)?u:'https://'+u);return}
-  if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim(),to=(e.target.querySelector('.ingto')||{}).value||'';ingTo=to;if(!n)return;
-    if(to){const x=sideOf(to);if(x&&!x.ing.some(i=>i.toLowerCase()===n.toLowerCase()))setSide(to,{ing:[...x.ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}if(!asProtein(id,n)&&!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
+  if(e.target.classList.contains('ingadd')){e.preventDefault();const id=e.target.dataset.m,n=e.target.querySelector('.ingname').value.trim(),to=e.target.dataset.to||'';ingTo=to;if(!n)return;
+    if(to){const x=sideOf(to);if(x&&!x.ing.some(i=>i.toLowerCase()===n.toLowerCase()))setSide(to,{ing:[...x.ing,n]});render();const ni=document.querySelector('.ingadd[data-to="'+to+'"] .ingname');if(ni)ni.focus();return}if(!asProtein(id,n)&&!MM[id].ing.some(x=>x.toLowerCase()===n.toLowerCase()))editMeal(id,{ing:[...MM[id].ing,n]});render();const ni=document.querySelector('.ingadd .ingname');if(ni)ni.focus();return}
   if(e.target.id!=='gadd')return;e.preventDefault();const n=document.getElementById('gname').value.trim();if(!n)return;const id='g'+Date.now();S.gx[id]={id,n,done:0};document.getElementById('gname').value='';render();const g=document.getElementById('gname');g.focus();setTimeout(()=>g.scrollIntoView({block:'nearest'}),250)});
 document.getElementById('lswap').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
 document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('lerr'),up=e.target.dataset.m==='up',email=document.getElementById('le').value.trim(),password=document.getElementById('lp').value;
@@ -1425,7 +1429,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=202;
+const APP_V=203;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
