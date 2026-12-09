@@ -659,7 +659,7 @@ function vPlan(){
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':'')+(m.q==='Q'&&!ev&&!m.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
-      (()=>{const sn=m&&!ev&&!m.rest?sideNames(pl):[];return sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':''})()+(m&&!ev&&!m.rest?dishBanner(m.id):'')+(pl.g?'<div class="dguest">With '+esc(pl.g)+'</div>':'')+
+      (()=>{const sn=m&&!ev&&!m.rest?sideNames(pl):[];return sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':''})()+(m&&!ev?dishBanner(m.id):'')+(pl.g?'<div class="dguest">With '+esc(pl.g)+'</div>':'')+
       '</div>';
     if(isEv){evH+=card;evN++}else h+=card;
   }
@@ -675,7 +675,7 @@ function vPlan(){
     const sn=pm&&!pm.ev&&!pm.rest?sideNames(pl):[];
     h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'><div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
       '<div class="dname">'+(pm?(pm.ev?'🎉 ':'')+esc(pm.n)+(pm.q==='Q'&&!pm.ev&&!pm.rest?' <span class="qk" aria-label="Quick">⚡</span>':''):esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
-      (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+(pm&&!pm.ev&&!pm.rest?dishBanner(pm.id):'')+
+      (sn.length?'<div class="dsides">with '+esc(sn.join(', '))+'</div>':'')+(pm&&!pm.ev?dishBanner(pm.id):'')+
       (pm&&!pm.ev?'<span class="dwho">'+P.map(p=>{const v=rating(p.id,pm.id),nx=v<=1?3:v<=3?5:1;return'<button type="button" class="dw on" data-a="rate" data-p="'+p.id+'" data-m="'+pm.id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+v+'. Tap to change"><span class="dwe">'+EMO(v)+'</span><span>'+esc(p.n)+'</span></button>'}).join('')+'</span>':'')+'</div>'}
    if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>'}
   h+='</details>';
@@ -1009,9 +1009,15 @@ function vSideEd(){const e=sideEd;
     '<form class="row" id="sedf" style="flex-wrap:nowrap"><input id="sedi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'+(e.id?'<label class="f">Recipe</label>'+recArea(e.id):'')+
     '<div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button data-a="sedCancel">Cancel</button><button class="pri savebtn" data-a="sedSave">Save side</button></div>'+
     (e.id&&!SIDEM[e.id]?'<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn)" data-a="sedDel">Delete this side</button></div>':'')+'</div>'}
+// restaurants get a photo too (same storage and viewer as a dinner photo)
+function restPhoto(id){const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);let h='<input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
+  if(ds)h+='<button class="dishph" style="margin-top:10px" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(MM[id].n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>';
+  else if(uploading===id)h+='<div class="small mut" style="margin-top:10px">Uploading photo…</div>';
+  else h+='<div class="recmore"><label class="link small" for="dishFile" style="cursor:pointer;color:var(--acc)">📸 Add a photo</label></div>';
+  return h}
 function nightBody(id,rk,rpast){const m=MM[id];let h='';
   const ds=null,u=null;if(ds&&!m.rest)h+='<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(m.n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>';
-  if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">';
+  if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">'+restPhoto(id);
   else h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   if(rpast)h+='<div class="who"><div class="whol">How does everyone like it? Tap a face to change.</div><div class="whos">'+P.map(p=>{const sc=rating(p.id,id),nx=sc<=1?3:sc<=3?5:1;return'<button type="button" class="wc ws on" data-a="rate" data-p="'+p.id+'" data-m="'+id+'" data-v="'+nx+'" aria-label="'+esc(p.n)+' rates it '+sc+'. Tap to change"><span>'+esc(p.n)+'</span><span class="wcs emo">'+EMO(sc)+'</span></button>'}).join('')+'</div></div>';
   const g=S.plans[rk]&&S.plans[rk].g,gl=g?'<button class="nguest" data-a="wzEdit" data-k="'+rk+'" data-v="guests">With '+esc(g)+'</button>':rpast?'':'<button class="link nguestadd" data-a="wzEdit" data-k="'+rk+'" data-v="guests">＋ Guests coming?</button>';
@@ -1046,7 +1052,7 @@ function vRecipe(id){
       h+='<button class="link" style="margin-top:6px" data-a="pickAsk">Cancel</button></div>'}
   }
   if(!m.rest&&!m.ev&&m.n){const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);if(ds)h+='<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo of '+esc(m.n)+'">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>'}
-  if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">';
+  if(m.rest)h+='<input class="dwhere" data-a2="eCity" data-m="'+id+'" value="'+esc(m.city||'')+'" placeholder="City" aria-label="City" autocomplete="off">'+restPhoto(id);
   if(!m.rest)h+='<div class="expd" style="border:0">'+mealBody(id,rk||null,isPlanned&&!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   h+=rat;
   // meal option cards get a plain Save at the bottom, so nobody has to guess that closing saves
@@ -1701,7 +1707,7 @@ async function uploadFile(id,file,kind){if(!sb)return;uploading=id;render();
   const{error}=await sb.storage.from('dinner-files').upload(path,f,{contentType:f.type,upsert:false});uploading='';
   if(error){alertMsg('Upload failed. Check your connection and try again.');render();return}
   S.src[id]=S.src[id]||{};
-  if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};render();alertMsg('Dinner photo saved to '+MM[id].n);return}
+  if(kind==='dish'){const old=S.src[id].dish;if(old&&sb)sb.storage.from('dinner-files').remove([old.path]);S.src[id].dish={path,type:f.type};render();alertMsg((MM[id].rest?'Photo':'Dinner photo')+' saved to '+MM[id].n);return}
   const keep=(S.src[id].files||[]).filter(x=>!(f.type.startsWith('image/')&&x.type.startsWith('image/')));const old=(S.src[id].files||[]).filter(x=>!keep.includes(x));if(old.length&&sb)sb.storage.from('dinner-files').remove(old.map(x=>x.path));S.src[id].files=[...keep,{path,name:file.name,type:f.type}];render();alertMsg('Photo saved to '+dishName(id))}
 let vwake=null;
 async function viewWake(on){try{if(on&&viewer&&document.visibilityState==='visible'&&!vwake&&'wakeLock' in navigator){vwake=await navigator.wakeLock.request('screen');vwake.addEventListener('release',()=>{vwake=null})}else if(!on&&vwake){const w=vwake;vwake=null;await w.release()}}catch(e){}}
@@ -1807,7 +1813,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=249;
+const APP_V=250;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
