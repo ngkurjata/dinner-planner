@@ -558,7 +558,11 @@ const PROT_SIDES={Beef:['bakedp','caesar','mash','beans','mush'],Pork:['mash','a
 // best sides for this night: what the family picked with this meal before, then what goes with it
 function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new Set(m.ing.map(x=>x.toLowerCase())),sc={},chosen=new Set(pl.sides||[]);
   const bump=(id,v)=>{sc[id]=(sc[id]||0)+v};
-  Object.entries((S.sideHist||{})[m.id]||{}).forEach(([id,c])=>bump(id,10+c));
+  // learned: sides this family has put with this meal before (every planned or past dinner of it, plus the pick history); more often = higher
+  const learned={};Object.entries((S.sideHist||{})[m.id]||{}).forEach(([id,c])=>learned[id]=c);
+  {const pc={};for(const[dk,p]of Object.entries(S.plans))if(dk!==k&&p&&(p.m===m.id||p.em===m.id))(p.sides||[]).forEach(id=>pc[id]=(pc[id]||0)+1);
+    Object.keys(pc).forEach(id=>learned[id]=Math.max(learned[id]||0,pc[id]))}
+  Object.entries(learned).forEach(([id,c])=>bump(id,10+3*Math.min(c,10)));
   let typed=false;PAIR.forEach(([re,ids])=>{if(re.test(n)){typed=true;ids.forEach((id,i)=>bump(id,6-i*.5))}});
   // the meat only matters when the meal's name doesn't already say what it is (tacos are beef, but not a mashed-potato meal)
   (PROT_SIDES[pl.pr]||[]).forEach((id,i)=>bump(id,(typed?.6:3)-i*.1));
@@ -572,7 +576,7 @@ function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new S
   // the meal's usual sides go to the top of the list, but are never ticked automatically
   const usual=new Set((m.sides||[]).filter(sideOf));usual.forEach(id=>bump(id,1000));
   Object.keys(sc).forEach(id=>{const a=S.R[id];if(a){const av=a.reduce((x,y)=>x+y,0)/a.length;sc[id]+=(av-3)*1.5}});
-  return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>((usual.has(b)-usual.has(a))||(dup(sideOf(a))-dup(sideOf(b))))||sc[b]-sc[a])}
+  return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>{const dp=id=>!learned[id]&&!usual.has(id)&&dup(sideOf(id));return(usual.has(b)-usual.has(a))||(dp(a)-dp(b))||sc[b]-sc[a]})}
 // the family's own copy of a side (built-in ones get copied the first time they're changed)
 function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch)}
 const sideNames=pl=>(pl&&pl.sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);
@@ -1093,13 +1097,16 @@ function vSheet(k){
     h+='</div>'});
   return h;
 }
+// Dinner Plans badge: To Do items plus ingredients still marked ? on the next week's dinners (the yellow ? on each card)
+function planAttn(){const tw=todoItems().filter(x=>!x.done);let q=0,qhot=false;for(let d=0;d<7;d++){const k=add(d),u=unsure(k);q+=u;if(u&&d<=1)qhot=true}
+  return{n:tw.length+q,todo:tw.length,q,hot:tw.some(x=>x.hot)||qhot}}
 function vHome(){
-  const tw=todoItems().filter(x=>!x.done),pu=tw.length,phot=tw.some(x=>x.hot),tn=tonightNeeds();
+  const pa=planAttn(),pu=pa.n,phot=pa.hot,tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:pl&&pl.t?pl.t:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
   const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
-    btn('plan','🍽️','Dinner Plans',pu?'🧊 '+pu+' on the To Do List':sub1,pu,phot,'to pull from the freezer')+
+    btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check')+
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
     vLog()+
     (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
@@ -1265,7 +1272,7 @@ function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||tab==='wiz'||tab==='mw'||!meOK();nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const tw=t==='plan'?todoItems().filter(x=>!x.done):[],tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:tw.length,hot=t==='groc'?tn>0:tw.some(x=>x.hot);const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' on the to do list')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -1431,7 +1438,7 @@ document.addEventListener('click',e=>{
       if(r==='wiz'&&wz&&wz.edit==='main'&&kind!=='side'){wz.m=newId;if(kind==='rest')wz.sides=[];tab='wiz';wzFinish();return}
       if(r==='wiz'&&wz&&kind==='side'){wz.sides=[...wz.sides,newId];tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}scrollTo(0,0);render();alertMsg(nm+' added');return}
       if(r==='wiz'&&wz&&kind==='rest'){wz.m=newId;wz.where='out';wz.sides=[];wz.step='review';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
-      else if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=(MM[newId].sides||[]).filter(sideOf);wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
+      else if(r==='wiz'&&wz&&kind==='main'){wz.m=newId;wz.sides=[];wz.step='sides';tab='wiz';try{history.replaceState({t:'wiz'},'')}catch(e){}}
       else if(d.v==='plan'){tab='plan';try{history.replaceState({t:'plan'},'')}catch(e){}startWiz(null,'night',newId)}
       else{tab=r==='meals'?'meals':'plan';try{history.replaceState({t:tab},'')}catch(e){}}
       scrollTo(0,0);render();alertMsg(nm+' saved');return}
@@ -1813,7 +1820,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=253;
+const APP_V=255;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
