@@ -1245,12 +1245,12 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     next='<button class="pri wnext" data-a="wzStep" data-v="review">Done ›</button>'}
   else{const m=MM[wz.m],c=ctx(k);h+='<h1 class="wq">Look good?</h1><div class="wsum">'+
     '<div class="wrow"><span>Night</span><b>'+esc(rel(k))+'</b><button class="link" data-a="wzStep" data-v="night">Change</button></div>'+
-    '<div class="wrow"><span>Time</span><b>'+dinTxt(k)+'</b><button class="link" data-a="wzStep" data-v="time">Change</button></div>'+
+    (k<TODAY?'':'<div class="wrow"><span>Time</span><b>'+dinTxt(k)+'</b><button class="link" data-a="wzStep" data-v="time">Change</button></div>')+
     '<div class="wrow"><span>Eating</span><b>'+esc(P.filter(p=>c.eat[p.id]!=='N').map(p=>p.n).join(', ')||'Nobody')+'</b><button class="link" data-a="wzStep" data-v="who">Change</button></div>'+
     '<div class="wrow"><span>Guests</span><b>'+(wz.g?esc(wz.g):'None')+'</b><button class="link" data-a="wzStep" data-v="guests">'+(wz.g?'Change':'Add')+'</button></div>'+
     '<div class="wrow"><span>'+(m.rest?'Place':'Main')+'</span><b>'+esc(m.n)+'</b><button class="link" data-a="wzStep" data-v="main">Change</button></div>'+
     (m.rest?'':'<div class="wrow"><span>Sides</span><b>'+(wz.sides.length?esc(wz.sides.map(id=>sideOf(id).n).join(', ')):'None')+'</b><button class="link" data-a="wzStep" data-v="sides">Change</button></div>')+'</div>';
-    next='<button class="pri wnext" data-a="wzDone">'+(wz.edit?'Save ✓':'Add to plan ✓')+'</button>'}
+    next='<button class="pri wnext" data-a="wzDone">'+(wz.edit?'Save ✓':k<TODAY?'Save dinner ✓':'Add to plan ✓')+'</button>'}
   return h+'<div class="wbar">'+back+next+'</div>'}
 
 let mw=null;
@@ -1875,7 +1875,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=270;
+const APP_V=271;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
