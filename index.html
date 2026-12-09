@@ -1149,8 +1149,8 @@ const dishesOf=k=>{const pl=S.plans[k],m=pl&&pl.m&&MM[pl.m];if(!m||m.ev)return[]
 function ratedBy(pid,did){const i=P.findIndex(p=>p.id===pid),v=(S.R[did]||[])[i];if(v>=1&&v!==3)return true;for(const pl of Object.values(S.plans))if(pl&&pl.rt&&pl.rt[pid]&&pl.rt[pid][did])return true;return false}
 function toRate(k){const me=UI.me,pl=S.plans[k];if(!me||!pl||!(k<TODAY||isDone(k))||diff(k,TODAY)>PAST_DAYS)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!ratedBy(me,did))}
 function rateOwed(){let n=0;for(let d=0;d<=PAST_DAYS;d++)n+=toRate(add(-d)).length;return n}
-// Dinner Plans badge: To Do items plus ingredients still marked ? on the next week's dinners (the yellow ? on each card)
-function planAttn(){const tw=todoItems().filter(x=>!x.done);let q=0,qhot=false;for(let d=0;d<7;d++){const k=add(d),u=unsure(k);q+=u;if(u&&d<=1)qhot=true}q+=rateOwed();
+// Dinner Plans badge: only upcoming dinners: To Do items plus ingredients still to check on the next week's dinners (ratings owed on past dinners show in Recent dinners instead)
+function planAttn(){const tw=todoItems().filter(x=>!x.done);let q=0,qhot=false;for(let d=0;d<7;d++){const k=add(d),u=unsure(k);q+=u;if(u&&d<=1)qhot=true}
   return{n:tw.length+q,todo:tw.length,q,hot:tw.some(x=>x.hot)||qhot}}
 function vHome(){
   const pa=planAttn(),pu=pa.n,phot=pa.hot,tn=tonightNeeds();
@@ -1876,7 +1876,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=273;
+const APP_V=274;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
