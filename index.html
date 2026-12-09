@@ -91,6 +91,7 @@ body:has(.wbar) #view{padding-bottom:96px}
 .bcd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:2px;border-radius:12px;border:0;background:none;color:var(--ink);min-width:0}.bcd b{font-size:19px}.bcd i{font-style:normal;font-size:10px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bcd.today{box-shadow:inset 0 0 0 2px var(--acc)}.bcd.today b{color:var(--acc)}.bcd.has{background:var(--line)}.bcd.old{opacity:.5}.bcd.off{color:var(--mut);opacity:.3;display:flex;align-items:center;justify-content:center;min-height:58px;font-size:17px}
 .wtime{width:100%;justify-content:center;text-align:center;min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:800}.wtime.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}.wtime span{color:var(--acc)}.wtimes{gap:8px}
+.nsec{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin:18px 2px 6px}
 .sidemore{margin-top:4px;font-size:15px}.sidesbox{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}.sidech{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sidec{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:var(--line);font-weight:600;font-size:15px}.sidec button{border:0;background:none;min-height:30px;min-width:30px;padding:0;font-size:14px;color:var(--mut)}
 .sideadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sideadd>.small{width:100%;margin-bottom:-2px}.sideadd>button:not(.link){min-height:34px;padding:4px 12px;border-radius:999px;font-size:14px}
 .ix.sidex{visibility:hidden}
@@ -806,10 +807,11 @@ function mealBody(id,k,sel){
   if(sel){
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
     const blk=(key,title,tag,items,rowFn,extra,rm)=>{const q=items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
-      return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b> <span class="blkt">'+tag+'</span></span>'+
+      return'<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b></span>'+
         (q?'<span class="qbadge in" aria-label="'+q+' to check">?<b>'+q+'</b></span>':'')+(rm||'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+items.map(rowFn).join('')+extra+'</div>':'')+'</div>'};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
-    h+=blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
+    h+='<h3 class="nsec">Main</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…'));
+    h+='<h3 class="nsec">Sides</h3>';
     sids.forEach(sid=>{const x=sideOf(sid),items=x.ing.length?x.ing.filter(i=>!mainLo.has(i.toLowerCase())):[x.n];
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>'),
         (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…'),
@@ -1667,7 +1669,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=213;
+const APP_V=214;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
