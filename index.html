@@ -212,7 +212,8 @@ nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .gi{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px}
 .box{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;flex:none;display:grid;place-items:center;font-size:14px}
 .ing3 .box{width:36px;height:36px;border-radius:9px;font-size:19px;font-weight:800}.ing3.need .box{font-size:18px}.ing3{gap:14px}
-.gi.have .box{background:var(--acc);border-color:var(--acc);color:#fff}.gi.have .t{text-decoration:line-through;color:var(--mut)}
+.gi.have .box{background:var(--acc);border-color:var(--acc);color:#fff}
+.badge.yl{background:#f4b400;color:#111}.gi.todo.have .box{background:#f4b400;border-color:#f4b400;color:#111}.gi.have .t{text-decoration:line-through;color:var(--mut)}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px 3px;text-align:center;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 td button{min-height:36px;padding:2px 6px;font-size:12px;width:100%;text-align:center}
 ol{padding-left:20px;margin:6px 0}label.f{display:block;font-size:13px;color:var(--mut);margin-top:10px}
@@ -647,7 +648,7 @@ function vMoveAsk(){if(!moveAsk)return'';const{from,to}=moveAsk,a=planName(S.pla
     '<button data-a="mvReplace">Replace '+esc(b)+'<span class="mvsub">'+esc(b)+' comes off the plan</span></button>'+
     '<button class="link" data-a="mvCancel">Cancel</button></div>'}
 function vPlan(){
-  let h='<div class="phrow"><h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge'+(hot?'':' soft')+'">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div></div>';
+  let h='<div class="phrow"><h1>Dinner Plans</h1><div class="phd">'+(()=>{const it=todoItems(),n=it.filter(x=>!x.done).length,hot=it.some(x=>x.hot&&!x.done);return'<button class="todob hb" data-a="tab" data-t="todo">To Do List'+(n?'<span class="badge yl">'+n+'</span>':'')+'</button>'})()+'<button class="hb" data-a="tab" data-t="meals" data-inv="1">Meal Options</button></div></div>';
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
 
   let lastSec='',evH='',evN=0,gap=null,gaps=[],btnDone=false;const newBtn='<div style="text-align:center;margin:14px 0 18px"><button class="pri newplan" data-a="wzStart">＋ Dinner Plan</button></div>';
@@ -938,7 +939,7 @@ function todoItems(){const out=[],soon=add(3);
 function vTodo(){const it=todoItems();
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To Do List</h1>';
   if(!it.length)h+='<div class="mut" style="margin-top:8px">All caught up.</div>';
-  h+=it.map(x=>'<button class="gi'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
+  h+=it.map(x=>'<button class="gi todo'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc(x.sub)+'</span></span></button>').join('');
   return h}
 // month calendar for picking any day; days with a dinner get a dot
 function calPick(selK,act,extra,back){const lo=back?add(-PAST_DAYS):TODAY,base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
@@ -1104,7 +1105,7 @@ function vHome(){
   const pa=planAttn(),pu=pa.n,phot=pa.hot,tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:pl&&pl.t?pl.t:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
-  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
+  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
     btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check')+
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
@@ -1272,7 +1273,7 @@ function render(){fairC={};if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||tab==='wiz'||tab==='mw'||!meOK();nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -1820,7 +1821,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=256;
+const APP_V=257;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
