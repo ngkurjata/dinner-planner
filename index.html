@@ -197,7 +197,7 @@ body.sorting{user-select:none;-webkit-user-select:none}
 .dc .dtime{border:0;background:none;padding:0;margin:0;gap:0;color:var(--mut)}.dc .dtime select{color:var(--mut);font-weight:600;min-width:0;padding:0 2px}
 .dc .dwho{margin-top:0}.dw{min-height:34px!important;flex-direction:row!important;gap:4px!important;font-size:13px!important;padding:2px 4px!important}.dw .dwe{font-size:17px!important;height:auto!important;margin:0!important;line-height:1!important}.dw:not(.on){background:none!important;opacity:.5}
 .newplan{min-height:48px;padding:8px 28px;font-size:17px;font-weight:700;border-radius:999px}
-.delbar{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:560px;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.delbar>div{margin-top:0!important}#panel .expd+.who{margin-top:14px}
+.kbd .delbar,.kbd #nav{display:none!important}.delbar{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:560px;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.delbar>div{margin-top:0!important}#panel .expd+.who{margin-top:14px}
 .daybtn{display:inline-flex!important;align-items:center!important;min-width:70%;text-align:center!important}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:1.5px solid var(--acc);border-radius:12px;overflow:hidden}.seg button{border:0;border-radius:0;text-align:center;justify-content:center;min-height:46px;font-size:16px;font-weight:700;background:none;color:var(--acc)}.seg button.on{background:var(--acc);color:#fff}
 .addsm{min-height:36px;padding:4px 18px;border-radius:999px;font-weight:700;font-size:15px;color:var(--acc);border-color:var(--acc);background:none}
@@ -1636,7 +1636,7 @@ function fixPlans(){for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m
 function schedulePush(){if(!sb||!user||!HH)return;clearTimeout(pushT);pushT=setTimeout(push,700)}
 async function push(){const d=docsOf(),up=[],del=[];
   const now=new Date().toISOString(),leg=LEG(),row=(k,v)=>leg?{k,v,updated_at:now}:{household_id:HH.id,k,v,updated_at:now};
-  for(const[k,v]of Object.entries(d)){const j=JSON.stringify(v);if(last[k]!==j){up.push(row(k,v));last[k]=j}}
+  for(const[k,v]of Object.entries(d)){const j=canon(v);if(last[k]!==j){up.push(row(k,v));last[k]=j}}
   // the original family deletes rows as before; other families blank them so nobody else ever hears about them
   for(const k of Object.keys(last))if(!(k in d)){if(leg)del.push(k);else up.push(row(k,null));delete last[k]}
   if(!up.length&&!del.length)return;
@@ -1645,15 +1645,23 @@ async function push(){const d=docsOf(),up=[],del=[];
   try{if(up.length){const{error}=leg?await sb.from('dinner_kv').upsert(up):await sb.from('family_kv').upsert(up,{onConflict:'household_id,k'});if(error)throw error}
     if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}clearTimeout(slow);setStatus('')}
   catch(e){clearTimeout(slow);up.forEach(r=>{if(r.v!==null)delete last[r.k]});del.forEach(k=>last[k]='"__gone"');del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
-function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}render()}
+function canon(v){return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x)}
+const isTyping=el=>el&&/INPUT|TEXTAREA|SELECT/.test(el.tagName)&&!/checkbox|radio|file|button|submit/.test(el.type||'');
+document.addEventListener('focusin',e=>{if(isTyping(e.target))document.body.classList.add('kbd')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTyping(document.activeElement))document.body.classList.remove('kbd')},250));
+document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('form button');if(b&&isTyping(document.activeElement)&&b.form&&b.form.contains(document.activeElement))e.preventDefault()});
+let lastTouch=0;document.addEventListener('pointerdown',()=>{lastTouch=Date.now()},true);
+function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}
+  // never redraw in the middle of a tap; try again shortly
+  if(Date.now()-lastTouch<700){pendingRender=true;setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},750);return}render()}
 document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},50));
-function applyRemote(k,v){const j=v===undefined?undefined:JSON.stringify(v);if(last[k]===j)return;
+function applyRemote(k,v){const j=v===undefined?undefined:canon(v);if(last[k]===j)return;
   const d=docsOf();if(v===undefined){delete d[k];delete last[k]}else{d[k]=v;last[k]=j}S=fromDocs(d);applyMeals();planSnap=snapPlans();softRender()}
 async function loadAll(){const{data:raw,error}=LEG()?await sb.from('dinner_kv').select('k,v'):await sb.from('family_kv').select('k,v').eq('household_id',HH.id);if(error){setStatus('Offline');return false}
   const data=raw.filter(r=>r.v!==null);
   if(!data.length&&LEG()){fresh();last={};render();return true}
-  const d={};last={};data.forEach(r=>{d[r.k]=r.v;last[r.k]=JSON.stringify(r.v)});S=fromDocs(d);applyMeals();migrateOut();fixPlans();planSnap=snapPlans();render();setStatus('');return true}
+  const d={};last={};data.forEach(r=>{d[r.k]=r.v;last[r.k]=canon(r.v)});S=fromDocs(d);applyMeals();migrateOut();fixPlans();planSnap=snapPlans();render();setStatus('');return true}
 function subscribe(){if(LEG()){sb.channel('dinner_kv').on('postgres_changes',{event:'*',schema:'public',table:'dinner_kv'},p=>{
   if(p.eventType==='DELETE'){if(p.old&&p.old.k)applyRemote(p.old.k,undefined)}else applyRemote(p.new.k,p.new.v)}).subscribe();return}
   sb.channel('family_kv_'+HH.id).on('postgres_changes',{event:'*',schema:'public',table:'family_kv',filter:'household_id=eq.'+HH.id},p=>{
@@ -1889,7 +1897,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=279;
+const APP_V=280;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
