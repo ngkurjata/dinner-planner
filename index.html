@@ -1891,7 +1891,7 @@ function fixPlans(){for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl.m
 function schedulePush(){if(!sb||!user||!HH)return;clearTimeout(pushT);pushT=setTimeout(push,700)}
 async function push(){const d=docsOf(),up=[],del=[];
   const now=new Date().toISOString(),leg=LEG(),row=(k,v)=>leg?{k,v,updated_at:now}:{household_id:HH.id,k,v,updated_at:now};
-  for(const[k,v]of Object.entries(d)){const j=canon(v);if(last[k]!==j){up.push(row(k,v));last[k]=j}}
+  for(const[k,v]of Object.entries(d)){const j=canon(v);if(last[k]!==j){up.push(row(k,v));last[k]=j;mine(k,j)}}
   // the original family deletes rows as before; other families blank them so nobody else ever hears about them
   for(const k of Object.keys(last))if(!(k in d)){if(leg)del.push(k);else up.push(row(k,null));delete last[k]}
   pushSched();
@@ -2014,7 +2014,9 @@ function softRender(){if(dragging){pendingRender=true;return}const a=document.ac
   if(Date.now()-lastTouch<700){pendingRender=true;setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},750);return}render()}
 document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},50));
-function applyRemote(k,v){const j=v===undefined?undefined:canon(v);if(last[k]===j)return;
+// our own saves come back from the server a moment later; an older one arriving after a newer edit must not undo it
+const myW={};function mine(k,j){const now=Date.now(),a=(myW[k]=(myW[k]||[]).filter(x=>now-x.t<2e4));a.push({j,t:now})}
+function applyRemote(k,v){const j=v===undefined?undefined:canon(v);if(last[k]===j)return;if(j!==undefined&&(myW[k]||[]).some(x=>x.j===j&&Date.now()-x.t<2e4))return;
   const d=docsOf();if(v===undefined){delete d[k];delete last[k]}else{d[k]=v;last[k]=j}S=fromDocs(d);applyMeals();planSnap=snapPlans();softRender()}
 async function loadAll(){const{data:raw,error}=LEG()?await sb.from('dinner_kv').select('k,v'):await sb.from('family_kv').select('k,v').eq('household_id',HH.id);if(error){setStatus('Offline');return false}
   const data=raw.filter(r=>r.v!==null);
@@ -2262,7 +2264,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=346;
+const APP_V=347;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
