@@ -63,7 +63,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .sideg{margin:14px 2px 2px;font-weight:700;font-size:14px}.sideg span{font-weight:600;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}.ingto{max-width:38%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;font-size:14px}
 .dishph{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 8px;background:var(--line);min-height:60px}.dishph img{display:block;width:100%;max-height:340px;object-fit:contain;margin:0 auto}
 .recmore{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:8px}
-.dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}
+.dban{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;margin:2px 0 8px;background:var(--line);aspect-ratio:3/1;min-height:0}.dban img{display:block;width:100%;height:100%;object-fit:cover}.wcart{display:block;width:calc(100% + 32px);margin:-16px -16px 8px;height:110px;overflow:hidden}.dart{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.dart i{font-style:normal;font-size:48px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
 .sideed{margin:14px 0;padding:14px;border:1.5px solid var(--acc);border-radius:14px}
 .nsecx{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700;padding:4px 2px}.blkb .recb{margin:10px 0 6px}.blkb .recpick{margin:10px 0 6px}.recpick{margin:14px 0 4px}.recq{font-weight:700;margin:0 2px 8px}.sidebtn{width:100%;min-height:46px;border:1.5px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font-weight:700;font-size:16px;margin-top:4px}
 .dchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none}.dchips::-webkit-scrollbar{display:none}
@@ -655,7 +655,14 @@ function thumbs(did,k,need){const me=UI.me;if(!me)return'';const v=k?nightVal(k,
 const EMO=v=>['–','🤮','😢','😐','🙂','😋'][v>=1&&v<=5?v:0];
 const DONE_HR=16; // the Done button on tonight's dinner shows from 4 PM
 // plain=true: just the picture, so a tap goes to whatever card it sits on
-function dishBanner(mid,plain){const ds=mid&&(S.src[mid]||{}).dish;if(!ds)return'';const u=fileUrl(ds.path),img=u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'';
+// no photo yet: a simple illustrated banner (colour + a food icon picked from the name and ingredients); a real photo replaces it
+const ART=[[/pasta|spaghetti|tortellini|alfredo|lasagn|macaroni|mac &|penne|linguine|rotini|carbonara|bolognese/,'🍝'],[/taco|fajita|burrito|enchilada|nacho|quesadilla/,'🌮'],[/pizza/,'🍕'],[/burger/,'🍔'],[/salad|slaw/,'🥗'],[/soup|chili|stew/,'🍲'],[/curry|butter chicken/,'🍛'],[/sushi/,'🍣'],[/teriyaki|stir ?fry|fried rice|rice bowl|bowls?\b|rice/,'🍚'],[/sandwich|blt|wrap|sub\b|panini|grilled cheese/,'🥪'],[/hot dog|smokie|sausage/,'🌭'],[/frittata|egg|breakfast|pancake/,'🍳'],[/fish|salmon|shrimp|cod|tilapia|prawn/,'🐟'],[/chicken|wing|drumstick|thigh/,'🍗'],[/pork|chop|ham\b|bacon|rib/,'🍖'],[/steak|beef|roast|brisket/,'🥩'],[/potato|fries|perog|hash/,'🥔'],[/bread|bun|biscuit|roll\b|naan/,'🍞'],[/broccoli|bean|asparagus|veg|carrot|peas|corn|zucchini|cauliflower|brussels/,'🥦'],[/dip|chips|cracker/,'🥕'],[/fruit|apple|berr|melon/,'🍓']];
+function dishArt(mid,plain){const m=MM[mid],x=m?null:sideOf(mid);const it=m||x;if(!it||!it.n||(m&&(m.nomain||m.ev)))return'';
+  const name=it.n.toLowerCase(),ing=(it.ing||[]).join(' ').toLowerCase();let e=(ART.find(([re])=>re.test(name))||ART.find(([re])=>re.test(ing))||[0,m&&m.rest?'🍽️':'🍽️'])[1];
+  let hsh=0;for(const ch of it.n)hsh=(hsh*31+ch.charCodeAt(0))|0;const hue=[18,28,38,8,48,140,160,200,330][Math.abs(hsh)%9];
+  const inner='<span class="dart" style="background:linear-gradient(135deg,hsl('+hue+' 45% 60%),hsl('+((hue+20)%360)+' 50% 42%))"><i>'+e+'</i></span>';
+  return plain?'<div class="dban">'+inner+'</div>':'<button class="dban" data-a="dishOpen" data-m="'+mid+'" aria-label="Add a photo">'+inner+'</button>'}
+function dishBanner(mid,plain){const ds=mid&&(S.src[mid]||{}).dish;if(!ds)return dishArt(mid,plain);const u=fileUrl(ds.path),img=u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'';
   return plain?'<div class="dban">'+img+'</div>':'<button class="dban" data-a="dishOpen" data-m="'+mid+'" aria-label="Dinner photo: tap to change or remove it">'+img+'</button>'}
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]&&!MM[pl.m].ev?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 const CLK=(h,m)=>String.fromCodePoint((m>=30?0x1F55C:0x1F550)+(((h%12)||12)-1));
@@ -1318,7 +1325,7 @@ const WZ_NAME={host:'Whose',guests:'Guests',night:'Night',time:'Time',where:'Whe
 function wzPrev(st){if(st==='who'||st==='time')return'review';const f=WZ_FLOW(wz.where),i=f.indexOf(st);return i>0?f[i-1]:null}
 // one dinner per full-width card, best first; ⚡ shows faintly behind quick ones
 function wzCard(m,sel,act,attr,sub){const ds=!m.rest&&(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);
-  return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'')+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
+  return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':m.rest?'':dishArt(m.id,true).replace('class="dban"','class="wcart"'))+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
 function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'||st==='time'?f.length:f.indexOf(st)+1;
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(wz.edit?'Editing ':'')+(k?esc(rel(k)):'')+(wz.ev?' · '+esc(MM[wz.ev].n):wz.m&&MM[wz.m]&&!MM[wz.m].nomain?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
     (wz.edit?'':'<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>');
@@ -1824,7 +1831,7 @@ document.addEventListener('change',e=>{
   if(t.classList&&t.classList.contains('rfile')&&t.files[0]){recAsk=null;uploadFile(t.dataset.m,t.files[0]);return}
   if(t.id==='srcFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0]);return}
   if((t.id==='mwRF'||t.id==='mwPF')&&t.files[0]&&mw){if(t.id==='mwRF'){mw.rfile=t.files[0];mw.rmode=''}else mw.pfile=t.files[0];render();return}
-  if(t.id==='dishFile'&&t.files[0]){uploadFile(t.dataset.m,t.files[0],'dish');return}
+  if((t.id==='dishFile'||t.id==='dishFileV')&&t.files[0]){uploadFile(t.dataset.m,t.files[0],'dish');if(t.id==='dishFileV')closeViewer();return}
   const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
   switch(t.dataset.a2){
     case'evTime':evDraft.dt=+t.value;return;
@@ -2188,7 +2195,8 @@ async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]|
   delete viewing[id];render()}
 function vViewer(){if(!viewer)return'';const m={n:dishName(viewer.m)},src=S.src[viewer.m]||{};
   let h='<div class="vhd">'+(viewer.kind==='dish'?'':'<span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span>')+'<span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
-  if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemoveDish">Remove photo</button></div>'+(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')}
+  if(viewer.kind==='dish'&&!src.dish){h+='<div class="vfoot" style="margin:0 0 12px"><input id="dishFileV" class="vh" type="file" accept="image/*" data-m="'+esc(viewer.m)+'"><label class="btn" for="dishFileV">📸 Add a photo</label></div><div class="small mut">No photo yet. Add one and it replaces the picture.</div>'}
+  else if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemoveDish">Remove photo</button></div>'+(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')}
   else if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
     // wrong photo? Replace / Remove sit above the photo so they're easy to find
     h+='<div class="vfoot" style="margin:0 0 12px"><input id="rf_v" class="vh rfile" type="file" accept="image/*" data-m="'+viewer.m+'"><label class="btn" for="rf_v">Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemovePhoto">Remove photo</button></div>'+
@@ -2274,7 +2282,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=363;
+const APP_V=364;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
