@@ -1924,13 +1924,16 @@ const IX=()=>(S.invx=S.invx||{out:{},wk:''});
 function sunKey(){const d=parse(TODAY);d.setDate(d.getDate()-d.getDay());return key(d)}
 function invDue(){if(!S||!S.plans)return false;const d=new Date(),wd=d.getDay();if(!((wd===0&&d.getHours()>=15)||wd===1||wd===2))return false;return IX().wk!==sunKey()}
 const INV_SKIP=/\b(salt|sugar|oil|vinegar|spices|sauce|dressing|ketchup|mustard|mayo|mayonnaise|syrup|honey|stock|broth|soy|worcestershire|baking|vanilla|cornstarch|water|seasoning|bouillon|extract|sprinkles)\b/;
+const INV_MEAT=/\b(beef|pork|chicken|turkey|lamb|fish|shrimp|prawn|salmon|cod|tilapia|bacon|sausage|ham|steak|roast|loin|chop|thigh|breast|drumstick|wing|meatball|ground|smokie|hot dog|brisket|rib)\b/;
 const INV_STAPLE={fridge:['Milk','Eggs','Butter','Cheddar','Sour Cream','Lettuce','Carrots','Bell Pepper','Cucumber','Celery'],pantry:['Potatoes','Onions','Garlic','Rice','Pasta','Bread','Tortillas']};
 function invLoc(k){if(/frozen|ice cream|peas|fries|perogies|nuggets/.test(k))return'freezer';if(/potato|onion|garlic|rice|pasta|bread|bun|tortilla|flour|cereal|oat|bean|lentil|chickpea|canned|can |cracker|chip|noodle|banana|apple|squash|crouton|bacon bit|diced|crushed|paste|soup|peanut butter|nut|raisin|cracker/.test(k)&&!/green bean/.test(k)&&!/green onion/.test(k))return'pantry';return'fridge'}
-function invList(){const names={},need={},seen=seenLog(),out=IX().out,add=(n,why)=>{const k=normKey(n);if(!k||k==='spices'||INV_SKIP.test(k))return;if(!names[k])names[k]=capW(n);if(why&&(!need[k]||why<need[k]))need[k]=why};
+function invList(){const names={},need={},seen=seenLog(),out=IX().out,add=(n,why)=>{const k=normKey(n);if(!k||k==='spices'||INV_SKIP.test(k)||INV_MEAT.test(k)||S.fz.some(f=>normKey(f.n)===k))return;if(!names[k])names[k]=capW(n);if(why&&(!need[k]||why<need[k]))need[k]=why};
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||k>add(7)||!pl.m||!MM[pl.m]||MM[pl.m].rest||MM[pl.m].ev)continue;groceryItems(k).forEach(i=>{if(i!==pl.pr)add(i,k)})}
   const LH2=likelyHave();Object.values(S.gh||{}).forEach(o=>{if(LH2.has(normKey(o.n)))add(o.n)});
-  for(const[k,t]of Object.entries(S.inv||{}))if(Date.now()-t<45*864e5&&!names[k])names[k]=capW(k);
-  for(const k of Object.keys(out))if(!names[k])names[k]=capW(k);
+  // things seen before only show if we know their proper name (from the grocery list or a recipe); no guessed spellings
+  const nm={};Object.values(S.gh||{}).forEach(o=>{nm[normKey(o.n)]=nm[normKey(o.n)]||o.n});M.forEach(m=>(m.ing||[]).forEach(i=>{const k=normKey(i);if(!nm[k])nm[k]=i}));Object.assign(nm,IX().names||{});
+  for(const[k,t]of Object.entries(S.inv||{}))if(Date.now()-t<45*864e5&&nm[k])add(nm[k]);
+  for(const k of Object.keys(out))if(nm[k])add(nm[k]);
   const L={fridge:[],pantry:[]};
   for(const loc of['fridge','pantry'])INV_STAPLE[loc].forEach(n=>add(n));
   for(const[k,n]of Object.entries(names)){const loc=invLoc(k);if(loc==='freezer')continue;L[loc].push({k,n,need:need[k]||null,seen:seen[k]||0})}
@@ -1956,7 +1959,8 @@ function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Don
   return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invDone">Done ✓</button></div>'}
 function invFinish(){const now=Date.now(),x=IX();S.inv=S.inv||{};
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))];
-  all.forEach(it=>{const v=inv.st[it.k];if(v===1){S.inv[it.k]=now;delete x.out[it.k]}else if(v===0){x.out[it.k]=now;delete S.inv[it.k]}});
+  x.names=x.names||{};all.forEach(it=>{const v=inv.st[it.k];if(v!==undefined)x.names[it.k]=it.n;if(v===1){S.inv[it.k]=now;delete x.out[it.k]}else if(v===0){x.out[it.k]=now;delete S.inv[it.k]}});
+  for(const k of Object.keys(x.names))if(!S.inv[k]&&!x.out[k])delete x.names[k];
   inv.fz.forEach(r=>{const f=S.fz.find(f=>f.id===r.id);if(f&&(f.c||0)!==r.c){f.c=Math.max(0,r.c);f.rec=TODAY}});
   let n=0;Object.entries(inv.toAdd||{}).forEach(([k,on])=>{if(!on)return;const it=all.find(a=>a.k===k);if(!it)return;const id='g'+now+(n++);S.gx[id]={id,n:capW(it.n),done:0};gRemember(capW(it.n))});
   for(const k of Object.keys(x.out))if(now-x.out[k]>60*864e5)delete x.out[k];
@@ -2224,7 +2228,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=333;
+const APP_V=334;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
