@@ -562,7 +562,11 @@ const SIDES=[
   ['rings','Onion rings','Frozen onion rings'],['rice','Rice','Rice'],['pilaf','Rice pilaf','Rice|Chicken broth|Onion|Butter'],['mac','Mac & cheese','Macaroni|Cheddar|Milk|Butter'],
   ['gbread','Garlic bread','Garlic bread'],['rolls','Dinner rolls','Dinner rolls'],['naan','Naan','Naan'],['cornbread','Cornbread','Cornbread mix|Eggs|Milk'],
   ['bbeans','Baked beans','Baked beans'],['chips','Chips & salsa','Tortilla chips|Salsa'],['guac','Chips & guac','Tortilla chips|Avocados|Lime|Cilantro'],
-  ['yorkies','Yorkshire puddings','Flour|Eggs|Milk'],['fruit','Fresh fruit','Fruit'],['apples','Applesauce','Applesauce']].map(([id,n,ing])=>({id,n,ing:ing.split('|')}));
+  ['yorkies','Yorkshire puddings','Flour|Eggs|Milk'],['fruit','Fresh fruit','Fruit'],['apples','Applesauce','Applesauce'],
+  // desserts: easy for kids to make, or just pick up
+  ['icecake','Ice cream cake','Ice cream cake'],['icecream','Ice cream cones','Ice cream|Cones'],['sundae','Ice cream sundaes','Ice cream|Chocolate sauce|Sprinkles|Whipped cream|Maraschino cherries'],
+  ['krispie','Rice Krispie squares','Rice Krispies|Marshmallows|Butter'],['brownie','Brownies','Brownie mix|Eggs|Vegetable oil'],['ccookie','Chocolate chip cookies','Flour|Butter|Brown sugar|Sugar|Eggs|Chocolate chips'],
+  ['jello','Jell-O','Jell-O'],['pudding','Chocolate pudding','Instant pudding|Milk'],['fruitdip','Fruit and dip','Strawberries|Grapes|Fruit dip'],['acrisp','Apple crisp','Apples|Oats|Brown sugar|Butter|Flour|Cinnamon']].map(([id,n,ing])=>({id,n,ing:ing.split('|')}));
 // side names read like titles: "Garlic Bread", "Veggies & Dip" (small joining words stay lower case)
 function tc(n){const small=new Set(['with','over','of','on','in','a','the','or','to','for','n']);return String(n||'').trim().replace(/\s+and\s+/gi,' & ').split(' ').map((w,i)=>!w?w:(i>0&&small.has(w.toLowerCase()))?w.toLowerCase():w[0].toUpperCase()+w.slice(1)).join(' ')}
 SIDES.forEach(x=>x.n=tc(x.n));
@@ -1295,7 +1299,7 @@ function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!
 // ---------- Add a night, kiosk style: night → who → main → sides → check, one big choice per screen ----------
 let wz=null;
 const SIDE_CAT={salad:['caesar','garden','greek','spinach','brocsal','pastasal','potsal','slaw','cucsal','caprese','fruitsal'],veg:['vdip','rveg','broc','beans','corn','carrots','asp','mush','brussels','peas','caul'],
-  starch:['mash','bakedp','roastp','fries','sfries','scallop','tots','rings','rice','pilaf','mac'],bread:['gbread','rolls','naan','cornbread','yorkies']};
+  starch:['mash','bakedp','roastp','fries','sfries','scallop','tots','rings','rice','pilaf','mac'],bread:['gbread','rolls','naan','cornbread','yorkies'],dessert:['icecake','icecream','sundae','krispie','brownie','ccookie','jello','pudding','fruitdip','acrisp']};
 const DESSERT_RE=/\b(cake|cheesecake|cupcakes?|pie|cookies?|brownies?|ice cream|gelato|pudding|crisp|cobbler|crumble|tart|dessert|sundae|mousse|fudge|trifle|squares?|bars?|parfait|sorbet|donuts?|doughnuts?)\b/i;
 const sideCat=id=>{if(typeof id==='string'&&id.startsWith('tbd:')){const t=id.split(':')[1];return t==='salad'?'salad':t==='dessert'?'dessert':'other'}const c=Object.keys(SIDE_CAT).find(c=>SIDE_CAT[c].includes(id));if(c)return c;const x=(S.sides||{})[id]||{};if(x.cat==='dessert')return'dessert';if(/salad|slaw/i.test(x.n||''))return'salad';if(DESSERT_RE.test(x.n||''))return'dessert';return x.cat||'other'};
 // three kinds of extras beside the main: salads, sides, desserts
@@ -2288,7 +2292,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=370;
+const APP_V=371;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
