@@ -1751,7 +1751,7 @@ function wzFilter(q){q=q.trim().toLowerCase();const ws=q.split(/\s+/).filter(Boo
   const no=document.querySelector('.wznone');if(no)no.hidden=!(ws.length&&!n)}
 const SUGG_SEL='#gname,.ingadd .ingname,.xadd .xname,#sedi,#mwi';
 function sugHide(){const b=document.getElementById('sugbox');if(b)b.hidden=true}
-let sugPicked=0;function sugShow(inp){if(!document.body.contains(inp)||document.activeElement!==inp||Date.now()-sugPicked<800){sugHide();return}if(inp.id==='mwi'&&mw&&mw.kind==='fam'){sugHide();return}const list=gSuggest(inp.value,5);let b=document.getElementById('sugbox');
+function sugShow(inp){if(!document.body.contains(inp)||document.activeElement!==inp){sugHide();return}if(inp.id==='mwi'&&mw&&mw.kind==='fam'){sugHide();return}const list=gSuggest(inp.value,5);let b=document.getElementById('sugbox');
   if(!list.length){sugHide();return}if(!b){b=document.createElement('div');b.id='sugbox';b.className='sugbox';document.body.appendChild(b)}
   b.innerHTML=list.map(n=>'<div class="sugr"><button type="button" class="sugc" data-n="'+esc(n)+'">'+esc(n)+'</button><button type="button" class="sugx" data-n="'+esc(n)+'" aria-label="Don\'t suggest '+esc(n)+'">✕</button></div>').join('');b.hidden=false;b._inp=inp;
   const r=inp.getBoundingClientRect(),up=r.bottom>innerHeight*0.55;b.style.left=Math.max(8,r.left)+'px';b.style.width=Math.min(innerWidth-16,Math.max(r.width,260))+'px';
@@ -1760,10 +1760,10 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.sugx');if(!x)return;e.stopPropagation();const k=gKey(x.dataset.n);S.gno=S.gno||{};S.gno[k]=1;if(S.gh)for(const kk of Object.keys(S.gh))if(gKey(S.gh[kk].n)===k)delete S.gh[kk];save();
   const b=document.getElementById('sugbox'),inp=b&&b._inp;if(inp&&document.body.contains(inp)){sugShow(inp);inp.focus()}else sugHide()},true);
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.sugc');if(!c)return;e.stopPropagation();const b=document.getElementById('sugbox'),inp=b&&b._inp;if(!inp||!document.body.contains(inp)){sugHide();return}
-  sugPicked=Date.now();inp.value=c.dataset.n;sugHide();if(inp.form)inp.form.requestSubmit()},true);
+  inp.value=c.dataset.n;sugHide();if(inp.form)inp.form.requestSubmit()},true);
 document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#sugbox')))sugHide()},true);
 addEventListener('scroll',()=>{const b=document.getElementById('sugbox');if(b&&!b.hidden)sugHide()},true);
-document.addEventListener('submit',()=>{sugPicked=Date.now();sugHide()},true);
+document.addEventListener('submit',()=>sugHide(),true);
 document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches(SUGG_SEL))setTimeout(()=>{if(!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches(SUGG_SEL)))sugHide()},150)});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('inote')){const id=e.target.dataset.m,v=e.target.value.slice(0,1000);if(MM[id])editMeal(id,{note:v.trim()?v:undefined});else if(sideOf(id))setSide(id,{note:v.trim()?v:undefined});clearTimeout(noteT);noteT=setTimeout(save,600);return}if(e.target.matches&&e.target.matches(SUGG_SEL))sugShow(e.target);if(e.target.classList&&e.target.classList.contains('malg')&&mw){(mw.al=mw.al||{})[e.target.dataset.n]=e.target.value.trim();return}if(e.target.id==='pnote'){const pl=S.plans[e.target.dataset.k];if(pl){const v=e.target.value;if(v.trim())pl.note=v.slice(0,1000);else delete pl.note;clearTimeout(noteT);noteT=setTimeout(save,600)}return}if(e.target.id==='wzq'){wzFilter(e.target.value);return}if(e.target.id==='sedn'&&sideEd){sideEd.n=e.target.value;return}if(e.target.classList&&e.target.classList.contains('sideq')){filterSides(e.target);return}if(e.target.id==='mealq')filterMeals();if(e.target.id==='evn'){evDraft.n=e.target.value;const b=document.querySelector('[data-a=evCreate]');if(b)b.disabled=!(e.target.value.trim()&&evDraft.k)}});
 document.addEventListener('change',e=>{
@@ -2108,7 +2108,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=312;
+const APP_V=313;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
