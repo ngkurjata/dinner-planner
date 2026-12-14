@@ -702,7 +702,7 @@ function vPlan(){
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
-      (()=>{const u=(d<7?unsure(k):0)+(TDC[k]||0);return u?'<span class="qbadge" role="img" aria-label="'+u+' thing'+(u>1?'s':'')+' to check"><b>'+u+'</b></span>':''})()+(pl.g?'<div class="dguest">With '+esc(pl.g)+'</div>':'')+'<div class="dch"><span class="dday">'+esc(day)+'</span><span class="dsub">· '+dinTxt(k)+'</span>'+'<span class="sp"></span>'+
+      (()=>{const u=(d<7?unsure(k):0)+(TDC[k]||0);return u?'<span class="qbadge" role="img" aria-label="'+u+' thing'+(u>1?'s':'')+' to check"><b>!</b></span>':''})()+(pl.g?'<div class="dguest">With '+esc(pl.g)+'</div>':'')+'<div class="dch"><span class="dday">'+esc(day)+'</span><span class="dsub">· '+dinTxt(k)+'</span>'+'<span class="sp"></span>'+
         (showDone?'<button class="chg dn" data-a="done" data-k="'+k+'" aria-label="Mark tonight\'s dinner done">✓ Done</button>':'')+
         '</div>'+
       '<div class="dname">'+(ev?'🎉 ':'')+(m?esc(m.n)+(m.rest&&m.city?' <span class="dsub">· '+esc(m.city)+'</span>':''):(pl.w?esc(pl.w):esc(pl.t))+' <span class="dsub">· tap to pick a place</span>')+'</div>'+
@@ -924,7 +924,7 @@ function mealBody(id,k,sel){let recAt=-1;
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
     const blk=(key,title,tag,items,rowFn,extra,rm,sub)=>{const rid=key==='main'?(em?em.id:id):key==='extra'?null:key;const q=k&&k>add(3)?0:items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       const card='<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b>'+(sub||'')+'</span>'+
-        (rm&&!rm.btn?rm:'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>'+q+'</b></span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>';
+        (rm&&!rm.btn?rm:'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>!</b></span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>';
       return rm&&rm.btn?rowRm(card,rm):card};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     // who's bringing each dish: a pill beside it that starts at Us; tap for each guest, then back to Us
@@ -1156,7 +1156,7 @@ function vRecipe(id){
   if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+(rpast?esc(rel(rk)):dayChip(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div><h2 class="nname">'+esc(m.n)+'</h2>'+(()=>{const sn=(S.plans[rk].sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     if(!m.rest)h+=dishBanner(id).replace('class="dban"','class="dban nban"');
     if(!m.rest)h+=guestRow(rk);
-    {const it=todoItems().filter(x=>x.k===rk);if(it.length){const n=it.filter(x=>!x.done).length;h+='<h3 class="nsec">To Do'+(n?'<span class="qbadge in" style="margin-left:8px" aria-label="'+n+' to do"><b>'+n+'</b></span>':'')+'</h3><div class="ntodo">'+it.map(x=>'<button class="gi todo'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc((()=>{const t=(x.sub||'').split(' · ').slice(2).join(' · ');return t?t[0].toUpperCase()+t.slice(1):''})())+'</span></span></button>').join('')+'</div>'}}
+    {const it=todoItems().filter(x=>x.k===rk);if(it.length){const n=it.filter(x=>!x.done).length;h+='<h3 class="nsec">To Do'+(n?'<span class="qbadge in" style="margin-left:8px" aria-label="'+n+' to do"><b>!</b></span>':'')+'</h3><div class="ntodo">'+it.map(x=>'<button class="gi todo'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc((()=>{const t=(x.sub||'').split(' · ').slice(2).join(' · ');return t?t[0].toUpperCase()+t.slice(1):''})())+'</span></span></button>').join('')+'</div>'}}
     return h+nightBody(id,rk,rpast)}
   // a dinner with company: same look as a night card (header, sections, Done at the bottom)
   if(ckr){const dn=x=>MM[x]?MM[x].n:x,ds=m.dishes||[];
@@ -1248,7 +1248,7 @@ function vHome(){
   const pa=planAttn(),pu=pa.n,phot=pa.hot,tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:pl&&pl.t?pl.t:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
-  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+u+'</span>':'')+'</button>';
+  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>';
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
     btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check')+
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
@@ -1486,7 +1486,7 @@ function render(){fairC={};sugHide();if(!recipe)unplanAsk=null;if(tab==='wiz'&&w
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||tab==='wiz'||tab==='mw'||!meOK();nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+u+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -2121,7 +2121,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=327;
+const APP_V=328;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
