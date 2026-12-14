@@ -729,8 +729,8 @@ function vPlan(){
 // one key per grocery item, so "Cucumber" and "Cucumbers" are the same line
 const gk=t=>{t=(t||'').toLowerCase().trim().replace(/\s+/g,' ');return t.length>3?t.replace(/(?<=[^aeiou]o)es$|(?<!s)s$/,''):t};
 function groceryRows(){const rows={};
-  // only dinners in the next 4 days (tonight + 3) feed the grocery list
-  for(const k of Object.keys(S.plans).filter(k=>k>=TODAY&&k<=add(3)).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest)continue;
+  // every upcoming dinner feeds the list; only items marked 🛒 show (? stays on the dinner until you decide)
+  for(const k of Object.keys(S.plans).filter(k=>k>=TODAY).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest)continue;
     for(const i of groceryItems(k)){const n=gk(i),r=rows[n]=rows[n]||{n:i,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
   return Object.values(rows)}
 // items still needed for tonight's dinner (drives the Grocery List badge)
@@ -789,15 +789,15 @@ function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>
 function vGroc(){
   for(const[id,g]of Object.entries(S.gx))if(g.done&&Date.now()-g.done>864e5)delete S.gx[id];
   const items={};
-  groceryRows().forEach(r=>{const n=gk(r.n),need=r.keys.filter(toBuy);if(need.length||fading[n])items[n]={n:r.n,first:r.first,cnt:new Set(need.map(x=>x.slice(0,x.indexOf('|')))).size}});
+  groceryRows().forEach(r=>{const n=gk(r.n),need=r.keys.filter(toBuy);if(need.length||fading[n])items[n]={n:r.n,first:r.first,days:[...new Set(need.map(x=>x.slice(0,x.indexOf('|'))))].sort()}});
   Object.values(S.gx).forEach(g=>{const n=gk(g.n);if((!g.done||fading[n])&&!items[n])items[n]={n:g.n,first:null}});
   const ord=(S.gord||[]).map(gk),pos=n=>ord.indexOf(n);
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
   const when=k=>!k?'':rel(k);
   let h='<div class="row ghd"><h1 class="sp">Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>';
-  h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],w=when(it.first);
-    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.cnt>1&&!f?' <span class="gcnt" aria-label="needed for '+it.cnt+' dinners">x'+it.cnt+' Meals</span>':'')+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+'</span>'+(w?'<span class="when'+(w==='Today'||w==='Tomorrow'?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
+  h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
+    return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+'" data-a="buy" data-i="'+esc(n)+'"><span class="box">'+(f?'✓':'')+'</span><span class="t sp">'+esc(it.n)+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+'</span>'+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
   return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>';
 }
 // drag to reorder (works with touch and mouse via pointer events)
@@ -883,7 +883,7 @@ function vAddMeal(){
 // one ingredient row: the box says it all: ✓ have it, ? maybe, 🛒 need to buy
 // dinners more than 3 days out aren't on the grocery list yet: show when they will be
 function listFrom(k){const d=parse(k);d.setDate(d.getDate()-3);return d}
-function ingRow(k,i,label,xbtn){const x=k+'|'+i,hv=isHave(x),mb=!hv&&isMaybe(x),also=!hv&&!mb&&listedElsewhere(x,i)&&noteOnce(x),later=k>add(3)&&!hv&&!mb&&!also,lf=later?listFrom(k):null;
+function ingRow(k,i,label,xbtn){const x=k+'|'+i,hv=isHave(x),mb=!hv&&isMaybe(x),also=!hv&&!mb&&listedElsewhere(x,i)&&noteOnce(x),later=false,lf=null;
   const when=later?WD[lf.getDay()]+', '+MO[lf.getMonth()]+' '+lf.getDate():'';
   return'<div class="irow"><button class="gi ing3'+(hv?' have':mb?' maybe':' need')+(later?' later':'')+'" data-a="have" data-k="'+k+'" data-i="'+esc(i)+'" aria-label="'+esc(label)+': '+(hv?'have it':mb?'maybe have it':'need to buy')+(later?', goes on the grocery list '+when:'')+'"><span class="box">'+(hv?'✓':mb?'?':later?'🕒':'🛒')+'</span><span class="sp"><span class="t">'+esc(label)+'</span>'+(later?'<span class="ilater">On grocery list '+when+'</span>':also?'<span class="ilater">Already on grocery list</span>':'')+'</span></button>'+xbtn+'</div>'}
 // --- sections shared by the main and side cards ---
@@ -2114,7 +2114,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=318;
+const APP_V=319;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
