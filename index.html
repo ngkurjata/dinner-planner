@@ -1513,7 +1513,6 @@ document.addEventListener('click',e=>{
     case'invX':inv=null;tab='home';try{history.replaceState({t:'home'},'')}catch(e){}break;
     case'invStep':inv.step=+d.v;scrollTo(0,0);break;
     case'invCyc':{const v=inv.st[d.v];if(v===undefined)inv.st[d.v]=1;else if(v===1)inv.st[d.v]=0;else delete inv.st[d.v];inv.toAdd=null;break}
-    case'invFz':{const r=inv.fz.find(r=>r.id===+d.v);if(r)r.c=Math.max(0,r.c+(+d.d));break}
     case'invAddT':inv.toAdd[d.v]=!inv.toAdd[d.v];break;
     case'invDone':invFinish();break;
     case'home2':{if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break}
@@ -1939,8 +1938,11 @@ function invList(){const names={},need={},seen=seenLog(),out=IX().out,add=(n,why
   for(const[k,n]of Object.entries(names)){const loc=invLoc(k);if(loc==='freezer')continue;L[loc].push({k,n,need:need[k]||null,seen:seen[k]||0})}
   for(const loc of['fridge','pantry'])L[loc]=L[loc].sort((a,b)=>((a.need?0:1)-(b.need?0:1))||(a.need&&b.need?(a.need<b.need?-1:1):0)||(b.seen-a.seen)||a.n.localeCompare(b.n)).slice(0,14);
   return L}
+// freezer: just the big groups, from whatever is in the freezer list
+const FZ_G=[['Steak',/steak/i],['Roast',/roast|baron|brisket/i],['Ground beef',/ground beef|hamburger meat/i],['Stew meat',/stew/i],['Pork',/pork|ham\b|chop/i],['Chicken',/chicken(?!.*burger)|thigh|drumstick|breast|wing/i],['Burgers',/burger/i],['Hot dogs & sausages',/hot dog|smokie|sausage|wiener|bratwurst/i],['Bacon',/bacon/i],['Fish',/fish|salmon|cod|tilapia|halibut|shrimp|prawn/i]];
+function fzGroups(){return FZ_G.map(([n,re])=>({n,k:'fz:'+n,items:S.fz.filter(f=>re.test(f.n)&&!FZ_G.slice(0,FZ_G.findIndex(g=>g[0]===n)).some(([,r])=>r.test(f.n)))})).filter(g=>g.items.length)}
 let inv=null;
-function startInv(){const L=invList();inv={step:0,L,st:{},fz:S.fz.map(f=>({id:f.id,c:f.c||0})),add:{fridge:[],pantry:[]}};tab='inv';open=recipe=null;try{history.pushState({t:'inv'},'')}catch(e){}scrollTo(0,0)}
+function startInv(){const L=invList();inv={step:0,L,st:{},add:{fridge:[],pantry:[]}};tab='inv';open=recipe=null;try{history.pushState({t:'inv'},'')}catch(e){}scrollTo(0,0)}
 function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Done'],st=inv.step;
   let h='<div class="wtop"><button class="link" data-a="invX">✕ Close</button><span class="sp"></span><span class="small mut">Kitchen check</span></div><div class="wprog">'+names.map((x,i)=>'<span class="'+(i<st?'done':i===st?'on':'')+'">'+x+'</span>').join('')+'</div>';
   const back=st?'<button class="wback" data-a="invStep" data-v="'+(st-1)+'">‹ Back</button>':'<span></span>';
@@ -1949,8 +1951,9 @@ function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Don
   const addF=loc=>'<form class="row invadd" data-l="'+loc+'" style="flex-wrap:nowrap;margin-top:10px"><input class="ingname" placeholder="Add something…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   if(st===0||st===2){const loc=st===0?'fridge':'pantry';h+='<h1 class="wq">What\'s in the '+(st===0?'fridge':'pantry')+'?</h1><div class="small mut" style="margin:-6px 2px 10px">Tap once for ✓ have it, twice for ✕ out. Skip anything you\'re not sure about.</div><div class="ingl">'+rows(loc)+'</div>'+addF(loc);
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="'+(st+1)+'">Next ›</button></div>'}
-  if(st===1){const fz=inv.fz.map(r=>({r,f:S.fz.find(f=>f.id===r.id)})).filter(x=>x.f&&(x.r.c>0||(x.f.c||0)>0));
-    h+='<h1 class="wq">Freezer meat</h1><div class="small mut" style="margin:-6px 2px 10px">Fix any counts that are off.</div>'+(fz.length?'<div class="ingl">'+fz.map(({r,f})=>'<div class="irow fzrow"><span class="sp" style="padding:12px 4px"><b>'+esc(f.n)+'</b></span><button class="fzb" data-a="invFz" data-v="'+f.id+'" data-d="-1" aria-label="One less">−</button><b class="fzn">'+r.c+'</b><button class="fzb" data-a="invFz" data-v="'+f.id+'" data-d="1" aria-label="One more">+</button></div>').join('')+'</div>':'<div class="small mut">Nothing in the freezer list.</div>');
+  if(st===1){const G=fzGroups();
+    h+='<h1 class="wq">What\'s in the freezer?</h1><div class="small mut" style="margin:-6px 2px 10px">Tap once for ✓ have some, twice for ✕ out.</div>'+(G.length?'<div class="ingl">'+G.map(g=>{const v=inv.st[g.k],tot=g.items.reduce((t,f)=>t+(f.c||0),0);
+      return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="invCyc" data-v="'+esc(g.k)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t">'+esc(g.n)+'</span><span class="ilater">'+(tot?'We think you have some':'We think you\'re out')+'</span></span></button></div>'}).join('')+'</div>':'<div class="small mut">Nothing in the freezer list.</div>');
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="2">Next ›</button></div>'}
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))],outs=all.filter(x=>inv.st[x.k]===0),haves=all.filter(x=>inv.st[x.k]===1),onL=onListSet();
   const toAdd=outs.filter(x=>!onL.has(gk(x.n)));inv.toAdd=inv.toAdd||Object.fromEntries(toAdd.map(x=>[x.k,!!x.need]));
@@ -1961,7 +1964,7 @@ function invFinish(){const now=Date.now(),x=IX();S.inv=S.inv||{};
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))];
   x.names=x.names||{};all.forEach(it=>{const v=inv.st[it.k];if(v!==undefined)x.names[it.k]=it.n;if(v===1){S.inv[it.k]=now;delete x.out[it.k]}else if(v===0){x.out[it.k]=now;delete S.inv[it.k]}});
   for(const k of Object.keys(x.names))if(!S.inv[k]&&!x.out[k])delete x.names[k];
-  inv.fz.forEach(r=>{const f=S.fz.find(f=>f.id===r.id);if(f&&(f.c||0)!==r.c){f.c=Math.max(0,r.c);f.rec=TODAY}});
+  fzGroups().forEach(g=>{const v=inv.st[g.k];if(v===0)g.items.forEach(f=>{if(f.c){f.c=0;f.rec=TODAY}});else if(v===1&&!g.items.some(f=>(f.c||0)>0)){const f=g.items[0];f.c=1;f.rec=TODAY}});
   let n=0;Object.entries(inv.toAdd||{}).forEach(([k,on])=>{if(!on)return;const it=all.find(a=>a.k===k);if(!it)return;const id='g'+now+(n++);S.gx[id]={id,n:capW(it.n),done:0};gRemember(capW(it.n))});
   for(const k of Object.keys(x.out))if(now-x.out[k]>60*864e5)delete x.out[k];
   x.wk=sunKey();logAct('did the kitchen check','');inv=null;tab='home';save();alertMsg(n?'Kitchen check saved · '+n+' added to the grocery list':'Kitchen check saved')}
@@ -2228,7 +2231,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=334;
+const APP_V=335;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
