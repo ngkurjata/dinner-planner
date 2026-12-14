@@ -800,7 +800,7 @@ function vGroc(){
   const ord=(S.gord||[]).map(gk),pos=n=>ord.indexOf(n);
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
   const when=k=>!k?'':rel(k);
-  let h='<div class="row ghd"><h1 class="sp">Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
+  let h='<div class="row ghd"><h1>Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<span class="sp"></span><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>'+'<div class="gacts"><button class="libbtn" data-a="stapAdd"><span class="gai">＋</span><b>Add staples</b></button><button class="libbtn" data-a="stapEdit"><span class="gai">✎</span><b>Edit staples</b></button><button class="libbtn" data-a="invGo"><span class="gai">🧺</span><b>Inventory update</b></button></div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
     const g=it.g,q=g&&g.q&&!f,hv=!!(g&&g.hv);
@@ -2264,7 +2264,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=352;
+const APP_V=353;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
