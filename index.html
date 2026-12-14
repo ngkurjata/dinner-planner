@@ -772,7 +772,7 @@ const capW=t=>(t||'').trim().replace(/\s+/g,' ').replace(/(^|[\s(\/-])([a-z])/g,
 const gKey=n=>gk(n).replace(/[\s-]+/g,'');
 function gSuggest(q,limit){q=(q||'').toLowerCase().trim();if(!q)return[];const no=S.gno||{},sc={},add=(n,v)=>{if(!n)return;const k=gKey(n);if(no[k])return;if(!sc[k])sc[k]={n:capW(n),v:0};sc[k].v+=v};
   Object.values(S.gh||{}).forEach(o=>add(o.n,20*o.c));M.forEach(m=>{if(m.n&&!m.ev){m.ing.forEach(i=>add(i,1));(m.pr||[]).forEach(p=>{if(p&&p!=='None'&&p!=='Other')add(p,1)})}});[...SIDES,...Object.values(S.sides||{})].forEach(x=>x&&(x.ing||[]).forEach(i=>add(i,1)));(S.fz||[]).forEach(f=>add(f.n,2));
-  const qk=gKey(q);return Object.entries(sc).filter(([k,o])=>{const l=o.n.toLowerCase();return k!==qk&&(l.startsWith(q)||l.includes(' '+q))}).sort((a,b)=>(b[1].n.toLowerCase().startsWith(q)-a[1].n.toLowerCase().startsWith(q))||(b[1].v-a[1].v)||a[1].n.localeCompare(b[1].n)).slice(0,limit||5).map(([k,o])=>o.n)}
+  const qk=gKey(q);return Object.entries(sc).filter(([k,o])=>{const l=o.n.toLowerCase();return k===qk||l.startsWith(q)||l.includes(' '+q)}).sort((a,b)=>((b[0]===qk)-(a[0]===qk))||(b[1].n.toLowerCase().startsWith(q)-a[1].n.toLowerCase().startsWith(q))||(b[1].v-a[1].v)||a[1].n.localeCompare(b[1].n)).slice(0,limit||5).map(([k,o])=>o.n)}
 function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g=Object.values(S.gx).find(g=>gk(g.n)===name&&!g.done);gRemember(r?r.n:g?g.n:name);
   {const now=Date.now();if(lastBuy&&lastBuy.k!==name&&now-lastBuy.t<45*6e4){const o=(S.gord||[]).filter(x=>x&&x!==name);let i=o.indexOf(lastBuy.k);if(i<0){o.push(lastBuy.k);i=o.length-1}
     const was=(S.gord||[]).indexOf(name);if(was<0||was<(S.gord||[]).indexOf(lastBuy.k)){o.splice(i+1,0,name);S.gord=o}}lastBuy={k:name,t:now}}
@@ -2121,7 +2121,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=323;
+const APP_V=324;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
