@@ -69,7 +69,7 @@ table.sched{table-layout:fixed}table.sched th span{font-weight:500;font-size:12p
 .dchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -2px;scrollbar-width:none}.dchips::-webkit-scrollbar{display:none}
 .dchips{display:flex!important;flex-wrap:nowrap!important}.dchip{flex:none;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;height:42px!important;min-height:0!important;padding:0 16px!important;min-height:42px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:15px}.dchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.dchip.more{font-weight:600;color:var(--mut)}
 .pickb{flex:none;min-height:40px;padding:4px 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:800;font-size:15px}
-.nhead{display:flex;align-items:flex-start;gap:10px;margin:0 0 6px}.nday{font-size:14px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}.nname{font-size:26px;margin:2px 0 0;line-height:1.15}
+.nhead{display:flex;align-items:flex-start;gap:10px;margin:0 0 6px}.nday{font-size:14px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}.nname{font-size:26px;margin:8px 0 0;line-height:1.15}
 .ikey{font-size:13px;color:var(--mut);margin:2px 2px 6px}.ikey b{color:var(--ink)}.addl{display:block;margin:6px 2px 2px;font-size:15px}
 .dc .dw{border:0!important;background:transparent!important;color:var(--ink)!important;font-weight:600;font-size:13px!important}.dc .dw:not(.on){opacity:.35}.dc .dwho{gap:2px;margin-top:4px}
 .sidepick{margin-top:4px;padding:10px;border:1.5px solid var(--line);border-radius:14px}.sideopts{margin-top:8px}.sideopts button[hidden]{display:none}.sidenew{border-style:dashed!important;color:var(--acc)!important}
@@ -528,7 +528,10 @@ function choose(k,mid,pr){const m=MM[mid],old=S.plans[k];pr=pr||(score(k,m,ctx(k
 // so freezer pulls, the to-do list and the grocery list treat it like any other meat
 function asProtein(id,n){const m=MM[id];if(!m||!(m.pr.every(p=>p==='None'||p==='Other')))return false;
   const low=n.toLowerCase().replace(/s$/,''),f=S.fz.find(f=>{const fn=f.n.toLowerCase().replace(/s$/,'');return fn===low});
-  const word={beef:'Beef',pork:'Pork',chicken:'Chicken',fish:'Fish',shrimp:'Shrimp',prawn:'Shrimp'}[low];
+  let word={beef:'Beef',pork:'Pork',chicken:'Chicken',fish:'Fish',shrimp:'Shrimp',prawn:'Shrimp'}[low];
+  // "Beef Roast", "Pork Chops", "Chicken Thighs": a meat word plus a cut is the meat too
+  if(!f&&!word){const mm=low.match(/^(beef|pork|chicken|turkey|lamb)\b.*\b(roast|steak|loin|chop|thigh|breast|drumstick|wing|ground|stew|tenderloin|rib|brisket|shoulder|butt)/)||low.match(/^(ground|stew|roast)\s+(beef|pork|chicken|turkey|lamb)$/);
+    if(mm){const w=/^(beef|pork|chicken|turkey|lamb)$/.test(mm[1])?mm[1]:mm[2];word=w[0].toUpperCase()+w.slice(1)}}
   if(!f&&!word)return false;const pr=f?f.p:word;
   editMeal(id,{pr:[pr],cuts:f?[f.n]:[],nofz:false,ing:m.ing.filter(x=>x.toLowerCase()!==n.toLowerCase())});
   for(const[k,pl]of Object.entries(S.plans))if(pl.m===id&&k>=TODAY&&!pl.done){pl.pr=pr;pl.cut=cutPlan(MM[id],pr,k).cut}
@@ -1063,7 +1066,8 @@ function migrateAlsoBuying(){for(const pl of Object.values(S.plans)){const sid=(
     x.ing.forEach(n=>{if(!xs.some(e=>e.n.toLowerCase()===n.toLowerCase()))xs.push({n})});pl.sides=pl.sides.filter(i=>i!==sid);if(!pl.sides.length)delete pl.sides;x.gone=1}}
 function migrateGuests(){for(const pl of Object.values(S.plans)){if(!pl||!pl.g||(pl.gs&&pl.gs.length))continue;S.guests=S.guests||{};
     pl.gs=pl.g.split(/\s*(?:&|,|\+|\band\b)\s*/i).map(x=>x.trim()).filter(Boolean).map(n=>{let f=Object.values(S.guests).find(f=>f.n.toLowerCase()===n.toLowerCase());if(!f){f={id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,mem:[]};S.guests[f.id]=f}return{id:f.id}})}}
-function migrateOut(){migrateRatings();try{gPrune()}catch(e){}try{migrateGuests();for(const pl of Object.values(S.plans))(pl.gs||[]).forEach(x=>{if(x.out){x.st=x.st||{};x.out.forEach(n=>x.st[n]=0);delete x.out}})}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.ing&&x.ing.length===1&&x.n&&x.ing[0].toLowerCase()===x.n.toLowerCase())x.ing=[];try{migrateAlsoBuying()}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.n&&tc(x.n)!==x.n)x.n=tc(x.n);try{migrateEvDishes();migrateEvNights()}catch(e){}for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(m&&!m.ev&&k>=TODAY&&pl.cut!=null&&!pl.pulled&&!pl.used&&!(m.cuts&&m.cuts.length)&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null&&c!==pl.cut)pl.cut=c}}for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
+function migrateMeat(){for(const m of M){if(!m||m.ev||m.rest||m.nofz||!(m.pr||[]).every(p=>p==='None'||p==='Other'))continue;for(const i of [...m.ing])if(asProtein(m.id,i))break}}
+function migrateOut(){migrateRatings();try{migrateMeat()}catch(e){}try{gPrune()}catch(e){}try{migrateGuests();for(const pl of Object.values(S.plans))(pl.gs||[]).forEach(x=>{if(x.out){x.st=x.st||{};x.out.forEach(n=>x.st[n]=0);delete x.out}})}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.ing&&x.ing.length===1&&x.n&&x.ing[0].toLowerCase()===x.n.toLowerCase())x.ing=[];try{migrateAlsoBuying()}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.n&&tc(x.n)!==x.n)x.n=tc(x.n);try{migrateEvDishes();migrateEvNights()}catch(e){}for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(m&&!m.ev&&k>=TODAY&&pl.cut!=null&&!pl.pulled&&!pl.used&&!(m.cuts&&m.cuts.length)&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null&&c!==pl.cut)pl.cut=c}}for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
 function setRest(k,id){const old=S.plans[k];S.plans[k]={m:id,pr:'None',out:1};if(UI.me)S.plans[k].by=UI.me;if(old&&old.m&&old.m!==id)S.plans[k].was={m:old.m,pulled:old.pulled||null}}
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
 // Meal Options order: family favourites first, then the ones made most, then A to Z
@@ -2115,7 +2119,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=321;
+const APP_V=322;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
