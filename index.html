@@ -1521,11 +1521,11 @@ document.addEventListener('click',e=>{
     case'notme':UI.me=null;saveUI();break;
     case'pushOn':pushSub(true);break;
     case'invGo':startInv();break;
-    case'stapAdd':{const n=stapAdd();alertMsg(n?n+' staple'+(n>1?'s':'')+' added. Tap once for ✓ have it, twice for 🛒 need it.':'All your staples are already on the list');break}
+    case'stapAdd':{const n=stapAdd();save();alertMsg(n?n+' staple'+(n>1?'s':'')+' added. Tap once for ✓ have it, twice for 🛒 need it.':'All your staples are already on the list');break}
     case'stapEdit':stapEd=true;scrollTo(0,0);break;
     case'stapDone':stapEd=false;break;
-    case'stapDel':{const a2=[...staples()];a2.splice(+d.v,1);S.staples=a2;break}
-    case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q){delete g.q;g.hv=Date.now();logSeen(g.n);fading[n]=1;setTimeout(()=>{delete fading[n];if(tab==='groc')softRender()},1400)}else if(g.hv){delete g.hv;delete fading[n]}break}
+    case'stapDel':{const a2=[...staples()];a2.splice(+d.v,1);S.staples=a2;save();break}
+    case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q){delete g.q;g.hv=Date.now();logSeen(g.n);fading[n]=1;setTimeout(()=>{delete fading[n];if(tab==='groc')softRender()},1400)}else if(g.hv){delete g.hv;delete fading[n]}save();break}
     case'invSkip':IX().wk=sunKey();alertMsg('See you next Sunday');break;
     case'invX':inv=null;tab='home';try{history.replaceState({t:'home'},'')}catch(e){}break;
     case'invStep':inv.step=+d.v;scrollTo(0,0);break;
@@ -2262,7 +2262,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=345;
+const APP_V=346;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
