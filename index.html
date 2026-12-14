@@ -814,7 +814,7 @@ let stapEd=false;
 function vStaples(){return'<div class="row"><button class="link" data-a="stapDone">‹ Grocery List</button></div><h1>Staples</h1><div class="small mut" style="margin:-4px 2px 12px">Things you always keep on hand. "Add the staples" puts these on the grocery list as ? so you can check what you need.</div>'+
   '<div class="ingl">'+staples().map((n,i)=>'<div class="irow"><span class="sp" style="padding:12px 4px;font-weight:600">'+esc(n)+'</span><button class="ix" data-a="stapDel" data-v="'+i+'" aria-label="Remove '+esc(n)+'">✕</button></div>').join('')+'</div>'+
   '<form id="stapf" class="row" style="flex-wrap:nowrap;margin-top:10px"><input class="ingname" placeholder="Add a staple…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}
-function stapAdd(){const L=onListSet(),have=new Set(Object.values(S.gx).filter(g=>!g.done).map(g=>gk(g.n)));let n=0;const t=Date.now();
+function stapAdd(){for(const[id,g]of Object.entries(S.gx))if(g.st&&g.hv)delete S.gx[id];const L=onListSet(),have=new Set(Object.values(S.gx).filter(g=>!g.done).map(g=>gk(g.n)));let n=0;const t=Date.now();
   staples().forEach(x=>{const k=gk(x);if(L.has(k)||have.has(k))return;const id='g'+t+(n++);S.gx[id]={id,n:capW(x),done:0,q:1,st:1}});return n}
 // drag to reorder (works with touch and mouse via pointer events)
 // the lifted row follows the finger; a dashed slot shows where it will land, and the rows it passes slide out of the way
@@ -1272,7 +1272,7 @@ function vHome(){
     (invDue()?'<div class="famcard invcard"><div><b>🧺 Weekly inventory update</b><div class="small">About a minute: tell the app what\'s in the fridge, freezer and pantry.</div></div><div class="invbtns"><button class="newbtn pushbtn" data-a="invGo">Start</button><button class="link" data-a="invSkip">Skip</button></div></div>':'')+
     vLog()+
     (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
-    (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'');
+    (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'')+'<div class="small mut" style="text-align:center;margin:18px 0 4px;opacity:.6">v'+APP_V+'</div>';
 }
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 // day names in the log are worked out when shown; older entries had fixed text like "Weds Dec 9"
@@ -2264,7 +2264,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=347;
+const APP_V=348;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
