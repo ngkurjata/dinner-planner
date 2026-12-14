@@ -787,7 +787,7 @@ function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g
     if(!isHave(x)){act.keys.push([x,x in S.have?S.have[x]:undefined]);S.have[x]=1}});
   if(!r){const f=S.fz.find(f=>normKey(f.n)===normKey(name));if(f){f.f=(f.f||0)+1;act.fz.push(f.id)}}
   Object.values(S.gx).forEach(x=>{if(gk(x.n)===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
-  undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},1400);toast('Got '+act.label)}
+  undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{delete fading[name];if(tab==='groc')softRender()},3500);toast('Got '+act.label)}
 function unbuy(act){(act.bought||[]).forEach(dk=>{if(S.plans[dk])delete S.plans[dk].bought});(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[gk(act.label)]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 // one list in store-walk order (S.gord, shared). Items never placed yet show at the top.
@@ -1521,11 +1521,11 @@ document.addEventListener('click',e=>{
     case'notme':UI.me=null;saveUI();break;
     case'pushOn':pushSub(true);break;
     case'invGo':startInv();break;
-    case'stapAdd':{const n=stapAdd();save();alertMsg(n?n+' staple'+(n>1?'s':'')+' added. Tap once for ✓ have it, twice for 🛒 need it.':'All your staples are already on the list');break}
+    case'stapAdd':{const n=stapAdd();save();alertMsg(n?n+' staple'+(n>1?'s':'')+' added. Tap ? to put it in the 🛒, tap again to check it off.':'All your staples are already on the list');break}
     case'stapEdit':stapEd=true;scrollTo(0,0);break;
     case'stapDone':stapEd=false;break;
     case'stapDel':{const a2=[...staples()];a2.splice(+d.v,1);S.staples=a2;save();break}
-    case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q){delete g.q;g.hv=Date.now();logSeen(g.n);fading[n]=1;setTimeout(()=>{delete fading[n];if(tab==='groc')softRender()},1400)}else if(g.hv){delete g.hv;delete fading[n]}save();break}
+    case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q)delete g.q;else if(g.hv){delete g.hv;delete fading[n]}save();break}
     case'invSkip':IX().wk=sunKey();alertMsg('See you next Sunday');break;
     case'invX':inv=null;tab='home';try{history.replaceState({t:'home'},'')}catch(e){}break;
     case'invStep':inv.step=+d.v;scrollTo(0,0);break;
@@ -2264,7 +2264,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=350;
+const APP_V=351;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
