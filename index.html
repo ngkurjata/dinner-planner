@@ -1156,7 +1156,7 @@ function vRecipe(id){
   if(night){let h='<div class="nhead"><div class="sp"><div class="nday">'+(rpast?esc(rel(rk)):dayChip(rk))+(rpast?'':' · <button class="ntime" data-a="wzEdit" data-k="'+rk+'" data-v="time" aria-label="Change the time">'+dinTxt(rk)+'</button>')+'</div><h2 class="nname">'+esc(m.n)+'</h2>'+(()=>{const sn=(S.plans[rk].sides||[]).map(sideOf).filter(Boolean).map(x=>x.n);return sn.length?'<div class="nwith">with '+esc(sn.length>1?sn.slice(0,-1).join(', ')+' & '+sn[sn.length-1]:sn[0])+'</div>':''})()+'</div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     if(!m.rest)h+=dishBanner(id).replace('class="dban"','class="dban nban"');
     if(!m.rest)h+=guestRow(rk);
-    {const it=todoItems().filter(x=>x.k===rk);if(it.length)h+='<h3 class="nsec">To Do</h3><div class="ntodo">'+it.map(x=>'<button class="gi todo'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc((x.sub||'').replace(/^For [^·]*·\s*/,''))+'</span></span></button>').join('')+'</div>'}
+    {const it=todoItems().filter(x=>x.k===rk);if(it.length){const n=it.filter(x=>!x.done).length;h+='<h3 class="nsec">To Do'+(n?'<span class="qbadge in" style="margin-left:8px" aria-label="'+n+' to do"><b>'+n+'</b></span>':'')+'</h3><div class="ntodo">'+it.map(x=>'<button class="gi todo'+(x.done?' have':'')+'" data-a="todoChk" data-k="'+x.k+'" data-mv="'+(x.mv?1:0)+'" data-f="'+(x.f==null?'':x.f)+'"'+(x.nm?' data-n="'+esc(x.nm)+'"':'')+' aria-pressed="'+x.done+'"><span class="box">'+(x.done?'✓':'')+'</span><span class="sp"><span class="t" style="text-transform:none">'+esc(x.txt)+'</span><span class="pst'+(x.hot&&!x.done?' warn':'')+'"'+(x.done?' style="color:var(--mut)"':'')+'>'+esc((x.sub||'').replace(/^For [^·]*·\s*/,''))+'</span></span></button>').join('')+'</div>'}}
     return h+nightBody(id,rk,rpast)}
   // a dinner with company: same look as a night card (header, sections, Done at the bottom)
   if(ckr){const dn=x=>MM[x]?MM[x].n:x,ds=m.dishes||[];
@@ -2121,7 +2121,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=324;
+const APP_V=325;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
