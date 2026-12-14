@@ -607,7 +607,7 @@ const EXTRA_QUICK=['Drinks','Dessert','Appetizers','Napkins','Ice'];
 function groceryItems(k){const pl=S.plans[k],m=MM[pl.m],em=m.ev&&pl.em&&MM[pl.em];if(pl.bring&&pl.bring.__main&&guestList(pl).includes(pl.bring.__main))return groceryRest(k,pl,[]);const items=[...(em?em.ing:[]),...m.ing.filter(i=>!(em&&em.ing.some(j=>j.toLowerCase()===i.toLowerCase())))];if(pl.pr&&pl.pr!=='None'&&!items.some(i=>i.toLowerCase()===pl.pr.toLowerCase()))items.unshift(pl.pr);
   return groceryRest(k,pl,items)}
 function groceryRest(k,pl,items){
-  (pl.sides||[]).forEach(id=>{const x=sideOf(id);if(x&&!(pl.bring||{})[id])(x.ing.length?x.ing:[x.n]).forEach(i=>{if(!items.some(j=>j.toLowerCase()===i.toLowerCase()))items.push(i)})});
+  (pl.sides||[]).forEach(id=>{const x=sideOf(id);if(x&&!(pl.bring||{})[id])x.ing.forEach(i=>{if(!items.some(j=>j.toLowerCase()===i.toLowerCase()))items.push(i)})});
   extrasOf(pl).forEach(e=>{if(!e.by&&!items.some(j=>j.toLowerCase()===e.n.toLowerCase()))items.push(e.n)});return items}
 // untouched ingredients start as maybe (?); only an explicit tap makes them 🛒 (0) or ✓ (1)
 const isMaybe=x=>x in S.have?S.have[x]===2:!isHave(x);
@@ -895,7 +895,7 @@ function mealBody(id,k,sel){let recAt=-1;
   const addBox=(to,label,btn,mid)=>addOpen===(to||'main')?'<form class="row ingadd" data-m="'+(mid||id)+'"'+(to&&to[0]!=='_'?' data-to="'+to+'"':'')+' style="margin-top:8px;flex-wrap:nowrap"><input class="ingname" placeholder="'+esc(label)+'" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'<button class="link addl" data-a="addOpen" data-g="'+(to||'main')+'">＋ '+esc(btn||label.replace('…',''))+'</button>';
   const mainForm=addBox('',sids.length?'Add to '+m.n+'…':'Add an ingredient…');
   const sideGroups=row=>sids.map(sid=>{const x=sideOf(sid),its=x.ing.filter(i=>!mainLo.has(i.toLowerCase()));
-    const list=x.ing.length?its:[x.n];
+    const list=its;
     return'<div class="sideg">'+esc(x.n)+' <span>side</span></div>'+list.map(i=>row(i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>')).join('')+
       (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+
       addBox(sid,'Add to '+x.n+'…')}).join('');
@@ -918,9 +918,9 @@ function mealBody(id,k,sel){let recAt=-1;
     // who's bringing a side: a small dropdown beside its name (Us, each guest, or TBD)
     const bySeg=(sid,by)=>pill(sid,by);
     sids.forEach(sid=>{const x=sideOf(sid),by=(pl.bring||{})[sid];if(by&&gl.includes(by)){h+='<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by)+'</span><button class="blkx" data-a="sideDel" data-k="'+k+'" data-s="'+sid+'" aria-label="Remove '+esc(x.n)+' from this dinner">Remove</button></div></div>';return}
-      const items=x.ing.length?x.ing:[x.n];
-      h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,x.ing.length?'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>':'<span class="ix sidex" aria-hidden="true"></span>'),
-        (x.ing.length?'':'<div class="small mut" style="margin:2px 2px 0">No ingredients yet. Add them here and they\'ll replace the name on the list.</div>')+addBox(sid,'Add to '+x.n+'…','Add ingredients'),
+      const items=x.ing;
+      h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>'),
+        addBox(sid,'Add to '+x.n+'…','Add ingredients'),
         '<button class="blkx" data-a="sideDel" data-k="'+k+'" data-s="'+sid+'" aria-label="Remove '+esc(x.n)+' from this dinner">Remove</button>',bySeg(sid,''))});
     // extras: napkins, dessert, "borrow chairs"... same boxes as ingredients; a guest can bring one
     if(!m.rest){const xs=extrasOf(pl),have=new Set(xs.map(e=>e.n.toLowerCase())),qk=gl.length?EXTRA_QUICK.filter(n=>!have.has(n.toLowerCase())):[];
@@ -1027,7 +1027,7 @@ function migrateEvDishes(){const norm=x=>x.toLowerCase().trim().replace(/(es|s)$
       if(mm&&!pl.em){pl.em=mm.id;pl.pr=(mm.pr||['None'])[0];pl.cut=pl.pr==='None'?null:cutPlan(mm,pl.pr,k).cut}
       else if(sd){if(!(pl.sides||[]).includes(sd.id))pl.sides=[...(pl.sides||[]),sd.id]}
       else if(!pl.em){const o={id:'c'+Date.now().toString(36)+left.length,n:nm,pr:[(guessProteins(nm,[])[0])||'None'],q:'L',c:P.map(p=>p.id),ing:[],steps:[]};S.custom.push(o);addMeal(o);pl.em=o.id;pl.pr=o.pr[0];pl.cut=pl.pr==='None'?null:cutPlan(o,pl.pr,k).cut}
-      else{const id='x'+Date.now().toString(36)+left.length;(S.sides=S.sides||{})[id]={id,n:nm,ing:[nm],cat:'other'};pl.sides=[...(pl.sides||[]),id]}}
+      else{const id='x'+Date.now().toString(36)+left.length;(S.sides=S.sides||{})[id]={id,n:nm,ing:[],cat:'other'};pl.sides=[...(pl.sides||[]),id]}}
     editMeal(m.id,{dishes:[]})}}
 // a dinner with company becomes an ordinary dinner with the guests' name on it
 function migrateEvNights(){for(const[k,pl]of Object.entries(S.plans)){const ev=pl.m&&MM[pl.m];if(!ev||!ev.ev||!pl.em||!MM[pl.em])continue;const em=MM[pl.em];
@@ -1037,7 +1037,7 @@ function migrateEvNights(){for(const[k,pl]of Object.entries(S.plans)){const ev=p
     const np=Object.assign({},pl,{m:em.id,g:ev.n});delete np.em;if(sides.length)np.sides=sides;S.plans[k]=np;S.hide=S.hide||{};S.hide[ev.id]=1}}
 function migrateAlsoBuying(){for(const pl of Object.values(S.plans)){const sid=(pl.sides||[]).find(id=>{const x=(S.sides||{})[id];return x&&x.n==='Also buying'});if(!sid)continue;const x=S.sides[sid],xs=pl.x=extrasOf(pl);
     x.ing.forEach(n=>{if(!xs.some(e=>e.n.toLowerCase()===n.toLowerCase()))xs.push({n})});pl.sides=pl.sides.filter(i=>i!==sid);if(!pl.sides.length)delete pl.sides;x.gone=1}}
-function migrateOut(){migrateRatings();try{migrateAlsoBuying()}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.n&&tc(x.n)!==x.n)x.n=tc(x.n);try{migrateEvDishes();migrateEvNights()}catch(e){}for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(m&&!m.ev&&k>=TODAY&&pl.cut!=null&&!pl.pulled&&!pl.used&&!(m.cuts&&m.cuts.length)&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null&&c!==pl.cut)pl.cut=c}}for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
+function migrateOut(){migrateRatings();for(const x of Object.values(S.sides||{}))if(x&&x.ing&&x.ing.length===1&&x.n&&x.ing[0].toLowerCase()===x.n.toLowerCase())x.ing=[];try{migrateAlsoBuying()}catch(e){}for(const x of Object.values(S.sides||{}))if(x&&x.n&&tc(x.n)!==x.n)x.n=tc(x.n);try{migrateEvDishes();migrateEvNights()}catch(e){}for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m];if(m&&!m.ev&&k>=TODAY&&pl.cut!=null&&!pl.pulled&&!pl.used&&!(m.cuts&&m.cuts.length)&&pl.pr&&pl.pr!=='None'){const c=cutPlan(m,pl.pr,k).cut;if(c!=null&&c!==pl.cut)pl.cut=c}}for(const[k,pl]of Object.entries(S.plans))if(pl.t==='Eating out'&&pl.w&&!pl.m){const id=newRest(pl.w,'');S.plans[k]={m:id,pr:'None',out:1}}}
 function setRest(k,id){const old=S.plans[k];S.plans[k]={m:id,pr:'None',out:1};if(UI.me)S.plans[k].by=UI.me;if(old&&old.m&&old.m!==id)S.plans[k].was={m:old.m,pulled:old.pulled||null}}
 function nextOpen(){for(let d=isDone(TODAY)?1:0;d<30;d++){const k=add(d),pl=S.plans[k];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))return k}return add(1)}
 // Meal Options order: family favourites first, then the ones made most, then A to Z
@@ -1309,7 +1309,7 @@ let mw=null;
 const KINDS=[['Chicken','🍗','Chicken'],['Beef','🥩','Beef'],['Pork','🥓','Pork'],['Fish','🐟','Fish & seafood'],['None','🥗','No meat'],['Other','🍽️','Something else']];
 const SKINDS=[['salad','🥗','Salad'],['veg','🥦','Veggie'],['starch','🥔','Potato or rice'],['bread','🍞','Bread'],['other','➕','Something else']];
 function startMW(kind){mw={kind,city:kind==='rest'?lastCity():'',step:1,n:'',link:'',pr:null,q:null,ing:[],sides:[],cat:null,scat:'sug',msg:'',ret:tab==='wiz'&&wz?'wiz':tab};tab='mw';open=recipe=null;try{history.pushState({t:'mw'},'')}catch(e){}scrollTo(0,0)}
-function mwSync(){const n=document.getElementById('mwn'),l=document.getElementById('mwl'),c=document.getElementById('mwc');if(n)mw.n=n.value.trim();if(l)mw.link=l.value.trim();if(c)mw.city=c.value.trim()}
+function mwSync(){const n=document.getElementById('mwn'),l=document.getElementById('mwl'),c=document.getElementById('mwc'),ii=document.getElementById('mwi');if(ii&&ii.value.trim()&&mw&&!mw.ing.some(x=>x.toLowerCase()===ii.value.trim().toLowerCase())){mw.ing.push(ii.value.trim());ii.value=''}if(n)mw.n=n.value.trim();if(l)mw.link=l.value.trim();if(c)mw.city=c.value.trim()}
 // adding a restaurant, same kiosk style: Name → City → Done
 function vRestKiosk(){const st=mw.step,names=['Name','City','Done'],si=st===1?1:st===2?2:3,cities=[...new Set(M.filter(m=>m.rest&&m.city).map(m=>m.city))];
   let h='<div class="wtop"><button class="link" data-a="mwCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">New restaurant'+(mw.n?' · '+esc(mw.n):'')+'</span></div>'+
@@ -1324,12 +1324,16 @@ function vRestKiosk(){const st=mw.step,names=['Name','City','Done'],si=st===1?1:
     if(mw.ret!=='wiz')h+='<div style="text-align:center;margin-top:16px"><button class="link" data-a="mwSave" data-v="plan">Save and plan it for a night ›</button></div>';
     next='<button class="pri wnext" data-a="mwSave">'+(mw.ret==='wiz'?'Save and go there ✓':'Save restaurant ✓')+'</button>'}
   return h+'<div class="wbar">'+back+next+'</div>'}
-function vSideKiosk(){const st=mw.step,names=['Name','Recipe','Photo','Done'],si={1:1,6:2,7:3,5:4}[st]||1;
+function vSideKiosk(){const st=mw.step,names=['Name','Ingredients','Recipe','Photo','Done'],si={1:1,3:2,6:3,7:4,5:5}[st]||1;
   let h='<div class="wtop"><button class="link" data-a="mwCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">New side'+(mw.n?' · '+esc(mw.n):'')+'</span></div>'+
     '<div class="wprog">'+names.map((x,i)=>'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+x+'</span>').join('')+'</div>';
-  const prev={6:1,7:6,5:7}[st];let next='',back=prev?'<button class="wback" data-a="mwStep" data-v="'+prev+'">‹ Back</button>':'<span></span>';
+  const prev={3:1,6:3,7:6,5:7}[st];let next='',back=prev?'<button class="wback" data-a="mwStep" data-v="'+prev+'">‹ Back</button>':'<span></span>';
   if(st===1){h+='<h1 class="wq">What\'s the side called?</h1><input id="mwn" class="bigin" placeholder="e.g. Salad, Garlic Bread" value="'+esc(mw.n)+'" autocomplete="off" maxlength="40">'+
-      '<div class="small mut" style="margin:8px 2px">Just a name is fine. You can add the rest later.</div>';next='<button class="pri wnext" data-a="mwStep" data-v="6">Next ›</button>'}
+      '<div class="small mut" style="margin:8px 2px">Just a name is fine. You can add the rest later.</div>';next='<button class="pri wnext" data-a="mwStep" data-v="3">Next ›</button>'}
+  else if(st===3){h+='<h1 class="wq">What goes in it?</h1><div class="small mut" style="margin:-6px 2px 10px">These go on the grocery list. Skip if you don\'t know yet.</div>'+
+      (mw.ing.length?'<div class="sidech">'+mw.ing.map((i,ix)=>'<span class="sidec">'+esc(i)+'<button data-a="mwIngDel" data-i="'+ix+'" aria-label="Remove '+esc(i)+'">✕</button></span>').join('')+'</div>':'')+
+      '<form id="mwif" class="row" style="flex-wrap:nowrap"><input id="mwi" placeholder="Add an ingredient…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
+    next='<button class="pri wnext" data-a="mwStep" data-v="6">'+(mw.ing.length?'Next ›':'Skip ›')+'</button>'}
   else if(st===6){h+='<h1 class="wq">Add the recipe?</h1><input id="mwRF" class="vh" type="file" accept="image/*">';
     if(mw.rmode==='link')h+='<input id="mwl" class="bigin" type="url" inputmode="url" placeholder="Paste the link, https://…" value="'+esc(mw.link||'')+'" autocomplete="off"><div style="text-align:center;margin-top:10px"><button class="link" data-a="mwRMode" data-v="">Back to choices</button></div>';
     else if(mw.rfile)h+='<div class="wcard"><b>✓ Recipe photo added</b><div class="small mut">'+esc(mw.rfile.name||'Photo')+'</div></div><div style="text-align:center;margin-top:10px"><button class="link" data-a="mwRMode" data-v="">Change</button></div>';
@@ -1341,6 +1345,7 @@ function vSideKiosk(){const st=mw.step,names=['Name','Recipe','Photo','Done'],si
     next='<button class="pri wnext" data-a="mwStep" data-v="5">'+(mw.pfile?'Next ›':'Skip ›')+'</button>'}
   else{h+='<h1 class="wq">Look good?</h1><div class="wsum">'+
       '<div class="wrow"><span>Name</span><b>'+esc(mw.n||'—')+'</b><button class="link" data-a="mwStep" data-v="1">Change</button></div>'+
+      '<div class="wrow"><span>Ingredients</span><b>'+(mw.ing.length?esc(mw.ing.join(', ')):'Later')+'</b><button class="link" data-a="mwStep" data-v="3">Change</button></div>'+
       '<div class="wrow"><span>Recipe</span><b>'+(mw.rmode==='link'&&mw.link?'Link':mw.rfile?'Photo':'Later')+'</b><button class="link" data-a="mwStep" data-v="6">Change</button></div>'+
       '<div class="wrow"><span>Picture</span><b>'+(mw.pfile?'Added':'Later')+'</b><button class="link" data-a="mwStep" data-v="7">Change</button></div></div>';
     next='<button class="pri wnext" data-a="mwSave">'+(mw.ret==='wiz'?'Save and use it ✓':'Save side ✓')+'</button>'}
@@ -1572,7 +1577,7 @@ document.addEventListener('click',e=>{
       if(mw.kind==='rest'){newId=newRest(mw.n.slice(0,60),mw.city)}
       else if(mw.kind==='main'){const o={id:'c'+Date.now(),n:mw.n.slice(0,80),pr:[mw.pr==='Other'?'None':(mw.pr||'None')],q:mw.q||'Q',c:P.map(p=>p.id),ing:[...mw.ing],steps:[]};if(mw.sides.length)o.sides=[...mw.sides];
         S.custom.push(o);addMeal(o);if(mw.link)S.src[o.id]={url:mw.link};newId=o.id}
-      else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:tc(mw.n.slice(0,40)),ing:mw.ing.length?[...mw.ing]:[mw.n],cat:mw.cat||'other'};newId=id;
+      else{const id='x'+Date.now().toString(36);(S.sides=S.sides||{})[id]={id,n:tc(mw.n.slice(0,40)),ing:[...mw.ing],cat:mw.cat||'other'};newId=id;
         if(mw.rmode==='link'&&mw.link)S.src[id]={url:/^https?:\/\//i.test(mw.link)?mw.link:'https://'+mw.link};const rf=mw.rfile,pf=mw.pfile;setTimeout(async()=>{if(rf)await uploadFile(id,rf);if(pf)await uploadFile(id,pf,'dish')},0)}
       const nm=mw.n,kind=mw.kind;mw=null;
       if(r==='wiz'&&wz&&wz.edit==='main'&&kind!=='side'){wz.m=newId;if(kind==='rest')wz.sides=[];tab='wiz';wzFinish();return}
@@ -1973,7 +1978,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=290;
+const APP_V=291;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
