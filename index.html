@@ -2070,7 +2070,7 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
 function sedSync(){const n=document.getElementById('sedn');if(n&&sideEd)sideEd.n=n.value}
 document.addEventListener('submit',e=>{if(e.target.classList.contains('gadd')){e.preventDefault();const f=gFam(e.target.dataset.v),i=e.target.querySelector('.gname2'),v=(i.value||'').trim();if(!f||!v)return;if(!f.mem.some(n=>n.toLowerCase()===v.toLowerCase()))f.mem.push(v.slice(0,30));render();const j=document.querySelector('.gadd .gname2');if(j)j.focus();return}
   if(e.target.classList.contains('xadd')){e.preventDefault();const k=e.target.dataset.k,pl=S.plans[k],i=e.target.querySelector('.xname'),v=(i.value||'').trim();if(!v||!pl)return;
-    const xs=pl.x=extrasOf(pl);if(!xs.some(x=>x.n.toLowerCase()===v.toLowerCase()))xs.push({n:v.slice(0,60)});render();const j=document.querySelector('.xadd .xname');if(j)j.focus();return}
+    const xs=pl.x=extrasOf(pl);if(!xs.some(x=>x.n.toLowerCase()===v.toLowerCase()))xs.push({n:capW(v.slice(0,60))});gRemember(capW(v.slice(0,60)));render();const j=document.querySelector('.xadd .xname');if(j)j.focus();return}
   if(e.target.id==='mwif'){e.preventDefault();const i=document.getElementById('mwi'),v=(i.value||'').trim();if(v&&mw&&!mw.ing.some(x=>x.toLowerCase()===v.toLowerCase()))mw.ing.push(v);render();const j=document.getElementById('mwi');if(j)j.focus();return}
   if(e.target.id==='wzsf'){e.preventDefault();const n=document.getElementById('wzsn').value.trim();if(!n||!wz)return;
     let x=[...SIDES,...Object.values(S.sides||{})].find(x=>x.n.toLowerCase()===n.toLowerCase()&&sideOf(x.id));if(!x){x={id:'x'+Date.now().toString(36),n:tc(n.slice(0,40)),ing:[n.slice(0,40)]};(S.sides=S.sides||{})[x.id]=x}
@@ -2114,7 +2114,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=317;
+const APP_V=318;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
