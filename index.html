@@ -796,14 +796,14 @@ function vGroc(){
   if(stapEd)return vStaples();
   const items={};
   groceryRows().forEach(r=>{const n=gk(r.n),need=r.keys.filter(toBuy);if(need.length||fading[n])items[n]={n:r.n,first:r.first,days:[...new Set(need.map(x=>x.slice(0,x.indexOf('|'))))].sort()}});
-  Object.values(S.gx).forEach(g=>{const n=gk(g.n);if((!g.done||fading[n])&&!items[n])items[n]={n:g.n,first:null,g}});
+  Object.values(S.gx).forEach(g=>{const n=gk(g.n);if(((!g.done&&!g.hv)||fading[n])&&!items[n])items[n]={n:g.n,first:null,g};else if(items[n]&&!items[n].g&&(g.q||g.hv)&&((!g.hv)||fading[n]))items[n].g=g});
   const ord=(S.gord||[]).map(gk),pos=n=>ord.indexOf(n);
   const list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
   const when=k=>!k?'':rel(k);
   let h='<div class="row ghd"><h1 class="sp">Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>'+'<div class="gacts"><button data-a="stapAdd">＋ Add staples</button><button data-a="stapEdit">✎ Edit staples</button><button data-a="invGo">🧺 Inventory update</button></div>';
   h+='<div class="small" style="margin-bottom:4px">Drag ≡ to put items in the order you walk the store.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
-    const g=it.g,q=g&&g.q&&!f,hv=g&&g.hv&&!f;
+    const g=it.g,q=g&&g.q&&!f,hv=!!(g&&g.hv);
     return'<div class="li2w" data-i="'+esc(n)+'"><button class="li2'+(f?' got':'')+(q?' gq':'')+(hv?' ghv':'')+'" '+(q||hv?'data-a="stapCyc" data-g="'+g.id+'"':'data-a="buy" data-i="'+esc(n)+'"')+'><span class="box">'+(f||hv?'✓':q?'?':'🛒')+'</span><span class="t sp"><span class="gnm">'+esc(it.n)+(g&&g.st?' <span class="stag">Staple</span>':'')+'</span>'+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</span></button><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>';
   return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>'+'<div class="gacts"><button data-a="stapAdd">＋ Add staples</button><button data-a="stapEdit">✎ Edit staples</button><button data-a="invGo">🧺 Inventory update</button></div>';
 }
@@ -1525,7 +1525,7 @@ document.addEventListener('click',e=>{
     case'stapEdit':stapEd=true;scrollTo(0,0);break;
     case'stapDone':stapEd=false;break;
     case'stapDel':{const a2=[...staples()];a2.splice(+d.v,1);S.staples=a2;break}
-    case'stapCyc':{const g=S.gx[d.g];if(!g)break;if(g.q){delete g.q;g.hv=Date.now()}else if(g.hv){delete g.hv}break}
+    case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q){delete g.q;g.hv=Date.now();logSeen(g.n);fading[n]=1;setTimeout(()=>{delete fading[n];if(tab==='groc')softRender()},1400)}else if(g.hv){delete g.hv;delete fading[n]}break}
     case'invSkip':IX().wk=sunKey();alertMsg('See you next Sunday');break;
     case'invX':inv=null;tab='home';try{history.replaceState({t:'home'},'')}catch(e){}break;
     case'invStep':inv.step=+d.v;scrollTo(0,0);break;
@@ -2262,7 +2262,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=344;
+const APP_V=345;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
