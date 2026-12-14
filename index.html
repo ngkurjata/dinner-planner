@@ -2236,9 +2236,13 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=338;
+const APP_V=339;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
-async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
+// a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
+// never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
+async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!(j.v>APP_V))return;
+  let g={};try{g=JSON.parse(sessionStorage.getItem('dinnerReload')||'{}')}catch(e){}const now=Date.now();if(g.v!==j.v||now-g.t>12e4)g={v:j.v,t:now,n:0};if(g.n>=3)return;g.n++;try{sessionStorage.setItem('dinnerReload',JSON.stringify(g))}catch(e){}
+  location.replace('./?v='+j.v+'&r='+now)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')lastTab=null});
 if(UI.keepOn)setTimeout(applyWake,500);
