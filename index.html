@@ -1940,13 +1940,19 @@ function invList(){const names={},need={},seen=seenLog(),out=IX().out,add=(n,why
   for(const loc of['fridge','pantry'])L[loc]=L[loc].sort((a,b)=>((a.need?0:1)-(b.need?0:1))||(a.need&&b.need?(a.need<b.need?-1:1):0)||(b.seen-a.seen)||a.n.localeCompare(b.n)).slice(0,14);
   return L}
 // freezer: just the big groups, from whatever is in the freezer list
-const FZ_G=[['Steak',/steak/i],['Roast',/roast|baron|brisket/i],['Ground beef',/ground beef|hamburger meat/i],['Stew meat',/stew/i],['Pork',/pork|ham\b|chop/i],['Chicken',/chicken(?!.*burger)|thigh|drumstick|breast|wing/i],['Burgers',/burger/i],['Hot dogs & sausages',/hot dog|smokie|sausage|wiener|bratwurst/i],['Bacon',/bacon/i],['Fish',/fish|salmon|cod|tilapia|halibut|shrimp|prawn/i]];
-function fzGroups(){return FZ_G.map(([n,re])=>({n,k:'fz:'+n,items:S.fz.filter(f=>re.test(f.n)&&!FZ_G.slice(0,FZ_G.findIndex(g=>g[0]===n)).some(([,r])=>r.test(f.n)))})).filter(g=>g.items.length)}
+// [label, matches freezer items named…, protein, name for a new freezer item]
+const FZ_G=[['Steak',/steak/i,'Beef','Steak'],['Roast',/roast|baron|brisket|tenderloin/i,'Beef','Roast'],['Ground beef',/ground beef|hamburger meat/i,'Beef','Ground Beef'],['Stew meat',/stew/i,'Beef','Stew Meat'],
+  ['Ground pork',/ground pork/i,'Pork','Ground Pork'],['Pork chops',/chop/i,'Pork','Pork Chops'],['Pork loin',/pork loin|^loin/i,'Pork','Pork Loin'],['Ham',/\bham\b/i,'Pork','Ham'],
+  ['Chicken breast',/breast/i,'Chicken','Chicken Breast'],['Chicken thighs',/thigh/i,'Chicken','Chicken Thighs'],['Chicken drumsticks',/drumstick/i,'Chicken','Chicken Drumsticks'],['Chicken wings',/wing/i,'Chicken','Chicken Wings'],
+  ['Burgers',/burger/i,'Beef','Burgers'],['Hot dogs',/hot dog|wiener/i,'Pork','Hot Dogs'],['Smokies',/smokie/i,'Pork','Smokies'],['Bacon',/bacon/i,'Pork','Bacon'],['Fish',/fish|salmon|cod|tilapia|halibut|shrimp|prawn/i,'Fish','Fish']];
+function fzGroups(){const skip=IX().skip||{},used=new Set(),esc2=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const G=[...FZ_G,...(IX().fzx||[]).map(n=>[n,new RegExp('^'+esc2(n)+'$','i'),'Other',n])];
+  return G.map(([n,re,pr,nm])=>{const items=S.fz.filter(f=>!used.has(f.id)&&re.test(f.n));items.forEach(f=>used.add(f.id));return{n,k:'fz:'+n,pr,nm,items}}).filter(g=>!skip[g.k])}
 let inv=null;
 function startInv(){const L=invList(),st={},lh=likelyHave(),out=IX().out||{},now=Date.now();
   // start from our best guess: ✓ what we think you have, ✕ what you told us you're out of lately, ? the rest
   for(const l of['fridge','pantry'])L[l].forEach(x=>{if(lh.has(x.k))st[x.k]=1;else if(out[x.k]&&now-out[x.k]<30*864e5)st[x.k]=0});
-  fzGroups().forEach(g=>{st[g.k]=g.items.some(f=>(f.c||0)>0)?1:0});
+  fzGroups().forEach(g=>{if(g.items.some(f=>(f.c||0)>0))st[g.k]=1;else if(g.items.length)st[g.k]=0});
   inv={step:0,L,st,add:{fridge:[],pantry:[]}};tab='inv';open=recipe=null;try{history.pushState({t:'inv'},'')}catch(e){}scrollTo(0,0)}
 function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Done'],st=inv.step;
   let h='<div class="wtop"><button class="link" data-a="invX">✕ Close</button><span class="sp"></span><span class="small mut">Kitchen check</span></div><div class="wprog">'+names.map((x,i)=>'<span class="'+(i<st?'done':i===st?'on':'')+'">'+x+'</span>').join('')+'</div>';
@@ -1956,9 +1962,9 @@ function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Don
   const addF=loc=>'<form class="row invadd" data-l="'+loc+'" style="flex-wrap:nowrap;margin-top:10px"><input class="ingname" placeholder="Add something…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
   if(st===0||st===2){const loc=st===0?'fridge':'pantry';h+='<h1 class="wq">What\'s in the '+(st===0?'fridge':'pantry')+'?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have it, ✕ out, ? not sure. ✕ on the right: too minor, don\'t ask again.</div><div class="ingl invl">'+rows(loc)+'</div>'+addF(loc);
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="'+(st+1)+'">Next ›</button></div>'}
-  if(st===1){const G=fzGroups().filter(g=>!(IX().skip||{})[g.k]);
+  if(st===1){const G=fzGroups();
     h+='<h1 class="wq">What\'s in the freezer?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have some, ✕ out, ? not sure. ✕ on the right: don\'t ask again.</div>'+(G.length?'<div class="ingl invl">'+G.map(g=>{const v=inv.st[g.k],tot=g.items.reduce((t,f)=>t+(f.c||0),0);
-      return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="invCyc" data-v="'+esc(g.k)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t">'+esc(g.n)+'</span></span></button><button class="ix" data-a="invNo" data-v="'+esc(g.k)+'" data-n="'+esc(g.n)+'" aria-label="Don\'t ask about '+esc(g.n)+'">✕</button></div>'}).join('')+'</div>':'<div class="small mut">Nothing in the freezer list.</div>');
+      return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="invCyc" data-v="'+esc(g.k)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t">'+esc(g.n)+'</span></span></button><button class="ix" data-a="invNo" data-v="'+esc(g.k)+'" data-n="'+esc(g.n)+'" aria-label="Don\'t ask about '+esc(g.n)+'">✕</button></div>'}).join('')+'</div>':'')+addF('freezer');
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="2">Next ›</button></div>'}
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))],outs=all.filter(x=>inv.st[x.k]===0),haves=all.filter(x=>inv.st[x.k]===1),onL=onListSet();
   const toAdd=outs.filter(x=>!onL.has(gk(x.n)));inv.toAdd=inv.toAdd||Object.fromEntries(toAdd.map(x=>[x.k,!!x.need]));
@@ -1969,7 +1975,7 @@ function invFinish(){const now=Date.now(),x=IX();S.inv=S.inv||{};
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))];
   x.names=x.names||{};all.forEach(it=>{const v=inv.st[it.k];if(v!==undefined)x.names[it.k]=it.n;if(v===1){S.inv[it.k]=now;delete x.out[it.k]}else if(v===0){x.out[it.k]=now;delete S.inv[it.k]}});
   for(const k of Object.keys(x.names))if(!S.inv[k]&&!x.out[k])delete x.names[k];
-  fzGroups().filter(g=>!(IX().skip||{})[g.k]).forEach(g=>{const v=inv.st[g.k];if(v===0)g.items.forEach(f=>{if(f.c){f.c=0;f.rec=TODAY}});else if(v===1&&!g.items.some(f=>(f.c||0)>0)){const f=g.items[0];f.c=1;f.rec=TODAY}});
+  fzGroups().forEach(g=>{const v=inv.st[g.k];if(v===0)g.items.forEach(f=>{if(f.c){f.c=0;f.rec=TODAY}});else if(v===1&&!g.items.some(f=>(f.c||0)>0)){const f=g.items[0]||item(g.nm,g.pr);f.c=1;f.rec=TODAY}});
   let n=0;Object.entries(inv.toAdd||{}).forEach(([k,on])=>{if(!on)return;const it=all.find(a=>a.k===k);if(!it)return;const id='g'+now+(n++);S.gx[id]={id,n:capW(it.n),done:0};gRemember(capW(it.n))});
   for(const k of Object.keys(x.out))if(now-x.out[k]>60*864e5)delete x.out[k];
   x.wk=sunKey();logAct('did the kitchen check','');inv=null;tab='home';save();alertMsg(n?'Kitchen check saved · '+n+' added to the grocery list':'Kitchen check saved')}
@@ -2190,6 +2196,7 @@ async function importRecipe(url){const msg=document.getElementById('impmsg');msg
 function sedSync(){const n=document.getElementById('sedn');if(n&&sideEd)sideEd.n=n.value}
 document.addEventListener('submit',e=>{if(e.target.classList.contains('gadd')){e.preventDefault();const f=gFam(e.target.dataset.v),i=e.target.querySelector('.gname2'),v=(i.value||'').trim();if(!f||!v)return;if(!f.mem.some(n=>n.toLowerCase()===v.toLowerCase()))f.mem.push(v.slice(0,30));render();const j=document.querySelector('.gadd .gname2');if(j)j.focus();return}
   if(e.target.classList.contains('invadd')){e.preventDefault();const loc=e.target.dataset.l,i=e.target.querySelector('.ingname'),v=capW((i.value||'').trim()).slice(0,40);if(!v||!inv)return;const k=normKey(v);
+    if(loc==='freezer'){const x=IX();if(x.skip)delete x.skip['fz:'+v];const ex=fzGroups().find(g=>g.n.toLowerCase()===v.toLowerCase()||g.items.some(f=>f.n.toLowerCase()===v.toLowerCase()));if(ex)inv.st[ex.k]=1;else{x.fzx=x.fzx||[];x.fzx.push(v);inv.st['fz:'+v]=1}i.value='';render();const j=document.querySelector('.invadd .ingname');if(j)j.focus();return}
     if(IX().skip)delete IX().skip[k];if(![...inv.L[loc],...inv.add[loc].map(n=>({k:normKey(n)}))].some(x=>x.k===k))inv.add[loc].push(v);inv.st[k]=1;gRemember(v);render();const j=document.querySelector('.invadd .ingname');if(j)j.focus();return}
   if(e.target.classList.contains('xadd')){e.preventDefault();const k=e.target.dataset.k,pl=S.plans[k],i=e.target.querySelector('.xname'),v=(i.value||'').trim();if(!v||!pl)return;
     const xs=pl.x=extrasOf(pl);if(!xs.some(x=>x.n.toLowerCase()===v.toLowerCase()))xs.push({n:capW(v.slice(0,60))});gRemember(capW(v.slice(0,60)));render();const j=document.querySelector('.xadd .xname');if(j)j.focus();return}
@@ -2236,7 +2243,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=339;
+const APP_V=340;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
