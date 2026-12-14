@@ -1397,11 +1397,16 @@ function vSideKiosk(){const st=mw.step,names=['Name','Ingredients','Recipe','Pho
 function guestRow(k){const pl=S.plans[k];if(!pl)return'';const gs=(pl.gs||[]).filter(x=>gFam(x.id)),algs=[];
   const pills=gs.map(x=>{const f=gFam(x.id),al=f.mem.filter(n=>gSt(x,n)!==0&&allergyOf(f,n));al.forEach(n=>algs.push(n+' ('+allergyOf(f,n)+')'));
     return'<button class="gpill'+(al.length?' al':'')+'" data-a="gProf" data-k="'+k+'" data-v="'+f.id+'">'+esc(f.n)+'<span class="gpn">'+gsCount([x])+'/'+f.mem.length+'</span>'+(al.length?'<span class="gpw" aria-label="allergy">⚠</span>':'')+'</button>'}).join('');
-  return'<div class="grow"><span class="glab">'+(gs.length?'Guests':'Just us')+'</span>'+pills+'<button class="gpill gadd2" data-a="wzEdit" data-k="'+k+'" data-v="guests" aria-label="Add guests">＋</button></div>'+
+  const c=ctx(k),us=c.eaters.length,tot=us+gs.reduce((t,x)=>t+gsCount([x]),0);
+  const usP='<button class="gpill" data-a="gProf" data-k="'+k+'" data-v="__us">Us<span class="gpn">'+us+'/'+P.length+'</span></button>';
+  return'<div class="grow"><span class="glab">'+tot+' Attending</span>'+usP+pills+'<button class="gpill gadd2" data-a="wzEdit" data-k="'+k+'" data-v="guests" aria-label="Add guests">＋</button></div>'+
     (algs.length?'<div class="galert">⚠ Allergies: '+esc(algs.join(', '))+'</div>':'')}
 // one family on one dinner: who's coming (✓ ? ✕), allergies, edit, remove
 let gProf=null;
-function vGProf(){if(!gProf)return'';const pl=S.plans[gProf.k],f=gFam(gProf.id),x=pl&&(pl.gs||[]).find(x=>x.id===gProf.id);if(!pl||!f||!x){gProf=null;return''}
+function vGProf(){if(!gProf)return'';if(gProf.id==='__us'){const k=gProf.k,c=ctx(k);
+    return'<div class="mvbox gpbox" role="dialog" aria-label="Us"><div class="gphd"><h2>Us</h2><button class="gpx" data-a="gProfX" aria-label="Close">✕</button></div>'+
+    '<div class="small mut" style="margin:4px 2px 8px">Who\'s eating '+esc(rel(k).toLowerCase()==='today'?'tonight':rel(k))+'? Tap to mark ✓ eating, ✕ not eating.</div>'+
+    P.map(p=>{const y=c.eat[p.id]==='Y';return'<div class="irow"><button class="gi ing3 '+(y?'have':'need gno')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'"><span class="box">'+(y?'✓':'✕')+'</span><span class="sp"><span class="t gname">'+esc(p.n)+'</span></span></button></div>'}).join('')+'</div>'}const pl=S.plans[gProf.k],f=gFam(gProf.id),x=pl&&(pl.gs||[]).find(x=>x.id===gProf.id);if(!pl||!f||!x){gProf=null;return''}
   return'<div class="mvbox gpbox" role="dialog" aria-label="'+esc(f.n)+'"><div class="gphd"><h2>'+esc(f.n)+'</h2><button class="gpx" data-a="gProfX" aria-label="Close">✕</button></div>'+
     '<div class="small mut" style="margin:4px 2px 8px">Who\'s coming '+esc(rel(gProf.k).toLowerCase()==='today'?'tonight':rel(gProf.k))+'? Tap to mark ✓ coming, ✕ not coming.</div>'+
     f.mem.map(n=>{const v=gSt(x,n),al=allergyOf(f,n);return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="gStCyc" data-k="'+gProf.k+'" data-v="'+f.id+'" data-n="'+esc(n)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t gname">'+esc(n)+'</span>'+(al?'<span class="ilater alg">⚠ '+esc(al)+'</span>':'')+'</span></button></div>'}).join('')+
@@ -2103,7 +2108,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=311;
+const APP_V=312;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
