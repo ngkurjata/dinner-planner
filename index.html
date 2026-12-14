@@ -220,7 +220,7 @@ nav button.on{color:var(--acc);background:none;border-top:3px solid var(--acc)}
 .box{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;flex:none;display:grid;place-items:center;font-size:14px}
 .ing3 .box{width:36px;height:36px;border-radius:9px;font-size:19px;font-weight:800}.ing3.need .box{font-size:18px}.ing3{gap:14px}
 .gi.have .box{background:var(--acc);border-color:var(--acc);color:#fff}
-.badge.yl{background:#f4b400;color:#111}.gi.todo.have .box{background:#f4b400;border-color:#f4b400;color:#111}.gi.have .t{text-decoration:line-through;color:var(--mut)}
+.badge.yl{background:#f4b400;color:#111}.gi.todo.have .box{background:#f4b400;border-color:#f4b400;color:#111}.gi.have .t{text-decoration:line-through;color:var(--mut)}.invl .gi.have .t{text-decoration:none;color:inherit}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px 3px;text-align:center;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 td button{min-height:36px;padding:2px 6px;font-size:12px;width:100%;text-align:center}
 ol{padding-left:20px;margin:6px 0}label.f{display:block;font-size:13px;color:var(--mut);margin-top:10px}
@@ -1954,16 +1954,16 @@ function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry','Don
   const rows=loc=>[...inv.L[loc],...inv.add[loc].map(n=>({k:normKey(n),n}))].map(x=>{const v=inv.st[x.k],w=x.need?'For '+DAYN[parse(x.need).getDay()]:'';
     return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="invCyc" data-v="'+esc(x.k)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t">'+esc(x.n)+'</span></span></button><button class="ix" data-a="invNo" data-v="'+esc(x.k)+'" data-n="'+esc(x.n)+'" aria-label="Don\'t ask about '+esc(x.n)+'">✕</button></div>'}).join('');
   const addF=loc=>'<form class="row invadd" data-l="'+loc+'" style="flex-wrap:nowrap;margin-top:10px"><input class="ingname" placeholder="Add something…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>';
-  if(st===0||st===2){const loc=st===0?'fridge':'pantry';h+='<h1 class="wq">What\'s in the '+(st===0?'fridge':'pantry')+'?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have it, ✕ out, ? not sure. ✕ on the right: too minor, don\'t ask again.</div><div class="ingl">'+rows(loc)+'</div>'+addF(loc);
+  if(st===0||st===2){const loc=st===0?'fridge':'pantry';h+='<h1 class="wq">What\'s in the '+(st===0?'fridge':'pantry')+'?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have it, ✕ out, ? not sure. ✕ on the right: too minor, don\'t ask again.</div><div class="ingl invl">'+rows(loc)+'</div>'+addF(loc);
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="'+(st+1)+'">Next ›</button></div>'}
   if(st===1){const G=fzGroups().filter(g=>!(IX().skip||{})[g.k]);
-    h+='<h1 class="wq">What\'s in the freezer?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have some, ✕ out, ? not sure. ✕ on the right: don\'t ask again.</div>'+(G.length?'<div class="ingl">'+G.map(g=>{const v=inv.st[g.k],tot=g.items.reduce((t,f)=>t+(f.c||0),0);
+    h+='<h1 class="wq">What\'s in the freezer?</h1><div class="small mut" style="margin:-6px 2px 10px">Here\'s our best guess. Tap anything that\'s off: ✓ have some, ✕ out, ? not sure. ✕ on the right: don\'t ask again.</div>'+(G.length?'<div class="ingl invl">'+G.map(g=>{const v=inv.st[g.k],tot=g.items.reduce((t,f)=>t+(f.c||0),0);
       return'<div class="irow"><button class="gi ing3 '+(v===1?'have':v===0?'need gno':'maybe')+'" data-a="invCyc" data-v="'+esc(g.k)+'"><span class="box">'+(v===1?'✓':v===0?'✕':'?')+'</span><span class="sp"><span class="t">'+esc(g.n)+'</span></span></button><button class="ix" data-a="invNo" data-v="'+esc(g.k)+'" data-n="'+esc(g.n)+'" aria-label="Don\'t ask about '+esc(g.n)+'">✕</button></div>'}).join('')+'</div>':'<div class="small mut">Nothing in the freezer list.</div>');
     return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invStep" data-v="2">Next ›</button></div>'}
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))],outs=all.filter(x=>inv.st[x.k]===0),haves=all.filter(x=>inv.st[x.k]===1),onL=onListSet();
   const toAdd=outs.filter(x=>!onL.has(gk(x.n)));inv.toAdd=inv.toAdd||Object.fromEntries(toAdd.map(x=>[x.k,!!x.need]));
   h+='<h1 class="wq">All set</h1><div class="small mut" style="margin:-6px 2px 12px">'+haves.length+' on hand · '+outs.length+' out</div>'+
-    (toAdd.length?'<h3 class="nsec">Add to the grocery list?</h3><div class="ingl">'+toAdd.map(x=>{const on=!!inv.toAdd[x.k];return'<div class="irow"><button class="gi ing3 '+(on?'need':'maybe')+'" data-a="invAddT" data-v="'+esc(x.k)+'"><span class="box">'+(on?'🛒':'')+'</span><span class="sp"><span class="t">'+esc(x.n)+'</span>'+(x.need?'<span class="ilater">For '+DAYN[parse(x.need).getDay()]+'</span>':'')+'</span></button></div>'}).join('')+'</div>':'');
+    (toAdd.length?'<h3 class="nsec">Add to the grocery list?</h3><div class="ingl invl">'+toAdd.map(x=>{const on=!!inv.toAdd[x.k];return'<div class="irow"><button class="gi ing3 '+(on?'need':'maybe')+'" data-a="invAddT" data-v="'+esc(x.k)+'"><span class="box">'+(on?'🛒':'')+'</span><span class="sp"><span class="t">'+esc(x.n)+'</span>'+(x.need?'<span class="ilater">For '+DAYN[parse(x.need).getDay()]+'</span>':'')+'</span></button></div>'}).join('')+'</div>':'');
   return h+'<div class="wbar">'+back+'<button class="pri wnext" data-a="invDone">Done ✓</button></div>'}
 function invFinish(){const now=Date.now(),x=IX();S.inv=S.inv||{};
   const all=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))];
@@ -2236,7 +2236,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=337;
+const APP_V=338;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
