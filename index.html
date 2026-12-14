@@ -1261,7 +1261,7 @@ function vLog(){const L=(S.log||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);if(!
 let wz=null;
 const SIDE_CAT={salad:['caesar','garden','greek','spinach','brocsal','pastasal','potsal','slaw','cucsal','caprese','fruitsal'],veg:['vdip','rveg','broc','beans','corn','carrots','asp','mush','brussels','peas','caul'],
   starch:['mash','bakedp','roastp','fries','sfries','scallop','tots','rings','rice','pilaf','mac'],bread:['gbread','rolls','naan','cornbread','yorkies']};
-const sideCat=id=>Object.keys(SIDE_CAT).find(c=>SIDE_CAT[c].includes(id))||((S.sides||{})[id]||{}).cat||'other';
+const sideCat=id=>{const c=Object.keys(SIDE_CAT).find(c=>SIDE_CAT[c].includes(id));if(c)return c;const x=(S.sides||{})[id]||{};if(/salad|slaw/i.test(x.n||''))return'salad';return x.cat||'other'};
 function mainCat(m){const n=m.n.toLowerCase(),pr=(m.pr||[]).join(' ');if(m.rest)return'out';
   if(/pasta|alfredo|spag|tortell|lasagn|penne|mac |ravioli|carbonara|rotini|fettuc|noodle/.test(n))return'pasta';
   if(/chicken/i.test(pr)||/chicken/.test(n))return'chicken';if(/beef/i.test(pr)||/beef|steak|burger/.test(n))return'beef';if(/pork/i.test(pr)||/pork|ham|bacon|blt/.test(n))return'pork';
@@ -2084,7 +2084,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=301;
+const APP_V=302;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
