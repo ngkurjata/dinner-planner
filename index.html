@@ -939,7 +939,7 @@ function mealBody(id,k,sel){let recAt=-1;
     // who's bringing a side: a small dropdown beside its name (Us, each guest, or TBD)
     const bySeg=(sid,by)=>pill(sid,by);
     const sideBlk=sid=>{const x=sideOf(sid),by=(pl.bring||{})[sid];
-      if(x.tbd){h+=rowRm('<div class="blk tbdb"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by||'')+'<span class="tbdn">'+(by?esc(by)+' will decide':'Not picked yet')+'</span></span><button class="pickb" data-a="tbdPick" data-k="'+k+'" data-s="'+sid+'">Pick ›</button></div></div>',rmX('side:'+sid,x.n));return}if(by&&gl.includes(by)){h+=rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by)+'</span></div></div>',rmX('side:'+sid,x.n));return}
+      if(x.tbd){h+=rowRm('<div class="blk tbdb"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by||'')+(by?'<span class="tbdn">'+esc(by)+' will decide</span>':'')+'</span><button class="pickb" data-a="tbdPick" data-k="'+k+'" data-s="'+sid+'">Pick ›</button></div></div>',rmX('side:'+sid,x.n));return}if(by&&gl.includes(by)){h+=rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by)+'</span></div></div>',rmX('side:'+sid,x.n));return}
       const items=x.ing;
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>'),
         addBox(sid,'Add to '+x.n+'…','Add ingredients'),
@@ -2100,7 +2100,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=308;
+const APP_V=309;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
