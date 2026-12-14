@@ -1140,11 +1140,11 @@ function vMeals(){
   return h}
 function vTrash(){const hid=S.hide||{},row=(n,btns)=>'<div class="mrow" style="cursor:default"><span class="sp">'+esc(n)+'</span>'+btns+'</div>';
   const mbtn=m=>permAsk===m.id?'<button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="permDel" data-m="'+m.id+'">Delete forever</button><button data-a="permAsk">Keep</button>':'<button data-a="unhide" data-m="'+m.id+'">Bring back</button><button class="link" style="color:var(--warn);margin-left:4px" data-a="permAsk" data-m="'+m.id+'">Delete</button>';
-  const gm=M.filter(m=>m.n&&hid[m.id]&&hid[m.id]!==2&&!m.ev).sort((a,b)=>a.n.localeCompare(b.n)),ds=Object.values(S.sides||{}).filter(x=>x.gone&&x.n).sort((a,b)=>a.n.localeCompare(b.n));
+  const gm=M.filter(m=>m.n&&hid[m.id]&&hid[m.id]!==2&&!m.ev).sort((a,b)=>a.n.localeCompare(b.n)),ds=Object.values(S.sides||{}).filter(x=>x.gone&&x.gone!==2&&x.n).sort((a,b)=>a.n.localeCompare(b.n));
   const sec=(t,items)=>items.length?'<h3 class="nsec">'+t+'</h3><div class="ingl">'+items.join('')+'</div>':'';
   let h='<div class="row"><button class="link" data-a="home2">‹ Home</button></div><h1>Deleted items</h1><div class="small mut" style="margin:-4px 2px 12px">Anything you delete lands here. Bring it back any time.</div>';
   const body=sec('Mains',gm.filter(m=>!m.rest).map(m=>row(m.n,mbtn(m))))+sec('Restaurants',gm.filter(m=>m.rest).map(m=>row(m.n,mbtn(m))))+
-    [['salad','Salads'],['side','Sides'],['dessert','Desserts']].map(([g,t])=>sec(t,ds.filter(x=>grpOf(x.id)===g).map(x=>row(x.n,'<button data-a="sideUnhide" data-s="'+x.id+'">Bring back</button>')))).join('');
+    [['salad','Salads'],['side','Sides'],['dessert','Desserts']].map(([g,t])=>sec(t,ds.filter(x=>grpOf(x.id)===g).map(x=>row(x.n,permAsk===x.id?'<button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="sidePermDel" data-s="'+x.id+'">Delete forever</button><button data-a="permAsk">Keep</button>':'<button data-a="sideUnhide" data-s="'+x.id+'">Bring back</button><button class="link" style="color:var(--warn);margin-left:4px" data-a="permAsk" data-m="'+x.id+'">Delete</button>')))).join('');
   return h+(body||'<div class="mut" style="margin:20px 4px">Nothing deleted.</div>')}
 function vSideEd(){const e=sideEd,id=e.id;let h=fileInputs(id);
   h+='<div class="row ohd sdn" style="margin-top:0"><input id="sedn" class="tname" placeholder="Side name, e.g. Caesar salad" value="'+esc(e.n)+'" maxlength="40" aria-label="Side name" autocomplete="off"><button class="xbtn" data-a="sedCancel" aria-label="Close">✕</button></div>';
@@ -1447,7 +1447,7 @@ function guestRow(k){const pl=S.plans[k];if(!pl)return'';if(pl.at){const f=gFam(
   const c=ctx(k),us=c.eaters.length,tot=us+gs.reduce((t,x)=>t+gsCount([x]),0);
   const usP='<button class="gpill" data-a="gProf" data-k="'+k+'" data-v="__us">Us<span class="gpn">'+us+'/'+P.length+'</span></button>';
   if(!gs.length&&us===P.length)return'<button class="link gaddl" data-a="wzEdit" data-k="'+k+'" data-v="guests">＋ Add guests</button>';
-  const op=!!gOpen[k],names=['Us',...gs.map(x=>gFam(x.id).n)];
+  const op=!!gOpen[k],names=['Us',...gs.map(x=>{const f=gFam(x.id),no=f.mem.filter(n=>gSt(x,n)===0),tb=f.mem.filter(n=>{const v=gSt(x,n);return v!==1&&v!==0}),bits=[...(no.length?['No '+andList(no)]:[]),...(tb.length?[andList(tb)+' TBD']:[])];return f.n+(bits.length?' ('+bits.join(', ')+')':'')})];
   return'<button class="gtog" data-a="gRowTog" data-k="'+k+'" aria-expanded="'+op+'"><span class="glab">'+tot+' Attending</span><span class="gsum">'+(op?'':esc(names.join(', ')))+'</span><span class="gchev">'+(op?'▴':'▾')+'</span></button>'+
     (op?'<div class="grow">'+usP+pills+'<button class="gpill gadd2" data-a="wzEdit" data-k="'+k+'" data-v="guests" aria-label="Add guests">＋</button></div>':'')+
     (algs.length?'<div class="galert">⚠ Allergies: '+esc(algs.join(', '))+'</div>':'')}
@@ -1643,6 +1643,7 @@ document.addEventListener('click',e=>{
       const f=S.fz.find(x=>String(x.id)===d.f);const rec={fid:f?f.id:null,n:d.n||(f?f.n:pl.pr),moved:false};if(f&&f.c>0&&d.mv==='1'){f.c--;f.f=(f.f||0)+1;rec.moved=true}
       pl.pulled=rec;break}
     case'permAsk':permAsk=d.m||null;break;
+    case'sidePermDel':{const x=(S.sides||{})[d.s];if(x){x.gone=2;delete S.R[d.s];if(S.learn)delete S.learn[d.s]}permAsk=null;save();alertMsg('Deleted for good');break}
     // gone for good: never shown again; its ratings, notes and photos are cleared (past dinners keep their name)
     case'permDel':{const id=d.m;S.hide=S.hide||{};S.hide[id]=2;permAsk=null;delete S.R[id];if(S.learn)delete S.learn[id];if(S.sideHist)delete S.sideHist[id];const src=S.src[id];if(src&&sb)sb.storage.from('dinner-files').remove([...(src.files||[]).map(f=>f.path),...(src.dish?[src.dish.path]:[])]);delete S.src[id];alertMsg((MM[id]?MM[id].n:'Meal')+' deleted for good');break}
     case'sideUnhide':{const x=(S.sides||{})[d.s];if(x){delete x.gone;if(S.R[d.s]&&S.R[d.s].every(v=>v===1))S.R[d.s]=P.map(()=>3)}document.getElementById('toast').hidden=true;break}
@@ -2299,7 +2300,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=377;
+const APP_V=378;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
