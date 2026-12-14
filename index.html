@@ -1256,6 +1256,7 @@ function vHome(){
         allS=[...new Set([...SIDES.map(x=>x.id),...Object.keys(S.sides||{})])].map(sideOf).filter(x=>x&&!x.gone),nsl=allS.filter(x=>sideCat(x.id)==='salad').length,ns=allS.length-nsl,ng=Object.values(S.guests||{}).filter(f=>f&&!f.gone).length,
         b=(mode,l,n)=>'<button class="libbtn" data-a="tab" data-t="meals" data-inv="1" data-m="'+mode+'"><b>'+l+'</b><span>'+n+'</span></button>';
       return'<div class="libgrid">'+b('home','Mains',nm)+b('salad','Salads',nsl)+b('side','Sides',ns)+b('out','Restaurants',nr)+b('guests','Guests',ng)+'</div>'})()+
+    (pushOK()&&UI.me&&Notification.permission!=='granted'?'<div class="famcard"><div><b>🔔 Phone notifications</b><div class="small">'+(Notification.permission==='denied'?'Notifications are blocked for this app. Turn them on in your phone\'s settings for Dinner.':'Get a heads-up when a dinner needs you: meat to thaw, ingredients to check, a dinner to rate.')+'</div></div>'+(Notification.permission==='denied'?'':'<button class="pri" data-a="pushOn">Turn on</button>')+'</div>':'')+
     vLog()+
     (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
     (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'');
@@ -1499,8 +1500,9 @@ document.addEventListener('click',e=>{
   if(e.target.closest('.dtime,.dmove'))return;
   const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,k=d.k;
   switch(d.a){
-    case'me':UI.me=d.p;saveUI();tab='home';rpOn=true;break;
+    case'me':UI.me=d.p;saveUI();tab='home';rpOn=true;pushSub(false);break;
     case'notme':UI.me=null;saveUI();break;
+    case'pushOn':pushSub(true);break;
     case'home2':{if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break}
     case'tab':{const from=tab;if(d.t==='meals'){mealInv=d.inv==='1'}if(d.t==='meals'&&from!=='meals'){mealDay=null;mealDayOpen=false;mealMode=d.m||'home';restAddOpen=false;mealFrom=from}if(from===d.t&&!open&&!recipe)return;tab=d.t;open=recipe=null;try{if(from==='home'||tab==='meals'||tab==='todo')history.pushState({t:tab},'');else if((from==='meals'||from==='todo')&&tab==='plan'&&history.state&&history.state.t===from){history.back();return}else history.replaceState({t:tab},'')}catch(e){}scrollTo(0,0);break}
     case'home':if(history.state&&history.state.t){history.back();return}tab='home';open=recipe=null;scrollTo(0,0);break;
@@ -1860,12 +1862,52 @@ async function push(){const d=docsOf(),up=[],del=[];
   for(const[k,v]of Object.entries(d)){const j=canon(v);if(last[k]!==j){up.push(row(k,v));last[k]=j}}
   // the original family deletes rows as before; other families blank them so nobody else ever hears about them
   for(const k of Object.keys(last))if(!(k in d)){if(leg)del.push(k);else up.push(row(k,null));delete last[k]}
+  pushSched();
   if(!up.length&&!del.length)return;
   // saving is normally instant: only mention it if it's taking a while
   const slow=setTimeout(()=>setStatus('Saving…'),2000);
   try{if(up.length){const{error}=leg?await sb.from('dinner_kv').upsert(up):await sb.from('family_kv').upsert(up,{onConflict:'household_id,k'});if(error)throw error}
     if(del.length){const{error}=await sb.from('dinner_kv').delete().in('k',del);if(error)throw error}clearTimeout(slow);setStatus('')}
   catch(e){clearTimeout(slow);up.forEach(r=>{if(r.v!==null)delete last[r.k]});del.forEach(k=>last[k]='"__gone"');del.forEach(k=>last[k]='"__gone"');setStatus('Offline · will retry');setTimeout(schedulePush,5000)}}
+
+// ---- phone notifications: the app works out WHEN things need attention and saves that schedule;
+// a server job sends each one when it comes due (quiet 9 PM – 7 AM). Opening the app clears them.
+const PUSH_PUB='BNGTvoD0q6qPU_4ZuXPQH-w3lgGkV_BIiYMxXm3PQvE8npJCpQYWQTWwm9rlyrlGBaQRxrQI_nBdJQ76IaSBACQ';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const HHK=()=>LEG()?'legacy':HH&&HH.id;
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushSub(ask){if(!pushOK()||!sb||!user||!HHK()||!UI.me)return false;
+  try{if(ask&&Notification.permission==='default'){const r=await Notification.requestPermission();if(r!=='granted'){render();return false}}
+    if(Notification.permission!=='granted')return false;const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_PUB)});
+    const j=sub.toJSON();const{error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,hh:HHK(),person:UI.me,sub:j,updated_at:new Date().toISOString()});
+    UI.pushOn=1;saveUI();if(ask)render();return!error}catch(e){return false}}
+function clearNotes(){try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
+  if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
+function toRateFor(k,me){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||MM[pl.m].ev)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
+const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function quiet(d,latest){d=new Date(d);const h=d.getHours();if(h>=21){d.setDate(d.getDate()+1);d.setHours(7,30,0,0)}else if(h<7)d.setHours(7,30,0,0);
+  if(latest&&d>latest){d=new Date(latest);d.setDate(d.getDate()-(latest.getHours()<21?1:0));d.setHours(20,30,0,0)}return d}
+function pushRows(){const out=[],hh=HHK(),now=new Date(),add2=(tag,at,body,person)=>out.push({hh,tag,person:person||'',at:at.toISOString(),body});
+  // freezer to fridge
+  tasksAll().forEach(t=>{if(t.cov)return;const pl=S.plans[t.k],eve=t.s.getHours()===20,at=new Date(t.s);if(eve)at.setHours(18,0,0,0);
+    add2('t_'+t.k,quiet(at),'Move '+cutNm(t.f.n)+' from freezer to fridge '+(eve?'by 8 PM':'this morning')+' for '+DAYN[parse(t.k).getDay()]+'\'s '+MM[pl.m].n)});
+  for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||k>add(21)||!pl||!pl.m||!MM[pl.m]||pl.done)continue;const m=MM[pl.m],day=DAYN[parse(k).getDay()];
+    // ingredients still at ? : from 3 days before
+    if(!m.ev&&!m.rest){const q=groceryItems(k).filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length;
+      if(q){const d=parse(k);d.setDate(d.getDate()-3);d.setHours(9,0,0,0);add2('q_'+k,d<now?now:d,day+'\'s '+m.n+': '+q+' ingredient'+(q>1?'s':'')+' to check')}}
+    // rate it, once it's eaten (only the person who hasn't)
+    if(!m.ev){const at=quiet(new Date(dinAt(k).getTime()+150*6e4));P.forEach(p=>{if(toRateFor(k,p.id).length)add2('r_'+k+'_'+p.id,at,'How was '+m.n+'? Tap to rate it.',p.id)})}}
+  // dinners already eaten and not rated yet (recent ones only; the sender skips anything over 12 hours late)
+  for(let d=0;d<=2;d++){const k=add(-d),pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||(k===TODAY&&!isDone(k)))continue;
+    const at=quiet(new Date(dinAt(k).getTime()+150*6e4));P.forEach(p=>{if(toRateFor(k,p.id).length)add2('r_'+k+'_'+p.id,at,'How was '+MM[pl.m].n+'? Tap to rate it.',p.id)})}
+  return out}
+let pushSchedT=null,pushSchedLast='';
+function pushSched(){clearTimeout(pushSchedT);pushSchedT=setTimeout(async()=>{if(!sb||!user||!HHK()||!S||!S.plans)return;
+  let rows;try{rows=pushRows()}catch(e){return}const sig=canon(rows);if(sig===pushSchedLast)return;
+  try{if(rows.length){const{error}=await sb.from('push_sched').upsert(rows,{onConflict:'hh,tag,person'});if(error)return}
+    let q=sb.from('push_sched').delete().eq('hh',HHK()).is('sent_at',null);const keep=[...new Set(rows.map(r=>r.tag))];
+    if(keep.length)q=q.not('tag','in','('+keep.map(t=>'"'+t+'"').join(',')+')');await q;pushSchedLast=sig}catch(e){}},3000)}
 function canon(v){return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x)}
 const isTyping=el=>el&&/INPUT|TEXTAREA|SELECT/.test(el.tagName)&&!/checkbox|radio|file|button|submit/.test(el.type||'');
 document.addEventListener('focusin',e=>{if(isTyping(e.target))document.body.classList.add('kbd')});
@@ -1891,8 +1933,8 @@ async function start(u){user=u;document.getElementById('login').hidden=true;setS
   const{data:h,error}=await sb.rpc('my_household');
   if(error){setStatus('Offline');return}
   if(!h){setStatus('');showSetup();return}
-  setHH(h);await loadAll();subscribe();
-  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user){await push();await loadAll()}});
+  setHH(h);await loadAll();subscribe();clearNotes();pushSched();pushSub(false);
+  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user){clearNotes();await push();await loadAll();pushSched()}});
   window.addEventListener('online',async()=>{await push();await loadAll()})}
 function setHH(h){const was=HH&&HH.id;HH=h;try{localStorage.setItem('dinnerHH',JSON.stringify(h))}catch(e){}KEY=LEG()?'dinnerApp1':'dinnerApp_'+HH.id;
   if(was!==h.id&&!h.legacy){S=null;last={};P.splice(0,P.length)}}
@@ -2121,7 +2163,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=328;
+const APP_V=329;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
