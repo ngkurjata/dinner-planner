@@ -1249,7 +1249,7 @@ function vHome(){
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:pl&&pl.t?pl.t:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
   const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>';
-  return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button></div><div class="homegrid">'+
+  return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button>'+(pushOK()&&Notification.permission==='default'?' · <button class="link" data-a="pushOn">🔔 Turn on notifications</button>':'')+'</div><div class="homegrid">'+
     btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check')+
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
     (()=>{const nm=M.filter(m=>m.n&&!m.ev&&!m.rest&&!(S.hide||{})[m.id]).length,nr=M.filter(m=>m.n&&m.rest&&!(S.hide||{})[m.id]).length,
@@ -1257,7 +1257,6 @@ function vHome(){
         b=(mode,l,n)=>'<button class="libbtn" data-a="tab" data-t="meals" data-inv="1" data-m="'+mode+'"><b>'+l+'</b><span>'+n+'</span></button>';
       return'<div class="libgrid">'+b('home','Mains',nm)+b('salad','Salads',nsl)+b('side','Sides',ns)+b('out','Restaurants',nr)+b('guests','Guests',ng)+'</div>'})()+
     (invDue()?'<div class="famcard invcard"><div><b>🧺 Weekly kitchen check</b><div class="small">About a minute: tell the app what\'s in the fridge, freezer and pantry.</div></div><div class="invbtns"><button class="newbtn pushbtn" data-a="invGo">Start</button><button class="link" data-a="invSkip">Skip</button></div></div>':'')+
-    (pushOK()&&UI.me&&Notification.permission!=='granted'?'<div class="famcard"><div><b>🔔 Phone notifications</b><div class="small">'+(Notification.permission==='denied'?'Notifications are blocked for this app. Turn them on in your phone\'s settings for Dinner.':'Get a heads-up when a dinner needs you: meat to thaw, ingredients to check, a dinner to rate.')+'</div></div>'+(Notification.permission==='denied'?'':'<button class="newbtn pushbtn" data-a="pushOn">Turn on</button>')+'</div>':'')+
     vLog()+
     (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
     (HH&&!HH.legacy?'<div style="text-align:center;margin-top:14px"><button class="link" data-a="signout">Sign out</button></div>':'');
@@ -2243,7 +2242,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=340;
+const APP_V=341;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
