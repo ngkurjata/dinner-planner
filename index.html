@@ -1308,10 +1308,9 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     h+='<div class="wznone small mut" hidden style="text-align:center;margin:16px 0">Nothing matches.</div>';h+=sec('salad','Salads',rank.filter(id=>sideCat(id)==='salad'))+sec('other','Other sides',rank.filter(id=>sideCat(id)!=='salad'));
     next=wz.edit?'<button class="pri wnext" data-a="wzDone">Save'+(wz.sides.length?' ('+wz.sides.length+')':'')+' ✓</button>':'<button class="pri wnext" data-a="wzStep" data-v="review">'+(wz.sides.length?'Next ('+wz.sides.length+') ›':'No sides ›')+'</button>'}
   else if(st==='guests'){const gs=wz.gs=wz.gs||[],fams=Object.values(S.guests||{}).filter(f=>f&&!f.gone).sort((a,b)=>a.n.localeCompare(b.n));
-    h+='<h1 class="wq">Who\'s coming?</h1><div class="small mut" style="margin:-6px 2px 10px">Tap each family joining you.</div><button class="sidebtn newside" data-a="mwStart" data-v="fam">＋ New guest family</button>';
+    h+='<h1 class="wq">Any guests coming?</h1><div class="small mut" style="margin:-6px 2px 10px">Tap any family joining you. If it\'s just you, tap Next.</div><button class="sidebtn newside" data-a="mwStart" data-v="fam">＋ New guest family</button>';
     h+='<div class="wlist">'+fams.map(f=>{const on=gs.some(x=>x.id===f.id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="gTog" data-v="'+f.id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(f.n)+'</span><span class="wcs">'+(f.mem.length?esc(f.mem.join(', ')):'No one added yet')+'</span></button>'}).join('')+'</div>';
-    h+=wizTiles(['<button class="wtile" data-a="wzGuest" data-v="none"><b>Just us</b><span>No guests</span></button>']);
-    next='<button class="pri wnext" data-a="wzGuest">'+(wz.edit==='guests'?'Save ✓':gs.length?'Next ('+gsCount(gs)+' guests) ›':'Next ›')+'</button>'}
+    next='<button class="pri wnext" data-a="wzGuest">'+(wz.edit==='guests'?'Save ✓':gs.length?'Next ('+gs.length+' famil'+(gs.length>1?'ies':'y')+') ›':'No guests ›')+'</button>'}
   else if(st==='who'){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
     h+=wizTiles(P.map(p=>{const on=c.eat[p.id]!=='N';return'<button class="wtile person'+(on?' sel':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+on+'"><b>'+esc(p.n)+'</b><span>'+(on?'✓ Eating':'Not eating')+'</span></button>'}));
     next='<button class="pri wnext" data-a="wzStep" data-v="review">Done ›</button>'}
@@ -2053,7 +2052,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=297;
+const APP_V=298;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
