@@ -976,7 +976,7 @@ function mealBody(id,k,sel){let recAt=-1;
     // who's bringing a side: a small dropdown beside its name (Us, each guest, or TBD)
     const bySeg=(sid,by)=>pill(sid,by);
     const sideBlk=sid=>{const x=sideOf(sid),by=(pl.bring||{})[sid];
-      if(x.tbd){h+=rowRm('<div class="blk tbdb" role="button" tabindex="0" data-a="tbdPick" data-k="'+k+'" data-s="'+sid+'"><div class="blkh"><span class="sp"><b>'+esc(x.n)+'</b><span class="tbdhint">Tap to choose</span>'+bySeg(sid,by||'')+'</span><span class="chev" style="transform:rotate(-45deg)" aria-hidden="true"></span></div></div>',rmX('side:'+sid,x.n));return}if(by&&gl.includes(by)){h+=rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by)+'</span></div></div>',rmX('side:'+sid,x.n));return}
+      if(x.tbd){h+=rowRm('<div class="blk tbdb" role="button" tabindex="0" data-a="tbdPick" data-k="'+k+'" data-s="'+sid+'"><div class="blkh"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by||'')+'</span></div></div>',rmX('side:'+sid,x.n));return}if(by&&gl.includes(by)){h+=rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(x.n)+'</b>'+bySeg(sid,by)+'</span></div></div>',rmX('side:'+sid,x.n));return}
       const items=x.ing;
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>'),
         addBox(sid,'Add to '+x.n+'…','Add ingredients'),
@@ -2302,7 +2302,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=381;
+const APP_V=382;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
