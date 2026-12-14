@@ -960,12 +960,12 @@ function mealBody(id,k,sel){let recAt=-1;
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     // who's bringing each dish: a pill beside it that starts at Us; tap for each guest, then back to Us
     const rmX=(key,name)=>{const ask=rmAsk===k+'|'+key;return{btn:'<button class="rmx'+(ask?' on':'')+'" data-a="'+(ask?'rmNo':'rmAsk')+'" data-k="'+k+'" data-v="'+esc(key)+'" aria-label="Remove '+esc(name)+'">✕</button>',
-      conf:ask?'<div class="rmconf"><span class="sp">'+(key==='main'?'Take '+esc(name)+' off '+esc(rel(k))+'?':'Remove '+esc(name)+'?')+'</span><button class="rmyes" data-a="rmYes" data-k="'+k+'" data-v="'+esc(key)+'">Yes</button><button class="rmno" data-a="rmNo">No</button></div>':''}};
+      conf:ask?'<div class="rmconf"><span class="sp">'+'Remove '+esc(name)+'?'+'</span><button class="rmyes" data-a="rmYes" data-k="'+k+'" data-v="'+esc(key)+'">Yes</button><button class="rmno" data-a="rmNo">No</button></div>':''}};
     const rowRm=(card,x)=>'<div class="blkrow">'+card+x.btn+'</div>'+x.conf;
     const gl=guestList(pl),pill=(key,by,x)=>gl.length?'<button class="bypill'+(by?' g':'')+'" data-a="bringCyc" data-k="'+k+'" '+(x?'data-x':'data-s')+'="'+esc(key)+'" aria-label="Bringing it: '+esc(by||'Us')+'. Tap to change">'+esc(by||'Us')+'</button>':'',mby=(pl.bring||{}).__main;
     if(m.nomain)h+='<h3 class="nsec">Main</h3><button class="addline" data-a="wzEdit" data-k="'+k+'" data-v="main"><span>＋ Main</span></button>';
-    else if(!m.ev&&mby&&gl.includes(mby))h+='<h3 class="nsec">Main<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button></h3>'+rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(m.n)+'</b>'+pill('__main',mby)+'</span></div></div>',rmX('main',m.n));
-    else if(!m.ev)h+='<h3 class="nsec">Main<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button></h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…','Add ingredients'),rmX('main',m.n),pill('__main',''));
+    else if(!m.ev&&mby&&gl.includes(mby))h+='<h3 class="nsec">Main</h3>'+rowRm('<div class="blk"><div class="blkh" style="cursor:default"><span class="sp"><b>'+esc(m.n)+'</b>'+pill('__main',mby)+'</span></div></div>',rmX('main',m.n));
+    else if(!m.ev)h+='<h3 class="nsec">Main</h3>'+blk('main',m.n,'main',mainItems,i=>i===pl.pr?ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+m.n+'…','Add ingredients'),rmX('main',m.n),pill('__main',''));
     else{h+='<h3 class="nsec">Main'+(em?'<button class="link nsecx" data-a="wzEdit" data-k="'+k+'" data-v="main">Change</button>':'')+'</h3>';
       if(em){const emLo=new Set([...em.ing,...(pl.pr?[pl.pr]:[])].map(x=>x.toLowerCase())),its=groceryItems(k).filter(i=>emLo.has(i.toLowerCase()));
         h+=blk('main',em.n,'main',its,i=>i===pl.pr?ingRow(k,i,buyName(em,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+em.id+'" aria-label="Remove '+esc(i)+'">✕</button>'):ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+em.id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('','Add to '+em.n+'…','Add ingredients',em.id))}
@@ -1280,7 +1280,7 @@ function vHome(){
     btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
     (()=>{const nm=M.filter(m=>m.n&&!m.ev&&!m.rest&&!(S.hide||{})[m.id]).length,nr=M.filter(m=>m.n&&m.rest&&!(S.hide||{})[m.id]).length,
         allS=[...new Set([...SIDES.map(x=>x.id),...Object.keys(S.sides||{})])].map(sideOf).filter(x=>x&&!x.gone),nsl=allS.filter(x=>grpOf(x.id)==='salad').length,nds=allS.filter(x=>grpOf(x.id)==='dessert').length,ns=allS.length-nsl-nds,ng=Object.values(S.guests||{}).filter(f=>f&&!f.gone).length,
-        b=(mode,l,n)=>'<button class="libbtn" data-a="tab" data-t="meals" data-inv="1" data-m="'+mode+'"><b>'+l+'</b><span>'+n+'</span></button>';
+        b=(mode,l,n)=>'<button class="libbtn" data-a="tab" data-t="meals" data-inv="1" data-m="'+mode+'"><b>'+l+'</b></button>';
       return'<div class="libgrid">'+b('home','Mains',nm)+b('salad','Salads',nsl)+b('side','Sides',ns)+b('dessert','Desserts',nds)+b('out','Restaurants',nr)+b('guests','Guests',ng)+'</div>'})()+
     (invDue()?'<div class="famcard invcard"><div><b>🧺 Weekly inventory update</b><div class="small">About a minute: tell the app what\'s in the fridge, freezer and pantry.</div></div><div class="invbtns"><button class="newbtn pushbtn" data-a="invGo">Start</button><button class="link" data-a="invSkip">Skip</button></div></div>':'')+
     vLog()+
@@ -1573,7 +1573,7 @@ document.addEventListener('click',e=>{
     case'unplanNo':unplanAsk=null;break;
     case'unplan':{unplanAsk=null;const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);lastUnplan={k,pl:JSON.parse(JSON.stringify(S.plans[k]||null)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null};delete S.plans[k];recipe=null;recipeK=null;render();
       const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' taken off '+esc(lbl)+'</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);if(history.state&&history.state.o)history.back();return}
-    case'unplanUndo':{if(lastUnplan&&lastUnplan.pl&&!S.plans[lastUnplan.k]){S.plans[lastUnplan.k]=lastUnplan.pl;if(lastUnplan.ov)S.ov[lastUnplan.k]=lastUnplan.ov;alertMsg('Back on '+dlabel(lastUnplan.k))}lastUnplan=null;document.getElementById('toast').hidden=true;break}
+    case'unplanUndo':{if(lastUnplan&&lastUnplan.pl&&(lastUnplan.keep||!S.plans[lastUnplan.k])){S.plans[lastUnplan.k]=lastUnplan.pl;if(lastUnplan.ov)S.ov[lastUnplan.k]=lastUnplan.ov;if(lastUnplan.keep&&recipeK===lastUnplan.k)recipe=lastUnplan.pl.m;save();alertMsg(lastUnplan.keep?'Put back':'Back on '+dlabel(lastUnplan.k))}lastUnplan=null;document.getElementById('toast').hidden=true;break}
     case'fillPast':{startWiz(k,'where');break}
     case'fillPastOld':{mealInv=false;mealMode='home';mealDay=k;mealDayOpen=false;restAddOpen=false;pickAsk=null;tab='meals';open=recipe=null;try{history.pushState({t:'meals'},'')}catch(e){}scrollTo(0,0);break}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
@@ -1752,8 +1752,9 @@ document.addEventListener('click',e=>{
     case'rmAsk':rmAsk=k+'|'+d.v;break;
     case'rmNo':rmAsk=null;break;
     case'rmYes':{rmAsk=null;const pl=S.plans[k];if(!pl)break;const v=d.v;
-      if(v==='main'){const nm=MM[pl.m]?MM[pl.m].n:'Dinner',lbl=dlabel(k);lastUnplan={k,pl:JSON.parse(JSON.stringify(pl)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null};delete S.plans[k];recipe=null;recipeK=null;render();
-        const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' taken off '+esc(lbl)+'</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);if(history.state&&history.state.o)history.back();return}
+      if(v==='main'){const nm=MM[pl.m]?MM[pl.m].n:'Dinner';lastUnplan={k,pl:JSON.parse(JSON.stringify(pl)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null,keep:1};
+        pl.m='nomain';pl.pr='None';pl.cut=null;delete pl.em;delete pl.pulled;if(pl.bring)delete pl.bring.__main;recipe='nomain';save();render();
+        const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' removed</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);return}
       if(v.startsWith('side:')){const sid=v.slice(5);pl.sides=(pl.sides||[]).filter(x=>x!==sid);if(!pl.sides.length)delete pl.sides;if(pl.bring){delete pl.bring[sid];if(!Object.keys(pl.bring).length)delete pl.bring}}
       else if(v.startsWith('x:')){const n=v.slice(2);pl.x=extrasOf(pl).filter(e=>e.n!==n);if(!pl.x.length)delete pl.x}break}
     case'gProf':gProf={k,id:d.v};break;
@@ -2292,7 +2293,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=372;
+const APP_V=373;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
