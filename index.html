@@ -979,8 +979,8 @@ function mealBody(id,k,sel){let recAt=-1;
       h+=blk(sid,x.n,'side',items,i=>ingRow(k,i,i,'<button class="ix" data-a="sideIngDel" data-s="'+sid+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+' from '+esc(x.n)+'">✕</button>'),
         addBox(sid,'Add to '+x.n+'…','Add ingredients'),
         rmX('side:'+sid,x.n),bySeg(sid,''))};
-    if(!m.rest){const sal=sids.filter(id=>grpOf(id)==='salad'),oth=sids.filter(id=>grpOf(id)==='side'),des=sids.filter(id=>grpOf(id)==='dessert'),hd=(t,v,n)=>'<h3 class="nsec">'+t+'</h3>',addL=(lab,v)=>'<button class="addline" data-a="wzEdit" data-k="'+k+'" data-v="'+v+'"><span>＋ '+lab+'</span></button>';
-      h+=hd('Salads','salad',sal.length);sal.forEach(sideBlk);h+=addL('Salad','salad');h+=hd('Sides','sides',oth.length);oth.forEach(sideBlk);h+=addL('Side','sides');h+=hd('Desserts','dessert',des.length);des.forEach(sideBlk);h+=addL('Dessert','dessert')}
+    if(!m.rest){const sal=sids.filter(id=>grpOf(id)==='salad'),oth=sids.filter(id=>grpOf(id)==='side'),des=sids.filter(id=>grpOf(id)==='dessert'),hd=(t,v,n)=>'<h3 class="nsec">'+t+'</h3>',addL=(lab,v,n)=>'<button class="addline" data-a="wzEdit" data-k="'+k+'" data-v="'+v+'"><span>＋ '+(n?'Another '+lab.toLowerCase():lab)+'</span></button>';
+      h+=hd('Salads','salad',sal.length);sal.forEach(sideBlk);h+=addL('Salad','salad',sal.length);h+=hd('Sides','sides',oth.length);oth.forEach(sideBlk);h+=addL('Side','sides',oth.length);h+=hd('Desserts','dessert',des.length);des.forEach(sideBlk);h+=addL('Dessert','dessert',des.length)}
     // extras: napkins, dessert, "borrow chairs"... same boxes as ingredients; a guest can bring one
     if(!m.rest){const xs=extrasOf(pl),have=new Set(xs.map(e=>e.n.toLowerCase())),qk=gl.length?EXTRA_QUICK.filter(n=>!have.has(n.toLowerCase())):[];
       h+='<h3 class="nsec">Extras</h3>';
@@ -989,7 +989,7 @@ function mealBody(id,k,sel){let recAt=-1;
         if(e.by)return rowRm('<div class="blk xone"><div class="irow"><span class="gi ing3 byg"><span class="box">✓</span><span class="sp"><span class="t">'+esc(e.n)+'</span></span></span>'+tag+'</div></div>',rm);
         return rowRm('<div class="blk xone">'+ingRow(k,e.n,e.n,tag)+'</div>',rm)};
       const xf=addOpen==='_x'?'<form class="row xadd" data-k="'+k+'" style="margin-top:'+(xs.length?10:0)+'px;flex-wrap:nowrap"><input class="xname" placeholder="Napkins, drinks, ice…" autocomplete="off" maxlength="60" style="flex:1;min-width:0"><button type="submit">Add</button></form>':'';
-      h+=xs.map(xrow).join('')+(xf||'<button class="addline" data-a="addOpen" data-g="_x"><span>＋ Extra</span></button>');
+      h+=xs.map(xrow).join('')+(xf||'<button class="addline" data-a="addOpen" data-g="_x"><span>＋ '+(xs.length?'Another extra':'Extra')+'</span></button>');
       // notes: anything to remember for this dinner
       h+='<h3 class="nsec">Notes</h3><textarea id="pnote" class="pnote" data-k="'+k+'" rows="3" placeholder="Anything to remember…">'+esc(pl.note||'')+'</textarea>'}
     if(m.ev&&m.ing.length)h+='<h3 class="nsec">Also buying</h3>'+blk('extra','Other things',m.ing,i=>ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>'),addBox('_extra','Add something…','Add more'));
@@ -2293,7 +2293,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=373;
+const APP_V=374;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
