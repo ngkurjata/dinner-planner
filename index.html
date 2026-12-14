@@ -1017,18 +1017,20 @@ function sidesBox(k,bare){const pl=S.plans[k],chosen=(pl.sides||[]).filter(sideO
   return h+'</div>'}
 // freezer to-dos: every chosen dinner in the next 3 days whose meat lives in the freezer gets one, and it stays until
 // someone checks it off. Ones further out show up once their thaw time is close.
+// any roast (cross rib, rump, sirloin tip, baron…) is just "Roast" on the to-do: pull whichever one you like
+const cutNm=n=>/roast|baron/i.test(n||'')?'Roast':n;
 function todoItems(){const out=[],soon=add(3);
   // shows up once the dinner is within 3 days, or sooner if that meat needs a longer thaw
   tasksAll().forEach(t=>{if(t.k>soon&&!t.ready)return;const pl=S.plans[t.k];
-    out.push({k:t.k,f:t.f.id,mv:true,done:false,txt:'Move '+t.f.n+' from freezer to fridge',
+    out.push({k:t.k,f:t.f.id,mv:true,done:false,txt:'Move '+cutNm(t.f.n)+' from freezer to fridge',
       sub:'For '+MM[pl.m].n+' · '+dlabel(t.k)+' · '+(t.due||t.late?'now':'by '+slotTxt(t.s))+(t.late?' (late, may not fully thaw)':''),hot:t.due||t.late})});
   // meat we can't track (not in the freezer list, or nobody has said yet): a gentle reminder anyway, unless it's being bought
   const have=new Set(out.map(x=>x.k));
   for(const[k,pl]of Object.entries(S.plans)){const m=pl.m&&MM[pl.m]&&(MM[pl.m].ev?MM[pl.em]:MM[pl.m]);if(!m||m.ev||m.rest||m.nofz||(pl.bring&&pl.bring.__main)||k<TODAY||k>add(2)||have.has(k)||pl.pulled||pl.done||pl.bought||isDone(k))continue;
     if(!pl.pr||pl.pr==='None'||pl.pr==='Other')continue;const ik=k+'|'+pl.pr;if(!isHave(ik)&&!isMaybe(ik))continue;
     const f=cutOf(pl);if(f&&!f.h)continue;if(f&&tasksAll().some(t=>t.k===k))continue;const nm=buyName(m,pl.pr);
-    out.push({k,f:f&&f.n===nm?f.id:null,nm,mv:true,done:false,txt:'Move '+nm+' from freezer to fridge, if you have some',sub:'For '+m.n+' · '+dlabel(k),hot:k<=add(1)})}
-  for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+pl.pulled.n+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
+    out.push({k,f:f&&f.n===nm?f.id:null,nm,mv:true,done:false,txt:'Move '+cutNm(nm)+' from freezer to fridge, if you have some',sub:'For '+m.n+' · '+dlabel(k),hot:k<=add(1)})}
+  for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+cutNm(pl.pulled.n)+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function vTodo(){const it=todoItems();
   let h='<div class="row"><button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button></div><h1>To Do List</h1>';
@@ -2119,7 +2121,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=322;
+const APP_V=323;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
