@@ -1832,7 +1832,7 @@ async function uploadFile(id,file,kind){if(!sb)return;uploading=id;render();
 let vwake=null;
 async function viewWake(on){try{if(on&&viewer&&document.visibilityState==='visible'&&!vwake&&'wakeLock' in navigator){vwake=await navigator.wakeLock.request('screen');vwake.addEventListener('release',()=>{vwake=null})}else if(!on&&vwake){const w=vwake;vwake=null;await w.release()}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&viewer)viewWake(true)});
-function openViewer(id,kind){viewer={m:id,kind,zoom:false};try{history.pushState(Object.assign({},history.state,{vw:1}),'')}catch(e){}viewWake(true);if(kind==='link'&&!(S.src[id]||{}).view)fetchView(id);render()}
+function openViewer(id,kind){viewer={m:id,kind,zoom:false};try{history.pushState(Object.assign({},history.state,{vw:1}),'')}catch(e){}if(kind!=='dish')viewWake(true);if(kind==='link'&&!(S.src[id]||{}).view)fetchView(id);render()}
 let vPop=false;
 function closeViewer(){if(!viewer)return;viewer=null;viewWake(false);render();if(history.state&&history.state.vw){vPop=true;history.back()}}
 // back button closes the recipe view first, leaving the dinner card open
@@ -1853,7 +1853,7 @@ async function fetchView(id){const src=S.src[id];if(!src||!src.url||viewing[id]|
   catch(e){if(S.src[id])S.src[id].view={err:1}}
   delete viewing[id];render()}
 function vViewer(){if(!viewer)return'';const m={n:dishName(viewer.m)},src=S.src[viewer.m]||{};
-  let h='<div class="vhd"><span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span><span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
+  let h='<div class="vhd">'+(viewer.kind==='dish'?'':'<span class="von" title="Your screen stays on while this is open">☀ Screen stays on</span>')+'<span class="sp"></span><button class="pri" data-a="vClose">Done</button></div><h2 class="vtitle">'+esc(m?m.n:'Recipe')+'</h2>';
   if(viewer.kind==='dish'){const u=src.dish&&fileUrl(src.dish.path);h+='<div class="vfoot" style="margin:0 0 12px"><label class="btn" for="dishFile">📸 Replace photo</label><button class="link" style="color:var(--warn)" data-a="vRemoveDish">Remove photo</button></div>'+(u?'<div class="vimg'+(viewer.zoom?' z':'')+'"><img src="'+esc(u)+'" alt="Dinner photo" data-a="vZoom"></div>':'<div class="small">Loading photo…</div>')}
   else if(viewer.kind==='photo'){const imgs=(src.files||[]).filter(f=>f.type.startsWith('image/'));
     // wrong photo? Replace / Remove sit above the photo so they're easy to find
@@ -1935,7 +1935,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=283;
+const APP_V=284;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
