@@ -742,7 +742,7 @@ function groceryRows(){const rows={};
 function onListSet(){const L=new Set();Object.values(S.gx).forEach(g=>{if(!g.done)L.add(gk(g.n))});
   for(const[x,v]of Object.entries(S.have))if(v===0){const k=x.slice(0,x.indexOf('|'));if(k>=TODAY&&S.plans[k]&&S.plans[k].m&&!S.plans[k].done)L.add(gk(x.slice(x.indexOf('|')+1)))}return L}
 function autoCover(){if(!S||!S.plans)return;const L=onListSet();if(!L.size)return;
-  for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest||MM[pl.m].ev)continue;
+  for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||k>add(4)||!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest||MM[pl.m].ev)continue;
     for(const i of groceryItems(k)){const x=k+'|'+i;if(!(x in S.have)&&isMaybe(x)&&L.has(gk(i)))S.have[x]=0}}}
 // on the list because of something else too (typed in, or another dinner)?
 // "Already on grocery list" shows the first time this phone sees it, then stays quiet
@@ -2163,7 +2163,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=330;
+const APP_V=331;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
