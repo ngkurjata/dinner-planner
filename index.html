@@ -86,7 +86,7 @@ body:has(.wbar) #view{padding-bottom:96px}
 .seg.seg3{grid-template-columns:1fr 1fr 1fr}.seg3 button{font-size:15px;padding:0 4px}.rtag{font-size:12px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}.wzq{margin:0 0 12px!important}.wzl [hidden],.wq2[hidden],.wzall[hidden]{display:none!important}.bigin{width:100%;font-size:20px;min-height:56px;padding:0 14px;margin-bottom:14px}.wcard{border:2px solid var(--line);border-radius:16px;padding:14px}.wq2{font-size:20px;margin:18px 2px 10px}.wemo{font-style:normal;font-size:34px;line-height:1}.wnext[disabled]{opacity:.4}
 .nwith{font-size:17px;color:var(--mut);margin-top:4px;line-height:1.3}
 .blk{border:1.5px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}.blkh{display:flex;align-items:center;gap:8px;padding:14px;cursor:pointer;min-height:56px}.blkh b{font-size:18px}.blkt{white-space:nowrap;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-.blkb{padding:0 12px 10px;border-top:1px solid var(--line)}.chev{color:var(--mut);font-size:14px;width:18px;text-align:center}.blkx{border:0;background:none;color:var(--warn);font-size:14px;min-height:36px;padding:0 6px}
+.blkb{padding:0 12px 10px;border-top:1px solid var(--line)}.chev{flex:none;width:9px;height:9px;margin:0 6px 4px 6px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .15s}.chev.up{transform:rotate(-135deg);margin-top:6px;margin-bottom:0}.blkx{border:0;background:none;color:var(--warn);font-size:14px;min-height:36px;padding:0 6px}
 .qbadge.in{position:static;box-shadow:none;height:24px;min-width:24px;padding:0 7px;font-size:13px}.qbadge.in b{font-size:13px!important;font-weight:800;letter-spacing:.08em}.sidesbox.bare{margin:6px 0 4px;padding:0;border:0}
 .wlist{display:flex;flex-direction:column;gap:10px}.wcard2{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:68px;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden}
 .wcard2 img{width:calc(100% + 32px);margin:-16px -16px 8px;height:110px;object-fit:cover}.wcn{font-size:20px;font-weight:800;position:relative;z-index:1}.wcs{font-size:14px;color:var(--mut);position:relative;z-index:1}
@@ -955,7 +955,7 @@ function mealBody(id,k,sel){let recAt=-1;
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
     const blk=(key,title,tag,items,rowFn,extra,rm,sub)=>{const rid=key==='main'?(em?em.id:id):key==='extra'?null:key;const q=k&&k>add(3)?0:items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       const card='<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+'</b>'+(sub||'')+'</span>'+
-        (rm&&!rm.btn?rm:'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>!</b></span>':'')+'<span class="chev" aria-hidden="true">'+(op?'︿':'﹀')+'</span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>';
+        (rm&&!rm.btn?rm:'')+(q?'<span class="qbadge in" aria-label="'+q+' to check"><b>!</b></span>':'')+'<span class="chev'+(op?' up':'')+'" aria-hidden="true"></span></div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>';
       return rm&&rm.btn?rowRm(card,rm):card};
     const mainItems=groceryItems(k).filter(i=>mainLo.has(i.toLowerCase()));
     // who's bringing each dish: a pill beside it that starts at Us; tap for each guest, then back to Us
@@ -2293,7 +2293,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=374;
+const APP_V=375;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
