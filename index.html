@@ -767,7 +767,7 @@ function gRemember(n){n=(n||'').trim();if(!n||n.length>40)return;if(S.gno)delete
 function gPrune(){const now=Date.now();for(const[k,o]of Object.entries(S.gh||{}))if(!o||(o.c<2&&now-o.t>21*864e5)||now-o.t>365*864e5)delete S.gh[k]}
 const capW=t=>(t||'').trim().replace(/\s+/g,' ').replace(/(^|[\s(\/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 const gKey=n=>gk(n).replace(/[\s-]+/g,'');
-function gSuggest(q,limit){q=(q||'').toLowerCase().trim();if(q.length<2)return[];const no=S.gno||{},sc={},add=(n,v)=>{if(!n)return;const k=gKey(n);if(no[k])return;if(!sc[k])sc[k]={n:capW(n),v:0};sc[k].v+=v};
+function gSuggest(q,limit){q=(q||'').toLowerCase().trim();if(!q)return[];const no=S.gno||{},sc={},add=(n,v)=>{if(!n)return;const k=gKey(n);if(no[k])return;if(!sc[k])sc[k]={n:capW(n),v:0};sc[k].v+=v};
   Object.values(S.gh||{}).forEach(o=>add(o.n,20*o.c));M.forEach(m=>{if(m.n&&!m.ev){m.ing.forEach(i=>add(i,1));(m.pr||[]).forEach(p=>{if(p&&p!=='None'&&p!=='Other')add(p,1)})}});[...SIDES,...Object.values(S.sides||{})].forEach(x=>x&&(x.ing||[]).forEach(i=>add(i,1)));(S.fz||[]).forEach(f=>add(f.n,2));
   const qk=gKey(q);return Object.entries(sc).filter(([k,o])=>{const l=o.n.toLowerCase();return k!==qk&&(l.startsWith(q)||l.includes(' '+q))}).sort((a,b)=>(b[1].n.toLowerCase().startsWith(q)-a[1].n.toLowerCase().startsWith(q))||(b[1].v-a[1].v)||a[1].n.localeCompare(b[1].n)).slice(0,limit||5).map(([k,o])=>o.n)}
 function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g=Object.values(S.gx).find(g=>gk(g.n)===name&&!g.done);gRemember(r?r.n:g?g.n:name);
@@ -1767,6 +1767,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#sugbox')))sugHide()},true);
 addEventListener('scroll',()=>{const b=document.getElementById('sugbox');if(b&&!b.hidden)sugHide()},true);
 document.addEventListener('submit',()=>sugHide(),true);
+['keyup','compositionend','cut','paste'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.matches&&t.matches(SUGG_SEL))setTimeout(()=>{if(document.activeElement===t)sugShow(t)},0)},true));
 document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches(SUGG_SEL))setTimeout(()=>{if(!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches(SUGG_SEL)))sugHide()},150)});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('inote')){const id=e.target.dataset.m,v=e.target.value.slice(0,1000);if(MM[id])editMeal(id,{note:v.trim()?v:undefined});else if(sideOf(id))setSide(id,{note:v.trim()?v:undefined});clearTimeout(noteT);noteT=setTimeout(save,600);return}if(e.target.matches&&e.target.matches(SUGG_SEL))sugShow(e.target);if(e.target.classList&&e.target.classList.contains('malg')&&mw){(mw.al=mw.al||{})[e.target.dataset.n]=e.target.value.trim();return}if(e.target.id==='pnote'){const pl=S.plans[e.target.dataset.k];if(pl){const v=e.target.value;if(v.trim())pl.note=v.slice(0,1000);else delete pl.note;clearTimeout(noteT);noteT=setTimeout(save,600)}return}if(e.target.id==='wzq'){wzFilter(e.target.value);return}if(e.target.id==='sedn'&&sideEd){sideEd.n=e.target.value;return}if(e.target.classList&&e.target.classList.contains('sideq')){filterSides(e.target);return}if(e.target.id==='mealq')filterMeals();if(e.target.id==='evn'){evDraft.n=e.target.value;const b=document.querySelector('[data-a=evCreate]');if(b)b.disabled=!(e.target.value.trim()&&evDraft.k)}});
 document.addEventListener('change',e=>{
@@ -2111,7 +2112,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=314;
+const APP_V=315;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
