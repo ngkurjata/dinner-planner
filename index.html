@@ -1135,7 +1135,8 @@ function nightBody(id,rk,rpast){const m=MM[id];let h='';
     if(!m.rest)h+='<div class="msec">'+sidesBox(rk,true)+'</div>'}
   else h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   const g=S.plans[rk]&&S.plans[rk].g,gn=gsCount(S.plans[rk]&&S.plans[rk].gs),gl='';const _gl=g?'<button class="nguest" data-a="wzEdit" data-k="'+rk+'" data-v="guests">With '+esc(g)+(gn?' · '+gn+' coming':'')+'</button>':rpast?'':'<button class="link nguestadd" data-a="wzEdit" data-k="'+rk+'" data-v="guests">＋ Guests coming?</button>';
-  h+='<div style="height:'+(gl?170:120)+'px"></div><div class="delbar">'+gl+'<div style="text-align:center"><button class="pri savebtn" data-a="closeRecipe">Done</button></div><div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="unplan" data-k="'+rk+'">'+(rpast?'Remove from '+esc(rel(rk)):'Take it off '+esc(rel(rk)))+'</button></div></div>';
+  h+='<div style="height:'+(gl?170:120)+'px"></div><div class="delbar">'+gl+'<div style="text-align:center"><button class="pri savebtn" data-a="closeRecipe">Done</button></div>'+(unplanAsk===rk?'<div class="rmconf" style="margin:8px 0 0"><span class="sp">'+(rpast?'Remove '+esc(m.n)+' from '+esc(rel(rk)):'Take '+esc(m.n)+' off '+esc(rel(rk)))+'?</span><button class="rmyes" data-a="unplan" data-k="'+rk+'">Yes</button><button class="rmno" data-a="unplanNo">No</button></div>':
+    '<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="unplanAsk" data-k="'+rk+'">'+(rpast?'Remove from '+esc(rel(rk)):'Take it off '+esc(rel(rk)))+'</button></div>')+'</div>';
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -1220,7 +1221,7 @@ function setRating(pid,did,fallback){const i=P.findIndex(p=>p.id===pid);if(i<0)r
   if(!vals.length){if(fallback){if(!S.R[did])S.R[did]=P.map(()=>3);S.R[did][i]=fallback}return}
   let w=0,t=0;vals.forEach((v,j)=>{const x=j===0?3:1/(j+1);w+=x;t+=v*x});if(!S.R[did])S.R[did]=P.map(()=>3);S.R[did][i]=Math.max(1,Math.min(5,Math.round(t/w)))}
 function toRate(k){const me=UI.me,pl=S.plans[k];if(!me||!pl||!(k<TODAY||isDone(k))||diff(k,TODAY)>PAST_DAYS)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
-let mealFrom=null,rmAsk=null,rpOn=false,noteT=null;
+let unplanAsk=null,lastUnplan=null,mealFrom=null,rmAsk=null,rpOn=false,noteT=null;
 function rateQueue(){const out=[];for(let d=0;d<=PAST_DAYS;d++){const k=add(-d);toRate(k).forEach(did=>out.push({k,did}))}return out}
 function vRateQ(){if(!rpOn||!meOK()||tab==='wiz'||tab==='mw'||viewer)return'';const q=rateQueue();if(!q.length){rpOn=false;return''}const{k,did}=q[0],pl=S.plans[k],main=pl&&pl.m===did,x=MM[did],nm=x?x.n:(sideOf(did)||{}).n||'';
   const what=x&&x.rest?'restaurant':main?'main':'side';
@@ -1455,7 +1456,7 @@ async function mwImport(){mwSync();let u=mw.link;if(!u)return;if(!/^https?:\/\//
   catch(e){mw.msg='Couldn\'t reach that link just now.';render()}}
 function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
-function render(){fairC={};sugHide();if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let g=document.getElementById('gprof');if(!g){g=document.createElement('div');g.id='gprof';g.className='mvask';g.dataset.a='gProfX';document.body.appendChild(g)}const h3=vGProf();g.hidden=!h3;g.innerHTML=h3}{let q=document.getElementById('rateq');if(!q){q=document.createElement('div');q.id='rateq';q.className='mvask';document.body.appendChild(q)}const h2=vRateQ();q.hidden=!h2;q.innerHTML=h2}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+function render(){fairC={};sugHide();if(!recipe)unplanAsk=null;if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let g=document.getElementById('gprof');if(!g){g=document.createElement('div');g.id='gprof';g.className='mvask';g.dataset.a='gProfX';document.body.appendChild(g)}const h3=vGProf();g.hidden=!h3;g.innerHTML=h3}{let q=document.getElementById('rateq');if(!q){q=document.createElement('div');q.id='rateq';q.className='mvask';document.body.appendChild(q)}const h2=vRateQ();q.hidden=!h2;q.innerHTML=h2}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,todo:vTodo,wiz:vWiz,mw:vMW})[tab]||vHome)();
@@ -1490,7 +1491,11 @@ document.addEventListener('click',e=>{
       if(k>=TODAY){const go=()=>{afterPick=null;tab='plan';recipe=d.m;recipeK=k;open=null;secOpen={ing:true};try{history.pushState({t:'plan',o:1},'')}catch(e){}render();scrollTo(0,0);alertMsg(nm+' set for '+lbl)};
         const st=history.state||{};if(st.t==='meals'){afterPick=go;history.go(st.o?-2:-1);setTimeout(()=>{if(afterPick)go()},600)}else go();return}
       render();alertMsg(nm+' set for '+lbl);if(history.state&&history.state.o)history.back();return}
-    case'unplan':{const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
+    case'unplanAsk':unplanAsk=k;break;
+    case'unplanNo':unplanAsk=null;break;
+    case'unplan':{unplanAsk=null;const nm=MM[S.plans[k]&&S.plans[k].m]?MM[S.plans[k].m].n:'Dinner',lbl=dlabel(k);lastUnplan={k,pl:JSON.parse(JSON.stringify(S.plans[k]||null)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null};delete S.plans[k];recipe=null;recipeK=null;render();
+      const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' taken off '+esc(lbl)+'</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);if(history.state&&history.state.o)history.back();return}
+    case'unplanUndo':{if(lastUnplan&&lastUnplan.pl&&!S.plans[lastUnplan.k]){S.plans[lastUnplan.k]=lastUnplan.pl;if(lastUnplan.ov)S.ov[lastUnplan.k]=lastUnplan.ov;alertMsg('Back on '+dlabel(lastUnplan.k))}lastUnplan=null;document.getElementById('toast').hidden=true;break}
     case'fillPast':{startWiz(k,'where');break}
     case'fillPastOld':{mealInv=false;mealMode='home';mealDay=k;mealDayOpen=false;restAddOpen=false;pickAsk=null;tab='meals';open=recipe=null;try{history.pushState({t:'meals'},'')}catch(e){}scrollTo(0,0);break}
     case'delPast':{const prev=S.plans[k];if(!prev)return;delete S.plans[k];render();const el=document.getElementById('toast');el.innerHTML='<span>Removed '+esc(label(k))+'</span><button data-a="undoPast" data-k="'+k+'">Undo</button>';el.hidden=false;clearTimeout(toastT);pastUndo={k,prev};toastT=setTimeout(()=>{el.hidden=true},6000);return}
@@ -1669,7 +1674,8 @@ document.addEventListener('click',e=>{
     case'rmAsk':rmAsk=k+'|'+d.v;break;
     case'rmNo':rmAsk=null;break;
     case'rmYes':{rmAsk=null;const pl=S.plans[k];if(!pl)break;const v=d.v;
-      if(v==='main'){const nm=MM[pl.m]?MM[pl.m].n:'Dinner',lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();alertMsg(nm+' taken off '+lbl);if(history.state&&history.state.o)history.back();return}
+      if(v==='main'){const nm=MM[pl.m]?MM[pl.m].n:'Dinner',lbl=dlabel(k);lastUnplan={k,pl:JSON.parse(JSON.stringify(pl)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null};delete S.plans[k];recipe=null;recipeK=null;render();
+        const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' taken off '+esc(lbl)+'</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);if(history.state&&history.state.o)history.back();return}
       if(v.startsWith('side:')){const sid=v.slice(5);pl.sides=(pl.sides||[]).filter(x=>x!==sid);if(!pl.sides.length)delete pl.sides;if(pl.bring){delete pl.bring[sid];if(!Object.keys(pl.bring).length)delete pl.bring}}
       else if(v.startsWith('x:')){const n=v.slice(2);pl.x=extrasOf(pl).filter(e=>e.n!==n);if(!pl.x.length)delete pl.x}break}
     case'gProf':gProf={k,id:d.v};break;
@@ -2078,7 +2084,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=300;
+const APP_V=301;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}const t=(e.state&&e.state.t)||'home';if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v>APP_V)location.replace('./?v='+j.v)}catch(e){}}
 checkVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(key(new Date())!==TODAY){location.reload();return}checkVersion()}});setInterval(()=>{if(key(new Date())!==TODAY)location.reload()},300000);
