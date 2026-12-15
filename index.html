@@ -849,7 +849,9 @@ function vGroc(){
   for(const[id,g]of Object.entries(S.gx))if((g.done&&Date.now()-g.done>864e5)||(g.hv&&Date.now()-g.hv>6*36e5))delete S.gx[id];
   if(stapEd)return vStaples();
   const items={};
-  groceryRows().forEach(r=>{const n=gk(r.n),need=r.keys.filter(toBuy);if(need.length||fading[n])items[n]={n:r.n,first:r.first,days:[...new Set(need.map(x=>x.slice(0,x.indexOf('|'))))].sort()}});
+  const qEnd=add(6),dk=x=>x.slice(0,x.indexOf('|'));
+  // still-? ingredients for dinners in the next 6 days show as ? (any ? on a row wins over 🛒)
+  groceryRows().forEach(r=>{const n=gk(r.n),need=r.keys.filter(toBuy),mq=r.keys.filter(x=>dk(x)<=qEnd&&!isHave(x)&&isMaybe(x));if(need.length||mq.length||fading[n])items[n]={n:r.n,first:r.first,mq:mq.length>0&&!fading[n],days:[...new Set(need.concat(mq).map(dk))].sort()}});
   Object.values(S.gx).forEach(g=>{const n=gk(g.n);if(((!g.done&&!g.hv)||fading[n])&&!items[n])items[n]={n:g.n,first:null,g};else if(items[n]&&!items[n].g&&(g.q||g.hv)&&((!g.hv)||fading[n]))items[n].g=g});
   const ord=(S.gord||[]).map(gk),pos=n=>ord.indexOf(n);
   let list=Object.entries(items).sort((a,b)=>pos(a[0])-pos(b[0]));
@@ -859,9 +861,9 @@ function vGroc(){
   const when=k=>!k?'':rel(k);
   let h='<div class="row ghd"><h1>Grocery List</h1>'+('wakeLock' in navigator?'<button class="wakeb'+(UI.keepOn?' on':'')+'" data-a="keepOn" aria-pressed="'+!!UI.keepOn+'" aria-label="Keep screen on while shopping">☀️ Screen on</button>':'')+'<span class="sp"></span><button data-a="undo"'+(undoStack.length?'':' disabled')+'>↶ Undo</button></div>';
   if(!list.length)return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>'+'<div class="gacts"><button class="libbtn" data-a="stapAdd"><span class="gai">＋</span><b>Add staples</b></button><button class="libbtn" data-a="stapEdit"><span class="gai">✎</span><b>Edit staples</b></button><button class="libbtn" data-a="invGo"><span class="gai">🧺</span><b>Inventory update</b></button></div>';
-  h+='<div class="small" style="margin-bottom:4px">Tap 🛒 when you’ve got it. Tap a name for its recipe.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
-    const g=it.g,q=g&&g.q&&!f,hv=!!(g&&g.hv);
-    return'<div class="li2w" data-i="'+esc(n)+'"><div class="li2 gsplit'+(f?' got':'')+(q?' gq':'')+(hv?' ghv':'')+'"><button class="gbox" '+(q||hv?'data-a="stapCyc" data-g="'+g.id+'"':'data-a="buy" data-i="'+esc(n)+'"')+' aria-label="'+(f?'Got ':q||hv?'Staple ':'Check off ')+esc(it.n)+'"><span class="box">'+(f||hv?'✓':q?'?':'🛒')+'</span></button><button class="gtx" data-a="gwhy" data-i="'+esc(n)+'" aria-label="What '+esc(it.n)+' is for"><span class="t sp"><span class="gnm">'+esc(it.n)+(g&&g.st?' <span class="stag">Staple</span>':'')+'</span>'+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</span></button></div><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>'+(()=>{gotSave();const cg=gotList.map((x,i)=>[x,i]).filter(([x])=>!fading[x.k]);if(!cg.length)return'';return'<h3 class="nsec gcarth">In the cart</h3><div id="gcart">'+cg.map(([x,i])=>'<div class="li2w gcw" data-i="got:'+esc(x.act.id)+'"><button class="li2 got" data-a="unget" data-i="'+i+'" aria-label="'+esc(x.label)+', in the cart. Tap to put it back on the list"><span class="box">✓</span><span class="t sp"><span class="gnm">'+esc(x.label)+'</span></span></button></div>').join('')+'</div><div class="small mut" style="margin:6px 2px 0">Tap one to put it back on the list. These clear after 3 hours.</div>'})();
+  h+='<div class="small" style="margin-bottom:4px"><b>?</b> = check if we have it. Tap a name for its recipe.</div><div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
+    const g=it.g,dq=!!it.mq,q=(g&&g.q||dq)&&!f,hv=!!(g&&g.hv)&&!dq;
+    return'<div class="li2w" data-i="'+esc(n)+'"><div class="li2 gsplit'+(f?' got':'')+(q?' gq':'')+(hv?' ghv':'')+'"><button class="gbox" '+(dq?'data-a="gqCart" data-i="'+esc(n)+'"':q||hv?'data-a="stapCyc" data-g="'+g.id+'"':'data-a="buy" data-i="'+esc(n)+'"')+' aria-label="'+(f?'Got ':dq?'Not sure if we have ':q||hv?'Staple ':'Check off ')+esc(it.n)+'"><span class="box">'+(f||hv?'✓':q?'?':'🛒')+'</span></button><button class="gtx" data-a="gwhy" data-i="'+esc(n)+'" aria-label="What '+esc(it.n)+' is for"><span class="t sp"><span class="gnm">'+esc(it.n)+(g&&g.st?' <span class="stag">Staple</span>':'')+'</span>'+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</span></button></div><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>'+(()=>{gotSave();const cg=gotList.map((x,i)=>[x,i]).filter(([x])=>!fading[x.k]);if(!cg.length)return'';return'<h3 class="nsec gcarth">In the cart</h3><div id="gcart">'+cg.map(([x,i])=>'<div class="li2w gcw" data-i="got:'+esc(x.act.id)+'"><button class="li2 got" data-a="unget" data-i="'+i+'" aria-label="'+esc(x.label)+', in the cart. Tap to put it back on the list"><span class="box">✓</span><span class="t sp"><span class="gnm">'+esc(x.label)+'</span></span></button></div>').join('')+'</div><div class="small mut" style="margin:6px 2px 0">Tap one to put it back on the list. These clear after 3 hours.</div>'})();
   return h+'<div class="small mut" style="margin:10px 0 8px">Ingredients marked 🛒 on a dinner show up here.</div><div id="gaddslot"></div>'+'<div class="gacts"><button class="libbtn" data-a="stapAdd"><span class="gai">＋</span><b>Add staples</b></button><button class="libbtn" data-a="stapEdit"><span class="gai">✎</span><b>Edit staples</b></button><button class="libbtn" data-a="invGo"><span class="gai">🧺</span><b>Inventory update</b></button></div>';
 }
 // staples: the things we always keep around; one tap puts them all on the list at ? to sort through
@@ -1830,6 +1832,7 @@ document.addEventListener('click',e=>{
     case'buy':{const n=d.i;if(fading[n]){const i=undoStack.map(a=>gk(a.label)).lastIndexOf(n);if(i>=0){const u=undoStack.splice(i,1)[0];unbuy(u);gotDrop(u)}document.getElementById('toast').hidden=true}else buy(n);break}
     case'unget':{const g=gotList[+d.i];if(!g)break;gotList.splice(+d.i,1);gotSave();const u=undoStack.findIndex(a=>a.id===g.act.id);if(u>=0)undoStack.splice(u,1);if(g.act)unbuy(g.act);break}
     case'gwhy':gWhy=d.i;break;
+    case'gqCart':{const n=d.i,r=groceryRows().find(r=>gk(r.n)===n);if(r)r.keys.forEach(x=>{if(!isHave(x))S.have[x]=0});Object.values(S.gx).forEach(g=>{if(gk(g.n)===n&&g.q)delete g.q});save();break}
     case'gwhyClose':gWhy=null;break;
     case'gwhyStay':return;
     case'undo':{const a=undoStack.pop();if(!a)return;unbuy(a);gotDrop(a);document.getElementById('toast').hidden=true;break}
@@ -2344,7 +2347,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=403;
+const APP_V=404;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
