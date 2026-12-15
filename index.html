@@ -541,7 +541,7 @@ const buyName=(m,pr)=>(m.cuts&&m.cuts.length&&m.pr.length===1?m.cuts[0]:pr);
 const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
 // the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
 // ? counts start when that dinner's groceries go on the list (3 days before)
-function unsure(k){const pl=S.plans[k],m=pl&&pl.m&&MM[pl.m];if(!m||m.ev||m.rest||pl.done||k<TODAY||k>add(3))return 0;return groceryItems(k).filter(i=>isMaybe(k+'|'+i)).length}
+function unsure(k){const pl=S.plans[k],m=pl&&pl.m&&MM[pl.m];if(!m||m.ev||m.rest||pl.done||k<TODAY||k>add(6))return 0;return groceryItems(k).filter(i=>isMaybe(k+'|'+i)).length}
 // --- sides: a library of common sides; each night's dinner can have a few, and their ingredients join the list ---
 // sides like you'd see on a restaurant menu (ids of the first set are kept so old nights still match)
 const SIDES=[
@@ -959,7 +959,7 @@ function mealBody(id,k,sel){let recAt=-1;
       addBox(sid,'Add to '+x.n+'…')}).join('');
   if(sel){
     // a night: the main and each side as its own fold-up block, with a ? count when something needs answering
-    const blk=(key,title,tag,items,rowFn,extra,rm,sub)=>{const rid=key==='main'?(em?em.id:id):key==='extra'?null:key;const q=k&&k>add(3)?0:items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
+    const blk=(key,title,tag,items,rowFn,extra,rm,sub)=>{const rid=key==='main'?(em?em.id:id):key==='extra'?null:key;const q=k&&k>add(6)?0:items.filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length,op=!!blkOpen[key];
       const card='<div class="blk'+(op?' open':'')+'"><div class="blkh" role="button" tabindex="0" aria-expanded="'+op+'" data-a="blkTog" data-g="'+key+'"><span class="sp"><b>'+esc(title)+(q?'<span class="qbadge in" style="margin-left:8px;vertical-align:2px" aria-label="'+q+' to check"><b>!</b></span>':'')+'</b>'+(rid?dishPic(rid):'')+'<span class="pillrow'+(sub?'':' c')+'">'+(sub||'')+'<span class="chev'+(op?' up':'')+'" aria-hidden="true"></span></span></span>'+
         (rm&&!rm.btn?rm:'')+'</div>'+(op?'<div class="blkb">'+(rid?recArea(rid):'')+items.map(rowFn).join('')+extra+'</div>':'')+'</div>';
       return rm&&rm.btn?rowRm(card,rm):card};
@@ -1959,9 +1959,9 @@ function pushRows(){const out=[],hh=HHK(),now=new Date(),add2=(tag,at,body,perso
   tasksAll().forEach(t=>{if(t.cov)return;const pl=S.plans[t.k],eve=t.s.getHours()===20,at=new Date(t.s);if(eve)at.setHours(18,0,0,0);
     add2('t_'+t.k,quiet(at),'Move '+cutNm(t.f.n)+' from freezer to fridge '+(eve?'by 8 PM':'this morning')+' for '+DAYN[parse(t.k).getDay()]+'\'s '+MM[pl.m].n)});
   for(const[k,pl]of Object.entries(S.plans)){if(k<TODAY||k>add(21)||!pl||!pl.m||!MM[pl.m]||pl.done)continue;const m=MM[pl.m],day=DAYN[parse(k).getDay()];
-    // ingredients still at ? : from 3 days before
+    // ingredients still at ? : from 6 days before
     if(!m.ev&&!m.rest){const q=groceryItems(k).filter(i=>{const x=k+'|'+i;return!isHave(x)&&isMaybe(x)}).length;
-      if(q){const d=parse(k);d.setDate(d.getDate()-3);d.setHours(9,0,0,0);add2('q_'+k,d<now?now:d,day+'\'s '+planName(pl)+': '+q+' ingredient'+(q>1?'s':'')+' to check')}}
+      if(q){const d=parse(k);d.setDate(d.getDate()-6);d.setHours(9,0,0,0);add2('q_'+k,d<now?now:d,day+'\'s '+planName(pl)+': '+q+' ingredient'+(q>1?'s':'')+' to check')}}
     // rate it, once it's eaten (only the person who hasn't)
     if(!m.ev){const at=quiet(new Date(dinAt(k).getTime()+150*6e4));P.forEach(p=>{if(toRateFor(k,p.id).length)add2('r_'+k+'_'+p.id,at,'How was '+planName(pl)+'? Tap to rate it.',p.id)})}}
   // dinners already eaten and not rated yet (recent ones only; the sender skips anything over 12 hours late)
@@ -2303,7 +2303,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=397;
+const APP_V=398;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
