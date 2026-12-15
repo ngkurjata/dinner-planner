@@ -542,10 +542,11 @@ function asProtein(id,n){const m=MM[id];if(!m||!(m.pr.every(p=>p==='None'||p==='
   if(!f&&!word){const mm=low.match(/^(beef|pork|chicken|turkey|lamb)\b.*\b(roast|steak|loin|chop|thigh|breast|drumstick|wing|ground|stew|tenderloin|rib|brisket|shoulder|butt)/)||low.match(/^(ground|stew|roast)\s+(beef|pork|chicken|turkey|lamb)$/);
     if(mm){const w=/^(beef|pork|chicken|turkey|lamb)$/.test(mm[1])?mm[1]:mm[2];word=w[0].toUpperCase()+w.slice(1)}}
   if(!f&&!word)return false;const pr=f?f.p:word;
-  editMeal(id,{pr:[pr],cuts:f?[f.n]:[],nofz:false,ing:m.ing.filter(x=>x.toLowerCase()!==n.toLowerCase())});
+  const said=n.trim().replace(/\s+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());editMeal(id,{pr:[pr],cuts:f?[f.n]:(low!==pr.toLowerCase()?[said]:[]),nofz:false,ing:m.ing.filter(x=>x.toLowerCase()!==n.toLowerCase())});
   for(const[k,pl]of Object.entries(S.plans))if(pl.m===id&&k>=TODAY&&!pl.done){pl.pr=pr;pl.cut=cutPlan(MM[id],pr,k).cut}
   return true}
-const buyName=(m,pr)=>(m.cuts&&m.cuts.length&&m.pr.length===1?m.cuts[0]:pr);
+const MEATCUT=/\b(beef|pork|chicken|turkey|lamb)\b[\w\s]*?\b(roast|steaks?|loin|chops?|thighs?|breasts?|drumsticks?|wings?|tenderloin|ribs?|brisket|shoulder|butt)\b|\b(ground|stew)\s+(beef|pork|chicken|turkey|lamb)\b/i;
+const buyName=(m,pr)=>{if(!m||!pr||pr==='None'||pr==='Other')return pr;if(m.cuts&&m.cuts.length&&(m.pr.length===1||m.cuts.length===1))return m.cuts[0];const x=(m.n||'').match(MEATCUT);if(x&&x[0].toLowerCase().includes(pr.toLowerCase()))return x[0].replace(/\b\w/g,c=>c.toUpperCase());return pr};
 const needBuy=pl=>pl.pr&&pl.pr!=='None'&&!MM[pl.m].nofz&&!cutOf(pl);
 // the protein is listed as a plain ingredient ("Beef"); it counts as on hand when it's coming from the freezer
 // ? counts start when that dinner's groceries go on the list (3 days before)
@@ -2347,7 +2348,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=405;
+const APP_V=406;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
