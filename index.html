@@ -757,7 +757,7 @@ const gk=t=>{t=(t||'').toLowerCase().trim().replace(/\s+/g,' ');return t.length>
 function groceryRows(){const rows={};
   // every upcoming dinner feeds the list; only items marked 🛒 show (? stays on the dinner until you decide)
   for(const k of Object.keys(S.plans).filter(k=>k>=TODAY).sort()){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||pl.done||MM[pl.m].rest)continue;
-    for(const i of groceryItems(k)){const n=gk(i),r=rows[n]=rows[n]||{n:i,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
+    const bm=MM[pl.m].ev&&pl.em&&MM[pl.em]?MM[pl.em]:MM[pl.m];for(const i of groceryItems(k)){const nm=i===pl.pr?buyName(bm,pl.pr):i,n=gk(nm),r=rows[n]=rows[n]||{n:nm,keys:[],first:k,meals:[]};r.keys.push(k+'|'+i);if(!r.meals.includes(MM[pl.m].n))r.meals.push(MM[pl.m].n)}}
   return Object.values(rows)}
 // items still needed for tonight's dinner (drives the Grocery List badge)
 // grocery items still to get, split by when they're first needed (manual adds count as "other")
@@ -2303,7 +2303,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=396;
+const APP_V=397;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
