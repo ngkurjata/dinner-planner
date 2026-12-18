@@ -982,7 +982,7 @@ function recSec(id,nm){const src=S.src[id]||{},imgs=(src.files||[]).filter(f=>f.
 const photoSec=(id,side)=>'<div class="msec"><h3 class="sech">Photo</h3>'+addCard('📸','Add a photo of '+(side?'it':'the finished dinner'),'It shows on the '+(side?'side':'dinner')+'\'s card so everyone knows what it looks like','for="dishFile"','label')+'</div>';
 const fileInputs=id=>'<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
 const dishTop=id=>{const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);return ds?'<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>':''};
-const noteSec=id=>{const m=MM[id],x=m?null:sideOf(id),v=m?m.note:x&&x.note;return'<h3 class="nsec">Notes</h3><textarea class="pnote inote" data-m="'+id+'" rows="3" placeholder="Tips, swaps, who likes it how…">'+esc(v||'')+'</textarea>'};
+const noteSec=id=>{const m=MM[id],x=m?null:sideOf(id),v=m?m.note:x&&x.note;return'<h3 class="nsec">Notes</h3><textarea class="pnote inote" data-m="'+id+'" rows="3" placeholder="Tips, swaps, who likes it how…">'+esc(v||'')+'</textarea>'+(()=>{const nl=noteLine(id,null);return nl?'<div class="small mut" style="margin:12px 2px 0;font-weight:700">From past dinners</div>'+nl:''})()};
 const RATE_NOTE='<div class="ratenote">🔒 Your rating is private. Nobody else sees it; it only helps rank suggestions.</div>';
 const facesSec=id=>UI.me?'<div class="msec"><h3 class="sech">Your rating</h3>'+RATE_NOTE+thumbs(id)+'</div>':'';
 function mealBody(id,k,sel){let recAt=-1;
@@ -2366,7 +2366,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=420;
+const APP_V=421;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
