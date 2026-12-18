@@ -748,14 +748,14 @@ function vPlan(){
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
   {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(gapOK(k)&&(!pl||(!pl.m&&!pl.t)))miss++}
   h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><span class="sp">Recent dinners'+(()=>{const n=rateOwed();return n?' <span class="qbadge in ratepill">Need to rate some</span>':''})()+'</span><span class="rchev" aria-hidden="true"></span></summary>'}
-  {let any=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(!pl||(!pl.m&&!pl.t)){if(!gapOK(k))continue;any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
+  {let any=0,older=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(d<-7&&!recentMore){if((pl&&(pl.m||pl.t))||gapOK(k))older=1;continue}if(!pl||(!pl.m&&!pl.t)){if(!gapOK(k))continue;any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
     const pm=pl.m&&MM[pl.m]?MM[pl.m]:null,dd=parse(k);
     const sn=pm&&!pm.ev&&!pm.rest?sideNames(pl):[];
     const ow=toRate(k).length;h+='<div class="dc"'+(pm?' role="button" tabindex="0" data-a="open" data-k="'+k+'"':'')+'>'+(ow?'<span class="qbadge ratepill">Rate it</span>':'')+'<div class="dch"><span class="dday">'+esc(label(k))+'</span></div>'+
       '<div class="dname">'+(pm?(pm.ev?'🎉 ':'')+esc(dinTitle(pl)):esc((pl.t||'Other')+(pl.w?' · '+pl.w:'')))+'</div>'+
       (sn.length&&!(pm&&pm.nomain&&!pl.at)?'<div class="dsides">'+(pm&&pm.nomain?'Brought ':'with ')+esc(andList(sn))+'</div>':'')+(pm&&!pm.ev?dishBanner(pm.id,true):'')+
       ''+'</div>'}
-   if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>'}
+   if(!any)h+='<div class="small mut" style="margin:8px 2px">Nothing yet.</div>';if(older)h+='<button class="addline" data-a="recentMore"><span>Show older dinners</span></button>'}
   h+='</details>';
   return h;
 }
@@ -870,7 +870,7 @@ function vGroc(){
 // staples: the things we always keep around; one tap puts them all on the list at ? to sort through
 const STAPLES0=['Milk','Eggs','Butter','Cheddar','Sour Cream','Bell Peppers','Cucumbers','Bread'];
 const staples=()=>S.staples||STAPLES0;
-let stapEd=false;const todoOpen={};
+let stapEd=false,recentMore=false;const todoOpen={};
 function vStaples(){return'<div class="row"><button class="link" data-a="stapDone">‹ Grocery List</button></div><h1>Staples</h1><div class="small mut" style="margin:-4px 2px 12px">Things you always keep on hand. "Add staples" puts these on the grocery list as ? so you can check what you need.</div>'+
   '<div class="ingl">'+staples().map((n,i)=>'<div class="irow"><span class="t sp" style="padding:12px 4px;font-weight:600">'+esc(n)+'</span><button class="ix" data-a="stapDel" data-v="'+i+'" aria-label="Remove '+esc(n)+'">✕</button></div>').join('')+'</div>'+
   '<form id="stapf" class="row" style="flex-wrap:nowrap;margin-top:10px"><input class="ingname" placeholder="Add a staple…" autocomplete="off" style="flex:1;min-width:0"><button type="submit">Add</button></form>'}
@@ -1601,6 +1601,7 @@ document.addEventListener('click',e=>{
     case'invGo':startInv();break;
     case'stapAdd':{const n=stapAdd();save();alertMsg(n?n+' staple'+(n>1?'s':'')+' added. Tap ? to put it in the 🛒, tap again to check it off.':'All your staples are already on the list');break}
     case'stapEdit':if(tab!=='groc'){tab='groc';open=recipe=null;try{history.pushState({t:'groc'},'')}catch(e){}}stapEd=true;scrollTo(0,0);break;
+    case'recentMore':recentMore=true;break;
     case'stapDone':stapEd=false;break;
     case'stapDel':{const a2=[...staples()];a2.splice(+d.v,1);S.staples=a2;save();break}
     case'stapCyc':{const g=S.gx[d.g];if(!g)break;const n=gk(g.n);if(g.q)delete g.q;else if(g.hv){delete g.hv;delete fading[n]}save();break}
@@ -2360,7 +2361,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=418;
+const APP_V=419;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
