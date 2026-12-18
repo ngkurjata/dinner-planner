@@ -1565,7 +1565,14 @@ let lastTab=null;
 function gFit(){const g=document.getElementById('glist');if(!g)return;g.classList.remove('stack');
   for(const t of g.querySelectorAll('.li2 .t')){const w=t.querySelector('.when'),n=t.querySelector('.gnm');if(w&&n&&w.offsetTop>n.offsetTop+4){g.classList.add('stack');return}}}
 addEventListener('resize',()=>gFit());
-function render(){fairC={};if(tab!=='groc')gFrozen=null;sugHide();if(!recipe)unplanAsk=null;if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let g=document.getElementById('gprof');if(!g){g=document.createElement('div');g.id='gprof';g.className='mvask';g.dataset.a='gProfX';document.body.appendChild(g)}const h3=vGProf();g.hidden=!h3;g.innerHTML=h3}{let q=document.getElementById('rateq');if(!q){q=document.createElement('div');q.id='rateq';q.className='mvask';document.body.appendChild(q)}const h2=vRateQ();q.hidden=!h2;q.innerHTML=h2}{let q=document.getElementById('gwhyq');if(!q){q=document.createElement('div');q.id='gwhyq';q.className='mvask';q.dataset.a='gwhyClose';document.body.appendChild(q)}if(tab!=='groc')gWhy=null;const h3=vGWhy();q.hidden=!h3;q.innerHTML=h3}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+// remember the page you're on, so pull-to-refresh comes back to it
+const VIEW_TABS=['home','plan','groc','meals','trash'];let viewSafe='home',viewReady=false;
+function saveView(){if(!viewReady)return;try{if(VIEW_TABS.includes(tab))viewSafe=tab;const v={tab:viewSafe,t:Date.now(),y:scrollY};if(viewSafe===tab&&recipe&&recipe!=='__rest'&&recipeK){v.recipe=recipe;v.recipeK=recipeK}sessionStorage.dinnerView=JSON.stringify(v)}catch(e){}}
+function restoreView(){viewReady=true;try{const v=JSON.parse(sessionStorage.dinnerView||'null');if(!v||Date.now()-v.t>6*3600e3||!VIEW_TABS.includes(v.tab)||v.tab==='home')return;
+  tab=v.tab;if(v.recipe&&MM[v.recipe]&&S.plans[v.recipeK]&&S.plans[v.recipeK].m===v.recipe){recipe=v.recipe;recipeK=v.recipeK;open=null}
+  history.replaceState({t:'home'},'');history.pushState({t:tab},'');if(recipe)history.pushState({t:tab,o:1},'');render();const y=v.y||0;requestAnimationFrame(()=>scrollTo(0,y))}catch(e){}}
+let svT=0;addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(saveView,200)},{passive:true});addEventListener('pagehide',saveView);
+function render(){fairC={};setTimeout(saveView,0);if(tab!=='groc')gFrozen=null;sugHide();if(!recipe)unplanAsk=null;if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let g=document.getElementById('gprof');if(!g){g=document.createElement('div');g.id='gprof';g.className='mvask';g.dataset.a='gProfX';document.body.appendChild(g)}const h3=vGProf();g.hidden=!h3;g.innerHTML=h3}{let q=document.getElementById('rateq');if(!q){q=document.createElement('div');q.id='rateq';q.className='mvask';document.body.appendChild(q)}const h2=vRateQ();q.hidden=!h2;q.innerHTML=h2}{let q=document.getElementById('gwhyq');if(!q){q=document.createElement('div');q.id='gwhyq';q.className='mvask';q.dataset.a='gwhyClose';document.body.appendChild(q)}if(tab!=='groc')gWhy=null;const h3=vGWhy();q.hidden=!h3;q.innerHTML=h3}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,trash:vTrash,wiz:vWiz,mw:vMW,inv:vInv})[tab]||vHome)();gFit();
@@ -2114,7 +2121,7 @@ async function start(u){user=u;document.getElementById('login').hidden=true;setS
   const{data:h,error}=await sb.rpc('my_household');
   if(error){setStatus('Offline');return}
   if(!h){setStatus('');showSetup();return}
-  setHH(h);await loadAll();subscribe();clearNotes();pushSched();pushSub(false);
+  setHH(h);await loadAll();restoreView();subscribe();clearNotes();pushSched();pushSub(false);
   document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user){clearNotes();await push();await loadAll();pushSched()}});
   window.addEventListener('online',async()=>{await push();await loadAll()})}
 function setHH(h){const was=HH&&HH.id;HH=h;try{localStorage.setItem('dinnerHH',JSON.stringify(h))}catch(e){}KEY=LEG()?'dinnerApp1':'dinnerApp_'+HH.id;
@@ -2349,7 +2356,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=408;
+const APP_V=409;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
