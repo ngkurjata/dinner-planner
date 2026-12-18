@@ -469,7 +469,6 @@ const makers=(m,c)=>c.cs.filter(id=>m.c.includes(id));
 // one key per ingredient so "Red bell peppers" and "Bell pepper" count as the same thing
 function normKey(name){let t=' '+String(name).toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z& ]/g,' ').replace(/\s+/g,' ')+' ';
   if(/powder|seasoning|paprika|cumin|oregano|basil|thyme|rosemary|\bdill\b|cinnamon|bay lea|pepper flakes|chili flakes|nutmeg|cayenne|spices?\b/.test(t)&&!/fresh/.test(t))return'spices';
-  if(/\b(spaghetti|linguine|penne|fettuccine|macaroni|rotini|pasta|rigatoni|fusilli)\b/.test(t))return'pasta';
   if(/\brice\b/.test(t)&&!/noodle|vinegar|paper/.test(t))return'rice';
   if(/potato/.test(t)&&!/sweet|chip/.test(t))return'potato';
   if(/\b(bell )?peppers?\b/.test(t)&&!/black|jalap|chili|cayenne|flake|pepperoni|roasted red/.test(t))return'bell pepper';
@@ -2314,7 +2313,7 @@ document.addEventListener('submit',e=>{if(e.target.classList.contains('gadd')){e
   if(e.target.id==='stapf'){e.preventDefault();const i=e.target.querySelector('.ingname'),v=capW((i.value||'').trim()).slice(0,40);if(!v)return;if(!staples().some(x=>gk(x)===gk(v)))S.staples=[...staples(),v];gRemember(v);save();render();const j=document.querySelector('#stapf .ingname');if(j)j.focus();return}
   if(e.target.classList.contains('invadd')){e.preventDefault();const loc=e.target.dataset.l,i=e.target.querySelector('.ingname'),v=capW((i.value||'').trim()).slice(0,40);if(!v||!inv)return;const k=normKey(v);
     if(loc==='freezer'){const x=IX();if(x.skip)delete x.skip['fz:'+v];const ex=fzGroups().find(g=>g.n.toLowerCase()===v.toLowerCase()||g.items.some(f=>f.n.toLowerCase()===v.toLowerCase()));if(ex)inv.st[ex.k]=1;else{x.fzx=x.fzx||[];x.fzx.push(v);inv.st['fz:'+v]=1}i.value='';render();const j=document.querySelector('.invadd .ingname');if(j)j.focus();return}
-    if(IX().skip)delete IX().skip[k];if(![...inv.L[loc],...inv.add[loc].map(n=>({k:normKey(n)}))].some(x=>x.k===k))inv.add[loc].push(v);inv.st[k]=1;gRemember(v);render();const j=document.querySelector('.invadd .ingname');if(j)j.focus();return}
+    if(IX().skip)delete IX().skip[k];const exI=[...inv.L.fridge,...inv.L.pantry,...inv.add.fridge.map(n=>({k:normKey(n),n})),...inv.add.pantry.map(n=>({k:normKey(n),n}))].find(x=>x.k===k);if(!exI)inv.add[loc].push(v);else if(exI.n&&exI.n.toLowerCase()!==v.toLowerCase())alertMsg(v+' is already on the list as '+exI.n);inv.st[k]=1;gRemember(v);render();const j=document.querySelector('.invadd .ingname');if(j)j.focus();return}
   if(e.target.classList.contains('xadd')){e.preventDefault();const k=e.target.dataset.k,pl=S.plans[k],i=e.target.querySelector('.xname'),v=(i.value||'').trim();if(!v||!pl)return;
     const xs=pl.x=extrasOf(pl);if(!xs.some(x=>x.n.toLowerCase()===v.toLowerCase()))xs.push({n:capW(v.slice(0,60))});gRemember(capW(v.slice(0,60)));render();const j=document.querySelector('.xadd .xname');if(j)j.focus();return}
   if(e.target.id==='mwif'){e.preventDefault();const i=document.getElementById('mwi'),v=(i.value||'').trim();if(v&&mw&&!mw.ing.some(x=>x.toLowerCase()===v.toLowerCase()))mw.ing.push(v);render();const j=document.getElementById('mwi');if(j)j.focus();return}
@@ -2360,7 +2359,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=415;
+const APP_V=416;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
