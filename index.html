@@ -1155,14 +1155,14 @@ function vMeals(){
   const gone=M.filter(m=>m.n&&hid[m.id]&&hid[m.id]!==2&&!m.ev&&(out?m.rest:!m.rest)).sort((a,b)=>a.n.localeCompare(b.n));
   const inv=mealInv,list=inv?invSort(M.filter(m=>m.n&&!m.ev&&!hid[m.id]&&(out?m.rest:!m.rest))).map(m=>({m})):out?restRecs(k):recs(k,999);
   {const fk=inv?'inv|'+mealMode:k+'|'+mealMode+'|'+JSON.stringify((S.ov[k]||{}).e||null);if(mealFreeze&&mealFreeze.k===fk){const ix={};mealFreeze.ids.forEach((id,i)=>ix[id]=i);list.sort((a,b)=>(a.m.id in ix?ix[a.m.id]:-1)-(b.m.id in ix?ix[b.m.id]:-1))}else mealFreeze={k:fk,ids:list.map(x=>x.m.id)}}
-  let h='<div class="row">'+(inv&&mealFrom==='home'?'<button class="link" data-a="home2">‹ Home</button>':'<button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button>')+'</div><h1>'+(inv?'Our Kitchen':'Plan a Night')+'</h1>';
+  let h='<div class="row">'+(inv&&mealFrom==='home'?'<button class="link" data-a="home2">‹ Home</button>':'<button class="link" data-a="tab" data-t="plan">‹ Dinner Plans</button>')+'</div><h1>'+(inv?(mealMode==='out'?'Restaurants':mealMode==='guests'?'Guests':'Our Kitchen'):'Plan a Night')+'</h1>';
   h+='<div class="stick2">';
   if(!inv){const open=[];for(let d=isDone(TODAY)?1:0;d<14&&open.length<6;d++){const kk=add(d),pl=S.plans[kk];if(!pl||(!pl.t&&(!pl.m||!MM[pl.m])))open.push(kk)}if(!open.includes(k))open.unshift(k);
     h+='<div class="dchips" role="radiogroup" aria-label="Which night">'+open.map(kk=>'<button role="radio" aria-checked="'+(kk===k)+'" class="dchip'+(kk===k?' on':'')+'" data-a="mealDay" data-k="'+kk+'">'+esc(rel(kk))+'</button>').join('')+'<button class="dchip more" data-a="mealDayAsk" aria-expanded="'+mealDayOpen+'">📅 Other</button></div>'}
   if(mealDayOpen&&!inv)h+=calPick(k,'mealDay','',1);
   if(!inv)h+='<div class="who"><div class="whol">Who\'s eating '+esc(rel(k).toLowerCase()==='today'?'tonight':rel(k))+'?</div>'+dayWho(k).replace('class="dwho"','class="dwho" style="margin-top:0"')+'</div>';
   const sm=inv&&(mealMode==='side'||mealMode==='salad'||mealMode==='dessert'),slm=mealMode==='salad',dsm=mealMode==='dessert',SMG=slm?'salad':dsm?'dessert':'side',SML=slm?'salad':dsm?'dessert':'side',gm=inv&&mealMode==='guests';
-  if(inv){const tb=(v,l)=>'<button role="tab" aria-selected="'+(mealMode===v)+'" class="'+(mealMode===v?'on':'')+'" data-a="mealMode" data-v="'+v+'">'+l+'</button>';h+='<div class="seg seg3" role="tablist">'+tb('home','Mains')+tb('salad','Salads')+tb('side','Sides')+tb('dessert','Desserts')+tb('out','Restaurants')+tb('guests','Guests')+'</div>'}
+  if(inv){const tb=(v,l)=>'<button role="tab" aria-selected="'+(mealMode===v)+'" class="'+(mealMode===v?'on':'')+'" data-a="mealMode" data-v="'+v+'">'+l+'</button>';if(mealMode!=='out'&&mealMode!=='guests')h+='<div class="seg" role="tablist">'+tb('home','Mains')+tb('salad','Salads')+tb('side','Sides')+tb('dessert','Desserts')+'</div>'}
   else h+='<div class="seg" role="tablist"><button role="tab" aria-selected="'+!out+'" class="'+(out?'':'on')+'" data-a="mealMode" data-v="home">At Home</button><button role="tab" aria-selected="'+out+'" class="'+(out?'on':'')+'" data-a="mealMode" data-v="out">Eat Out</button></div>';
   h+='<div style="text-align:center;margin-top:8px;display:flex;gap:8px;justify-content:center">'+(gm?'<button class="addsm" data-a="mwStart" data-v="fam">＋ New family</button>':out?'<button class="addsm" data-a="mwStart" data-v="rest">＋ New restaurant</button>':sm?'<button class="addsm" data-a="mwStart" data-v="'+SML+'">＋ New '+SML+'</button>':(inv?'<button class="addsm" data-a="mwStart" data-v="main">＋ New main</button>':''))+'</div>';
   if(out&&restAddOpen)h+='<form id="restadd2" class="card" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><input id="rname2" placeholder="Name, e.g. Bin 42" autocomplete="off" style="flex:2;min-width:0"><input id="rcity2" placeholder="City" autocomplete="off" style="flex:1;min-width:0" value="'+esc(lastCity())+'"></div><button class="pri" type="submit" style="width:100%;margin-top:8px">Add restaurant</button></form>';
@@ -2374,7 +2374,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=424;
+const APP_V=425;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
