@@ -1421,9 +1421,9 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
     h+='<div class="wqrow"><h1 class="wq">Whose place?</h1><button class="newbtn" data-a="mwStart" data-v="fam">＋ New family</button></div>';
     h+='<div class="wlist">'+fams.map(f=>{const on=wz.at===f.id;return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="wzHost" data-v="'+f.id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(f.n)+'</span><span class="wcs">'+esc(f.mem.join(', '))+'</span></button>'}).join('')+'</div>'+(fams.length?'':'<div class="mut" style="margin:16px 4px">No families yet. Tap ＋ New family.</div>')}
   else if(st==='guests'){const gs=wz.gs=wz.gs||[],fams=Object.values(S.guests||{}).filter(f=>f&&!f.gone).sort((a,b)=>a.n.localeCompare(b.n));
-    h+='<div class="wqrow"><h1 class="wq">Any guests coming?</h1><button class="newbtn" data-a="mwStart" data-v="fam">＋ New family</button></div>';
-    h+='<div class="wlist">'+fams.map(f=>{const on=gs.some(x=>x.id===f.id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="gTog" data-v="'+f.id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(f.n)+'</span><span class="wcs">'+(f.mem.length?esc(f.mem.join(', ')):'No one added yet')+'</span></button>'}).join('')+'</div>';
-    next='<button class="pri wnext" data-a="wzGuest">'+(wz.edit==='guests'?'Save ✓':gs.length?'Next ('+gs.length+' famil'+(gs.length>1?'ies':'y')+') ›':'No guests ›')+'</button>'}
+    const noG=!gs.length&&wz.edit!=='guests';h+='<div class="wqrow"><h1 class="wq">Any guests coming?</h1>'+(noG?'<button class="newbtn" data-a="wzGuest">No guests ›</button>':'')+'</div>';
+    h+='<div class="wlist">'+fams.map(f=>{const on=gs.some(x=>x.id===f.id);return'<button class="wcard2 side'+(on?' sel':'')+'" data-a="gTog" data-v="'+f.id+'" aria-pressed="'+on+'"><span class="wcn">'+(on?'✓ ':'')+esc(f.n)+'</span><span class="wcs">'+(f.mem.length?esc(f.mem.join(', ')):'No one added yet')+'</span></button>'}).join('')+'</div><button class="addline" data-a="mwStart" data-v="fam"><span>＋ New family</span></button>';
+    next=noG?'':'<button class="pri wnext" data-a="wzGuest">'+(wz.edit==='guests'?'Save ✓':'Next ('+gs.length+' famil'+(gs.length>1?'ies':'y')+') ›')+'</button>'}
   else if(st==='who'){const c=ctx(k);h+='<h1 class="wq">Who\'s eating'+(rel(k)==='Today'?' tonight':' '+esc(rel(k)))+'?</h1>';
     h+=wizTiles(P.map(p=>{const on=c.eat[p.id]!=='N';return'<button class="wtile person'+(on?' sel':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+on+'"><b>'+esc(p.n)+'</b><span>'+(on?'✓ Eating':'Not eating')+'</span></button>'}));
     next='<button class="pri wnext" data-a="wzStep" data-v="review">Done ›</button>'}
@@ -2359,7 +2359,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=410;
+const APP_V=411;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
