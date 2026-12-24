@@ -801,9 +801,12 @@ let wake=null;
 async function applyWake(){try{if(UI.keepOn&&document.visibilityState==='visible'&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}
   else if(!UI.keepOn&&wake){await wake.release();wake=null}}catch(e){wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')applyWake()});
-const GOT_MS=3*3600e3;let gotList=(()=>{try{return JSON.parse(localStorage.dinnerGot||'[]').filter(x=>Date.now()-x.t<GOT_MS)}catch(e){return[]}})();
-const gotSave=()=>{gotList=gotList.filter(x=>Date.now()-x.t<GOT_MS);try{localStorage.dinnerGot=JSON.stringify(gotList)}catch(e){}};
-const gotDrop=act=>{const i=gotList.findIndex(x=>x.act&&x.act.id===act.id);if(i>=0){gotList.splice(i,1);gotSave()}};
+const GOT_MS=3*3600e3;
+// "In the cart" is shared by everyone on the list (S.got, synced); entries clear 3 hours after they're checked off
+const gotArr=()=>Object.entries(S.got||{}).filter(([id,x])=>x&&Date.now()-x.t<GOT_MS).map(([id,x])=>Object.assign({},x,{id})).sort((a,b)=>b.t-a.t);
+const gotPrune=()=>{for(const[id,x]of Object.entries(S.got||{}))if(!x||Date.now()-x.t>=GOT_MS)delete S.got[id]};
+const gotDrop=act=>{if(S.got&&act&&act.id)delete S.got[act.id]};
+try{localStorage.removeItem('dinnerGot')}catch(e){}
 let gFrozen=null,doneUndo=null,fading={},undoStack=[],toastT=null,ingUndo=null,planUndo=null,planCal=false,planCalOff=0;
 // remembered groceries: name, how often, when last. Used once and not again within 3 weeks (often a typo) -> forgotten
 let lastBuy=null;
@@ -826,7 +829,7 @@ function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g
     if(!isHave(x)){act.keys.push([x,x in S.have?S.have[x]:undefined]);S.have[x]=1}});
   if(!r){const f=S.fz.find(f=>normKey(f.n)===normKey(name));if(f){f.f=(f.f||0)+1;act.fz.push(f.id)}}
   Object.values(S.gx).forEach(x=>{if(gk(x.n)===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
-  act.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);gotList.unshift({k:name,label:act.label,t:Date.now(),act});gotSave();undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{const r=[...document.querySelectorAll('#glist .li2w')].find(e=>e.dataset.i===name);if(r)r.classList.add('gone');setTimeout(()=>{delete fading[name];if(tab==='groc')gSlide(softRender)},r?250:0)},3500);toast('Got '+act.label)}
+  act.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.got=S.got||{};S.got[act.id]={k:name,label:act.label,t:Date.now(),act};undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{const r=[...document.querySelectorAll('#glist .li2w')].find(e=>e.dataset.i===name);if(r)r.classList.add('gone');setTimeout(()=>{delete fading[name];if(tab==='groc')gSlide(softRender)},r?250:0)},3500);toast('Got '+act.label)}
 function unbuy(act){(act.bought||[]).forEach(dk=>{if(S.plans[dk])delete S.plans[dk].bought});(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[gk(act.label)]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 // one list in store-walk order (S.gord, shared). Items never placed yet show at the top.
@@ -868,7 +871,7 @@ function vGroc(){
   if(!list.length)return h+'<div id="gaddslot"></div>'+'<div class="gacts one"><button class="libbtn" data-a="stapAdd"><b>Add staples</b></button></div>'+'<div class="gnotes small mut">Ingredients marked 🛒 on a dinner show up here.</div>';
   h+='<div id="glist">'+list.map(([n,it])=>{const f=!!fading[n],ds=it.days&&it.days.length?it.days:it.first?[it.first]:[],w=ds.map(when).join(' · '),soon=ds.some(k=>k<=add(1));
     const g=it.g,dq=!!it.mq,q=(g&&g.q||dq)&&!f,hv=!!(g&&g.hv)&&!dq;
-    return'<div class="li2w" data-i="'+esc(n)+'"><div class="li2 gsplit'+(f?' got':'')+(q?' gq':'')+(hv?' ghv':'')+'"><button class="gbox" '+(dq?'data-a="gqCart" data-i="'+esc(n)+'"':q||hv?'data-a="stapCyc" data-g="'+g.id+'"':'data-a="buy" data-i="'+esc(n)+'"')+' aria-label="'+(f?'Got ':dq?'Not sure if we have ':q||hv?'Staple ':'Check off ')+esc(it.n)+'"><span class="box">'+(f||hv?'✓':q?'?':'🛒')+'</span></button><button class="gtx" data-a="gwhy" data-i="'+esc(n)+'" aria-label="What '+esc(it.n)+' is for"><span class="t sp"><span class="gnm">'+esc(it.n)+(g&&g.st?'<span class="stast" aria-label="staple">*</span>':'')+'</span>'+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</span></button></div><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>'+(()=>{gotSave();const cg=gotList.map((x,i)=>[x,i]).filter(([x])=>!fading[x.k]);if(!cg.length)return'';return'<h3 class="nsec gcarth">In the cart</h3><div id="gcart">'+cg.map(([x,i])=>'<div class="li2w gcw" data-i="got:'+esc(x.act.id)+'"><button class="li2 got" data-a="unget" data-i="'+i+'" aria-label="'+esc(x.label)+', in the cart. Tap to put it back on the list"><span class="box">✓</span><span class="t sp"><span class="gnm">'+esc(x.label)+'</span></span></button><button class="ix" data-a="gotDel" data-i="'+i+'" aria-label="Remove '+esc(x.label)+' from the cart list">✕</button></div>').join('')+'</div>'})();
+    return'<div class="li2w" data-i="'+esc(n)+'"><div class="li2 gsplit'+(f?' got':'')+(q?' gq':'')+(hv?' ghv':'')+'"><button class="gbox" '+(dq?'data-a="gqCart" data-i="'+esc(n)+'"':q||hv?'data-a="stapCyc" data-g="'+g.id+'"':'data-a="buy" data-i="'+esc(n)+'"')+' aria-label="'+(f?'Got ':dq?'Not sure if we have ':q||hv?'Staple ':'Check off ')+esc(it.n)+'"><span class="box">'+(f||hv?'✓':q?'?':'🛒')+'</span></button><button class="gtx" data-a="gwhy" data-i="'+esc(n)+'" aria-label="What '+esc(it.n)+' is for"><span class="t sp"><span class="gnm">'+esc(it.n)+(g&&g.st?'<span class="stast" aria-label="staple">*</span>':'')+'</span>'+(it.mb&&!f?' <span class="mbe" role="img" aria-label="maybe, you might already have this" title="You might already have this">?</span>':'')+(w?'<span class="when'+(soon?' now':'')+'">'+w+'</span>':'')+'</span></button></div><span class="drag" aria-label="Drag to reorder '+esc(it.n)+'">≡</span></div>'}).join('')+'</div>'+(()=>{gotPrune();const cg=gotArr().filter(x=>!fading[x.k]);if(!cg.length)return'';return'<h3 class="nsec gcarth">In the cart</h3><div id="gcart">'+cg.map(x=>'<div class="li2w gcw" data-i="got:'+esc(x.id)+'"><button class="li2 got" data-a="unget" data-i="'+esc(x.id)+'" aria-label="'+esc(x.label)+', in the cart. Tap to put it back on the list"><span class="box">✓</span><span class="t sp"><span class="gnm">'+esc(x.label)+'</span></span></button><button class="ix" data-a="gotDel" data-i="'+esc(x.id)+'" aria-label="Remove '+esc(x.label)+' from the cart list">✕</button></div>').join('')+'</div>'})();
   const nq=h.includes(' gq'),nst=h.includes('class="stast"'),nc=h.includes('id="gcart"');
   return h+'<div id="gaddslot" style="margin-top:12px"></div>'+'<div class="gacts one"><button class="libbtn" data-a="stapAdd"><b>Add staples</b></button></div>'+'<div class="gnotes small mut">'+[nq?'<b>?</b> = check if we have it.':'','Tap a name to see what it’s for and its recipe.',nst?'<b>*</b> = one of your staples.':'',nc?'In the cart: tap one to put it back on the list, ✕ removes it. They clear after 3 hours.':'','Ingredients marked 🛒 on a dinner show up here.'].filter(Boolean).map(x=>'<div>'+x+'</div>').join('')+'</div>';
 }
@@ -1590,14 +1593,15 @@ function restoreView(){viewReady=true;const v=readView();if(!v||v.tab==='home')r
   history.replaceState({t:'home'},'');history.pushState({t:tab},'');if(recipe)history.pushState({t:tab,o:1},'');render();const y=v.y||0;requestAnimationFrame(()=>scrollTo(0,y))}catch(e){}}
 let svT=0;addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(saveView,200)},{passive:true});addEventListener('pagehide',saveView);
 function render(){fairC={};setTimeout(saveView,0);if(tab!=='groc')gFrozen=null;sugHide();if(!recipe)unplanAsk=null;if(tab==='wiz'&&wz&&wz.step==='time')setTimeout(()=>{const m=document.querySelector('.wtime.mid');if(m&&!wz.timeScrolled){wz.timeScrolled=1;m.scrollIntoView({block:'center'})}},0);if(!recipe){addOpen=null;blkOpen={}}if(!recipe)noteCard=null;try{autoCover()}catch(e){}{let v=document.getElementById('viewer');if(!v){v=document.createElement('div');v.id='viewer';v.className='viewer';document.body.appendChild(v)}v.hidden=!viewer;v.innerHTML=vViewer();document.body.classList.toggle('vopen',!!viewer)}{let g=document.getElementById('gprof');if(!g){g=document.createElement('div');g.id='gprof';g.className='mvask';g.dataset.a='gProfX';document.body.appendChild(g)}const h3=vGProf();g.hidden=!h3;g.innerHTML=h3}{let q=document.getElementById('rateq');if(!q){q=document.createElement('div');q.id='rateq';q.className='mvask';document.body.appendChild(q)}const h2=vRateQ();q.hidden=!h2;q.innerHTML=h2}{let q=document.getElementById('gwhyq');if(!q){q=document.createElement('div');q.id='gwhyq';q.className='mvask';q.dataset.a='gwhyClose';document.body.appendChild(q)}if(tab!=='groc')gWhy=null;const h3=vGWhy();q.hidden=!h3;q.innerHTML=h3}{let a=document.getElementById('mvask');if(!a){a=document.createElement('div');a.id='mvask';a.className='mvask';a.dataset.a='mvCancel';document.body.appendChild(a)}a.hidden=!moveAsk;a.innerHTML=vMoveAsk()}if(tab==='home'&&lastTab!=='home'){logBase=UI.logSeen||0;UI.logSeen=Date.now();saveUI()}lastTab=tab;if(tab!=='meals')mealFreeze=null;
+  const gHad=document.activeElement&&document.activeElement.id==='gname'?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
   {const bar=document.getElementById('gadd');if(bar&&bar.parentNode!==document.body)document.body.appendChild(bar)}
   const qv=(document.getElementById('mealq')||{}).value||'';
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,plan:vPlan,groc:vGroc,meals:vMeals,trash:vTrash,wiz:vWiz,mw:vMW,inv:vInv})[tab]||vHome)();gFit();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||tab==='wiz'||tab==='mw'||tab==='inv'||!meOK();nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
     if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>'}).join('')}
-  {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=document.activeElement&&document.activeElement.id==='gname';
-    if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had)document.getElementById('gname').focus()}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
+  {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=gHad;
+    if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had){const g=document.getElementById('gname');g.focus({preventScroll:true});try{g.setSelectionRange(had[0],had[1])}catch(e){}}}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
   if(recipe==='__rest')document.getElementById('panel').innerHTML=vRest();else if(recipe==='__event')document.getElementById('panel').innerHTML=vEvent();else if(recipe==='__add')document.getElementById('panel').innerHTML=vAddMeal();else if(recipe==='__side'&&sideEd)document.getElementById('panel').innerHTML=vSideEd();else if(recipe)document.getElementById('panel').innerHTML=vRecipe(recipe);else if(open)document.getElementById('panel').innerHTML=vSheet(open);
   save();
@@ -1856,8 +1860,8 @@ document.addEventListener('click',e=>{
     case'pat':S.pe[d.p][+d.d]={Y:'Q',Q:'N',N:'Y'}[S.pe[d.p][+d.d]];break;
     case'patc':S.pc[d.p][+d.d]=!S.pc[d.p][+d.d];break;
     case'buy':{const n=d.i;if(fading[n]){const i=undoStack.map(a=>gk(a.label)).lastIndexOf(n);if(i>=0){const u=undoStack.splice(i,1)[0];unbuy(u);gotDrop(u)}document.getElementById('toast').hidden=true}else buy(n);break}
-    case'gotDel':{if(gotList[+d.i]){gotList.splice(+d.i,1);gotSave()}break}
-    case'unget':{const g=gotList[+d.i];if(!g)break;gotList.splice(+d.i,1);gotSave();const u=undoStack.findIndex(a=>a.id===g.act.id);if(u>=0)undoStack.splice(u,1);if(g.act)unbuy(g.act);break}
+    case'gotDel':{if(S.got)delete S.got[d.i];break}
+    case'unget':{const g=(S.got||{})[d.i];if(!g)break;delete S.got[d.i];const u=undoStack.findIndex(a=>a.id===d.i);if(u>=0)undoStack.splice(u,1);if(g.act)unbuy(g.act);break}
     case'gwhy':gWhy=d.i;break;
     case'gqCart':{const n=d.i,r=groceryRows().find(r=>gk(r.n)===n);if(r)r.keys.forEach(x=>{if(!isHave(x))S.have[x]=0});Object.values(S.gx).forEach(g=>{if(gk(g.n)===n&&g.q)delete g.q});save();break}
     case'gwhyClose':gWhy=null;break;
@@ -1963,6 +1967,7 @@ function docsOf(){const d={};
   for(const[k,v]of Object.entries(S.pe))d['pe:'+k]=v;
   for(const[k,v]of Object.entries(S.pc))d['pc:'+k]=v;
   for(const[k,v]of Object.entries(S.gx||{}))d['gx:'+k]=v;
+  for(const[k,v]of Object.entries(S.got||{}))if(v)d['got:'+k]=v;
   for(const[k,v]of Object.entries(S.guests||{}))d['guest:'+k]=v;
   if(S.gord&&S.gord.length)d['gord:all']=S.gord;
   if(S.gh&&Object.keys(S.gh).length)d['gh:all']=S.gh;
@@ -1982,7 +1987,7 @@ function fromDocs(d){const n={log:[],sides:{},sideHist:{},plans:{},have:{},ov:{}
     else if(t==='people'){if(Array.isArray(v)&&v.length)P.splice(0,P.length,...v)}
     else if(t==='log'){if(v&&v.t)n.log.push(v)}
     else if(t==='side'){if(v&&v.n)n.sides[id]=v}else if(t==='sidehist'){n.sideHist=v||{}}
-    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='guest'){if(v&&v.n)(n.guests=n.guests||{})[id]=v}else if(t==='gord')n.gord=v;else if(t==='gh')n.gh=v||{};else if(t==='gno')n.gno=v||{};else if(t==='inv')n.inv=v;else if(t==='invx')n.invx=v;else if(t==='staples')n.staples=v;else if(t==='hide')n.hide=v;else if(t==='learn')n.learn=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
+    else if(t==='R')n.R[id]=v;else if(t==='pe')n.pe[id]=v;else if(t==='pc')n.pc[id]=v;else if(t==='gx')n.gx[id]=v;else if(t==='got'){if(v)(n.got=n.got||{})[id]=v}else if(t==='guest'){if(v&&v.n)(n.guests=n.guests||{})[id]=v}else if(t==='gord')n.gord=v;else if(t==='gh')n.gh=v||{};else if(t==='gno')n.gno=v||{};else if(t==='inv')n.inv=v;else if(t==='invx')n.invx=v;else if(t==='staples')n.staples=v;else if(t==='hide')n.hide=v;else if(t==='learn')n.learn=v;else if(t==='custom')n.custom.push(v);else if(t==='fz')n.fz.push(v)}
   n.fz.sort((a,b)=>a.id-b.id);n.custom.sort((a,b)=>a.id<b.id?-1:1);
   const E0=patE(PAT0),C0=patC(PAT0),leg=LEG();P.forEach(p=>{if(!n.pe[p.id])n.pe[p.id]=leg&&E0[p.id]||Array(7).fill('Y');if(!n.pc[p.id])n.pc[p.id]=leg&&C0[p.id]||Array(7).fill(true)});
   if(leg)for(const id of Object.keys(R0))if(!n.R[id])n.R[id]=[...R0[id]];return n}
@@ -2118,7 +2123,7 @@ let lastTouch=0;document.addEventListener('pointerdown',()=>{lastTouch=Date.now(
 function gSlide(fn){const top=el=>el.getBoundingClientRect().top,before={};document.querySelectorAll('#glist .li2w,#gcart .li2w').forEach(e=>before[e.dataset.i]=top(e));fn();
   document.querySelectorAll('#glist .li2w,#gcart .li2w').forEach(e=>{const b=before[e.dataset.i];if(b==null){try{e.animate([{opacity:0},{opacity:1}],{duration:380})}catch(x){}return}const dy=b-top(e);if(Math.abs(dy)<1)return;
     try{e.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.7,.3,1)'})}catch(x){}})}
-function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')){pendingRender=true;return}
+function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')&&a.id!=='gname'){pendingRender=true;return}
   // never redraw in the middle of a tap; try again shortly
   if(Date.now()-lastTouch<700){pendingRender=true;setTimeout(()=>{if(pendingRender){pendingRender=false;softRender()}},750);return}render()}
 document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingRender&&!dragging){pendingRender=false;softRender()}},60));
@@ -2378,7 +2383,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=426;
+const APP_V=429;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
