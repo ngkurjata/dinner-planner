@@ -2127,7 +2127,9 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender){pendi
 const myW={};function mine(k,j){const now=Date.now(),a=(myW[k]=(myW[k]||[]).filter(x=>now-x.t<2e4));a.push({j,t:now})}
 function applyRemote(k,v){const j=v===undefined?undefined:canon(v);if(last[k]===j)return;if(j!==undefined&&(myW[k]||[]).some(x=>x.j===j&&Date.now()-x.t<2e4))return;
   const d=docsOf();if(v===undefined){delete d[k];delete last[k]}else{d[k]=v;last[k]=j}S=fromDocs(d);applyMeals();planSnap=snapPlans();softRender()}
-async function loadAll(){const{data:raw,error}=LEG()?await sb.from('dinner_kv').select('k,v'):await sb.from('family_kv').select('k,v').eq('household_id',HH.id);if(error){setStatus('Offline');return false}
+// the server hands back a limited number of rows per request (1000 by default), so keep reading until a page comes back empty
+async function fetchKV(){const out=[];for(let i=0,n=0;n<100;n++){const q=LEG()?sb.from('dinner_kv').select('k,v').order('k').range(i,i+999):sb.from('family_kv').select('k,v').eq('household_id',HH.id).order('k').range(i,i+999);const{data,error}=await q;if(error)return{error};if(!data||!data.length)break;out.push(...data);i+=data.length}return{data:out}}
+async function loadAll(){const{data:raw,error}=await fetchKV();if(error){setStatus('Offline');return false}
   const data=raw.filter(r=>r.v!==null);
   if(!data.length&&LEG()){fresh();last={};render();return true}
   const d={};last={};data.forEach(r=>{d[r.k]=r.v;last[r.k]=canon(r.v)});S=fromDocs(d);applyMeals();migrateOut();fixPlans();planSnap=snapPlans();rpOn=true;render();setStatus('');return true}
@@ -2141,7 +2143,9 @@ async function start(u){user=u;document.getElementById('login').hidden=true;setS
   if(!h){setStatus('');showSetup();return}
   setHH(h);earlyView();await loadAll();restoreView();subscribe();clearNotes();pushSched();pushSub(false);
   document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user){clearNotes();await push();await loadAll();pushSched()}});
-  window.addEventListener('online',async()=>{await push();await loadAll()})}
+  window.addEventListener('online',async()=>{await push();await loadAll()});
+  let lastPull=Date.now();const catchUp=async()=>{if(!user||document.visibilityState!=='visible'||Date.now()-lastPull<60000)return;lastPull=Date.now();await push();await loadAll();try{const ch=sb.getChannels&&sb.getChannels();if(ch&&ch.length&&ch.every(c=>c.state!=='joined')){ch.forEach(c=>sb.removeChannel(c));subscribe()}}catch(e){}};
+  window.addEventListener('focus',catchUp);setInterval(catchUp,120000)}
 function setHH(h){const was=HH&&HH.id;HH=h;try{localStorage.setItem('dinnerHH',JSON.stringify(h))}catch(e){}KEY=LEG()?'dinnerApp1':'dinnerApp_'+HH.id;
   if(was!==h.id&&!h.legacy){S=null;last={};P.splice(0,P.length)}}
 const JOIN_URL=c=>location.origin+location.pathname+'?join='+c;
@@ -2374,7 +2378,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=425;
+const APP_V=426;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
