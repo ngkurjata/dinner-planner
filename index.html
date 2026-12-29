@@ -103,9 +103,9 @@ body:has(.wbar) #view{padding-bottom:96px}
 .fab[hidden]{display:none}.fab:active{transform:scale(.94)}body.hasnav .fab{bottom:calc(80px + env(safe-area-inset-bottom))}
 .gplus{flex:none;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:15px;background:var(--acc);color:#fff;font-size:30px;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.22)}.gplus:active{transform:scale(.94)}.prow2{display:flex;align-items:center;gap:0;width:100%;min-height:0;margin:0;padding:9px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--mut);font:inherit;text-align:left}.prow2 .sp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow2 .pago{flex:none;margin:0 8px 0 10px;font-size:13px}.prow2 .gnm{text-transform:uppercase;letter-spacing:.02em;font-size:16px}.pbox{flex:none;width:28px;height:28px;margin-right:20px;border:1.5px solid var(--acc);border-radius:8px;color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}.prow2:active{background:color-mix(in srgb,var(--acc) 10%,transparent)}.stapl .irow .t{padding:13px 4px;font-weight:400;font-size:17px;letter-spacing:.02em}.prw{display:flex;align-items:center;border-bottom:1px solid var(--line)}.prw .prow2{border-bottom:0;flex:1;min-width:0}.prw .ix{flex:none}@keyframes ppulse{0%{background:color-mix(in srgb,var(--ok) 0%,transparent)}25%{background:color-mix(in srgb,var(--ok) 22%,transparent)}100%{background:color-mix(in srgb,var(--ok) 0%,transparent)}}
 @keyframes ppbox{0%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
-.prw.ppulse{animation:ppulse 1.4s ease-out 2;border-radius:10px}.prw.ppulse .pbox{animation:ppbox .7s ease-out 2}
+.prw.ppulse{animation:ppulse 1.2s ease-out 1;border-radius:10px}.prw.ppulse .pbox{animation:ppbox .6s ease-out 1}
 @media (prefers-reduced-motion:reduce){.prw.ppulse,.prw.ppulse .pbox{animation:none}}
-.gtopadd{margin:2px 0 6px}#gadd.gbar{padding:6px 0 8px}.homegrid+.homegrid{margin-top:12px}.pl{position:relative;display:block;width:22px;height:22px;flex:none}.pl::before,.pl::after{content:'';position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
+.gtopadd{margin:14px 0 6px}#gadd.gbar{padding:16px 0 8px}.homegrid+.homegrid{margin-top:12px}.pl{position:relative;display:block;width:22px;height:22px;flex:none}.pl::before,.pl::after{content:'';position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
 .pl::before{width:100%;height:2.5px}.pl::after{width:2.5px;height:100%}
 .gplus .pl{width:18px;height:18px}.gplus.sm .pl{width:16px;height:16px}.pbox .pl{width:12px;height:12px}.pbox .pl::before{height:1.75px}.pbox .pl::after{width:1.75px}
 .kitlink{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:none;color:var(--ink);text-align:left;font:inherit}
@@ -2431,7 +2431,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=447;
+const APP_V=448;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
