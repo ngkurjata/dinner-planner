@@ -108,6 +108,8 @@ body:has(.wbar) #view{padding-bottom:96px}
 .gtopadd{margin:14px 0 6px}#gadd.gbar{padding:16px 0 8px}.homegrid+.homegrid{margin-top:12px}.pl{position:relative;display:block;width:22px;height:22px;flex:none}.pl::before,.pl::after{content:'';position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
 .pl::before{width:100%;height:2.5px}.pl::after{width:2.5px;height:100%}
 .gplus .pl{width:18px;height:18px}.gplus.sm .pl{width:16px;height:16px}.pbox .pl{width:12px;height:12px}.pbox .pl::before{height:1.75px}.pbox .pl::after{width:1.75px}
+.calhd button,.bcnav{display:inline-flex!important;align-items:center;justify-content:center}
+.ar{display:block;width:10px;height:10px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor}.ar.l{transform:translateX(2px) rotate(45deg)}.ar.r{transform:translateX(-2px) rotate(-135deg)}
 .kitlink{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:none;color:var(--ink);text-align:left;font:inherit}
 .kitlink b{font-size:16px}.kitlink .chev.r{transform:rotate(-45deg);margin:0 4px}.kitlink span{flex:1;font-size:13px;color:var(--mut)}
 .libbtn .small{display:block;margin-top:2px;font-weight:500}
@@ -1147,7 +1149,7 @@ function todoItems(){const out=[],soon=add(3);
   for(const[k,pl]of Object.entries(S.plans))if(k>=TODAY&&pl.pulled&&pl.m&&MM[pl.m]&&!isDone(k))out.push({k,f:pl.pulled.fid,done:true,txt:'Move '+cutNm(pl.pulled.n)+' from freezer to fridge',sub:'For '+MM[pl.m].n+' · '+dlabel(k)+' · in the fridge'});
   return out.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.done-b.done)}
 function calPick(selK,act,extra,back){const lo=back?add(-PAST_DAYS):TODAY,base=new Date(T0.getFullYear(),T0.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),start=base.getDay(),days=new Date(y,mo+1,0).getDate();
-  let h='<div class="cal"><div class="calhd"><button data-a="calM" data-v="-1" aria-label="Previous month"'+(key(new Date(y,mo,1))<=lo?' disabled':'')+'>‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="calM" data-v="1" aria-label="Next month">›</button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
+  let h='<div class="cal"><div class="calhd"><button data-a="calM" data-v="-1" aria-label="Previous month"'+(key(new Date(y,mo,1))<=lo?' disabled':'')+'><i class="ar l" aria-hidden="true"></i></button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button data-a="calM" data-v="1" aria-label="Next month"><i class="ar r" aria-hidden="true"></i></button></div><div class="calg">'+['S','M','T','W','T','F','S'].map(x=>'<span class="cw">'+x+'</span>').join('');
   for(let q=0;q<start;q++)h+='<span></span>';
   for(let dd=1;dd<=days;dd++){const k=key(new Date(y,mo,dd)),pl=S.plans[k],has=pl&&(pl.m||pl.t),past=k<lo;
     h+=past?'<span class="cd past" style="display:grid;place-items:center">'+dd+'</span>':'<button class="cd'+(k===TODAY?' today':'')+(k<TODAY?' bk':'')+(k===selK?' mine':'')+'" data-a="'+act+'" data-k="'+k+'"'+(extra||'')+' aria-label="'+esc(dlabel(k))+(has?', has a dinner':'')+'">'+dd+(has?'<span class="cdot"></span>':'')+'</button>'}
@@ -1436,7 +1438,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si
   else if(st==='night'){
     // a big month calendar; days with a dinner already show it underneath
     const t0=parse(TODAY),base=new Date(t0.getFullYear(),t0.getMonth()+(wz.mo||0),1),y=base.getFullYear(),mo=base.getMonth(),first=base.getDay(),days=new Date(y,mo+1,0).getDate(),lo=add(-PAST_DAYS);
-    h+='<h1 class="wq">Which night?</h1><div class="bcal"><div class="bcalh"><button class="bcnav" data-a="wzMo" data-v="-1"'+((wz.mo||0)<=0&&key(base)<=lo?' disabled':'')+' aria-label="Previous month">‹</button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button class="bcnav" data-a="wzMo" data-v="1" aria-label="Next month">›</button></div>'+
+    h+='<h1 class="wq">Which night?</h1><div class="bcal"><div class="bcalh"><button class="bcnav" data-a="wzMo" data-v="-1"'+((wz.mo||0)<=0&&key(base)<=lo?' disabled':'')+' aria-label="Previous month"><i class="ar l" aria-hidden="true"></i></button><b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo]+' '+y+'</b><button class="bcnav" data-a="wzMo" data-v="1" aria-label="Next month"><i class="ar r" aria-hidden="true"></i></button></div>'+
       '<div class="bcgrid">'+['S','M','T','W','T','F','S'].map(x=>'<span class="bcw">'+x+'</span>').join('')+'<span></span>'.repeat(first);
     for(let dd=1;dd<=days;dd++){const kk=key(new Date(y,mo,dd)),pl=S.plans[kk],has=pl&&(pl.t||(pl.m&&MM[pl.m])),past=kk<lo,old=kk<TODAY;
       h+=past?'<span class="bcd off">'+dd+'</span>':'<button class="bcd'+(kk===TODAY?' today':'')+(has?' has':'')+(old?' old':'')+'" data-a="wzDay" data-k="'+kk+'" aria-label="'+esc(rel(kk))+(has?', has '+esc(pl.m&&MM[pl.m]?MM[pl.m].n:pl.t):'')+'"><b>'+dd+'</b>'+(has?'<i>'+esc((pl.m&&MM[pl.m]?MM[pl.m].n:pl.t).split(' ')[0])+'</i>':'')+'</button>'}
@@ -2431,7 +2433,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=448;
+const APP_V=449;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
