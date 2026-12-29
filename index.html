@@ -736,6 +736,8 @@ function vMoveAsk(){if(!moveAsk)return'';const{from,to}=moveAsk,a=planName(S.pla
     '<button class="pri" data-a="mvSwap">Swap them<span class="mvsub">'+esc(a)+' → '+esc(rel(to))+' · '+esc(b)+' → '+esc(rel(from))+'</span></button>'+
     '<button data-a="mvReplace">Replace '+esc(b)+'<span class="mvsub">'+esc(b)+' comes off the plan</span></button>'+
     '<button class="link" data-a="mvCancel">Cancel</button></div>'}
+// "+ Tomorrow", "+ Wednesday", "+ Wednesday or Thursday", "+ Wed – Fri"
+function gapLab(g){const nm=k=>rel(k),sh=k=>nm(k)==='Tomorrow'?'Tomorrow':nm(k).slice(0,3);if(g.length===1)return nm(g[0]);if(g.length===2)return nm(g[0])+' or '+nm(g[1]);return sh(g[0])+' – '+sh(g[g.length-1])}
 function vPlan(){
   let h='<div class="phrow"><h1>Dinner Plans</h1><span class="sp"></span><button class="homeb" data-a="home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button></div>';const TDC={};todoItems().forEach(x=>{if(!x.done)TDC[x.k]=(TDC[x.k]||0)+1});
   const st=isDone(TODAY)?1:0,n=21,urgent=thaws().filter(t=>t.ready||t.due||t.late);
@@ -747,8 +749,8 @@ function vPlan(){
     // one "+ Dinner Plan" for each run of empty nights between planned ones, starting on the first empty night
     // the gap button sits before a new section's heading, so the heading stays right above its first dinner
     // the main button sits at the end of this week; empty nights between dinners get a thin line with a +
-    if(!isEv){const sec=d<7?'This week':'Coming up',gb=gap?'<button class="gapline" data-a="wzGap" data-v="'+gaps.slice(0,7).join(',')+'" aria-label="Plan a dinner for '+esc(rel(gap))+'"><span>+</span></button>':'';gap=null;gaps=[];
-      if(sec!==lastSec){if(lastSec){h+=newBtn;btnDone=true}else h+='<div class="dsec">'+sec+'</div>'+gb;if(lastSec)h+='<div class="dsec">'+sec+'</div>';lastSec=sec}else h+=gb}
+    if(!isEv){const sec=d<7?'This week':'Coming up',gb=gap?'<button class="addline gapadd" data-a="wzGap" data-v="'+gaps.slice(0,7).join(',')+'" aria-label="Plan a dinner for '+esc(gapLab(gaps))+'"><span>+ '+esc(gapLab(gaps))+'</span></button>':'';gap=null;gaps=[];
+      if(sec!==lastSec){if(lastSec){h+=gb+newBtn;btnDone=true}else h+='<div class="dsec">'+sec+'</div>'+gb;if(lastSec)h+='<div class="dsec">'+sec+'</div>';lastSec=sec}else h+=gb}
     const showDone=d===0&&m&&new Date().getHours()>=DONE_HR,ev=m&&m.ev,dd=parse(k);
     const day=rel(k),sub='';
     const card='<div class="dc'+(ev?' ev':'')+(out?' out':'')+'" role="button" tabindex="0" data-a="open" data-k="'+k+'">'+
@@ -2433,7 +2435,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=449;
+const APP_V=450;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
