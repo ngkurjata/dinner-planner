@@ -389,7 +389,7 @@ function rel(k){const d=diff(TODAY,k),x=parse(k);if(d===0)return'Today';if(d===1
 const dlabel=rel,label=rel;
 const pname=id=>(P.find(p=>p.id===id)||{n:''}).n;
 const meOK=()=>!!UI.me&&P.some(p=>p.id===UI.me);
-let newMain=null,editBack=null,recAsk=null,afterPick=null,addOpen=null,blkOpen={},sideEd=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache={},uploading='';
+let newMain=null,editBack=null,recAsk=null,afterPick=null,addOpen=null,blkOpen={},sideEd=null,permAsk=null,ingTo='',sideMore=null,linkAsk=null,viewer=null,mealFreeze=null,mealInv=false,mealMode='home',restAddOpen=false,restK=null,pastUndo=null,evDraft={},calOff=0,mealDay=null,mealDayOpen=false,pickAsk=null,recipeK=null,changing=null,secOpen={},neverAsk=null,protUndo=null,ideaOpen=null,S,tab='home',open=null,recipe=null,blobs={},exp=false,more=0,urlCache=(()=>{try{const c=JSON.parse(localStorage.dinnerUrls||'{}'),now=Date.now();for(const k in c)if(!c[k]||!c[k].url||c[k].exp<now)delete c[k];return c}catch(e){return{}}})(),uploading='';
 // which family this phone is signed into; the original (legacy) family keeps its old cache key
 let HH=null;try{HH=JSON.parse(localStorage.getItem('dinnerHH'))}catch(e){}
 const LEG=()=>!HH||HH.legacy;
@@ -700,7 +700,7 @@ function libBanner(id){if((S.src[id]||{}).dish)return dishBanner(id,true);const 
 const dishNotes=(did,exK)=>Object.entries(S.plans).filter(([k,pl])=>k!==exK&&k<=TODAY&&pl&&pl.dn&&pl.dn[did]).sort((a,b)=>a[0]<b[0]?1:-1).map(([k,pl])=>({k,t:pl.dn[did]}));
 const noteLine=(did,exK)=>{const n=dishNotes(did,exK);return n.length?'<span class="dnl">'+n.slice(0,3).map(x=>'<span class="dni"><b>📝</b> '+esc(x.t)+' <i>· '+esc(label(x.k))+'</i></span>').join('')+'</span>':''};
 const dishPic=id=>dishBanner(id,true).replace('class="dban"','class="dban dpic"');
-function dishBanner(mid,plain){const ds=mid&&(S.src[mid]||{}).dish;if(!ds)return dishArt(mid,plain);const u=fileUrl(ds.path),img=u?'<img src="'+esc(u)+'" alt="" loading="lazy">':'';
+function dishBanner(mid,plain){const ds=mid&&(S.src[mid]||{}).dish;if(!ds)return dishArt(mid,plain);const u=fileUrl(ds.path),img=u?'<img src="'+esc(u)+'" alt="">':'';
   return plain?'<div class="dban">'+img+'</div>':'<button class="dban" data-a="dishOpen" data-m="'+mid+'" aria-label="Dinner photo: tap to change or remove it">'+img+'</button>'}
 function dayWho(k){const c=ctx(k),pl=S.plans[k],mid=pl&&pl.m&&MM[pl.m]&&!MM[pl.m].ev?pl.m:null;return'<span class="dwho">'+P.map(p=>{const y=c.eat[p.id]==='Y';return'<button class="dw'+(y?' on':'')+'" data-a="eat" data-k="'+k+'" data-p="'+p.id+'" aria-pressed="'+y+'" aria-label="'+esc(p.n)+(y?' eating':' not eating')+'">'+'<span>'+esc(p.n)+'</span></button>'}).join('')+'</span>'}
 const CLK=(h,m)=>String.fromCodePoint((m>=30?0x1F55C:0x1F550)+(((h%12)||12)-1));
@@ -1429,7 +1429,7 @@ const WZ_NAME={host:'Whose',guests:'Guests',night:'Night',time:'Time',where:'Whe
 function wzPrev(st){if(st==='who'||st==='time')return'review';const f=WZ_FLOW(wz.where),i=f.indexOf(st);return i>0?f[i-1]:null}
 // one dinner per full-width card, best first; ⚡ shows faintly behind quick ones
 function wzCard(m,sel,act,attr,sub){const ds=!m.rest&&(S.src[m.id]||{}).dish,u=ds&&fileUrl(ds.path);
-  return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy">':m.rest?'':dishArt(m.id,true).replace('class="dban"','class="wcart"'))+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
+  return'<button class="wcard2'+(sel?' sel':'')+(m.q==='Q'&&!m.rest?' quick':'')+'" data-a="'+act+'" '+attr+'>'+(u?'<img src="'+esc(u)+'" alt="">':m.rest?'':dishArt(m.id,true).replace('class="dban"','class="wcart"'))+'<span class="wcn">'+esc(m.n)+'</span>'+(sub?'<span class="wcs">'+esc(sub)+'</span>':'')+'</button>'}
 function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,f=WZ_FLOW(wz.where),si=st==='who'||st==='time'?f.length:f.indexOf(st)+1;
   let h='<div class="wtop"><button class="link" data-a="wzCancel">✕ Cancel</button><span class="sp"></span><span class="small mut">'+(wz.edit?'Editing ':'')+(k?esc(rel(k)):'')+(wz.ev?' · '+esc(MM[wz.ev].n):wz.m&&MM[wz.m]&&!MM[wz.m].nomain?' · '+esc(MM[wz.m].n):'')+'</span></div>'+
     (wz.edit?'':'<div class="wprog">'+f.map((x,i)=>{const n=WZ_NAME[x];return'<span class="'+(i+1<si?'done':i+1===si?'on':'')+'">'+(typeof n==='function'?n(wz.where):n)+'</span>'}).join('')+'</div>');
@@ -2311,8 +2311,10 @@ const STARTERS=[
 ['pork',['Pork'],'Q','Potatoes|Green beans|Garlic'],
 ['beef',['Beef'],'Q','Potatoes|Onion|Garlic']];
 // recipe photos/PDFs live in the private dinner-files bucket; links are short-lived signed URLs
-function fileUrl(path){const c=urlCache[path];if(c&&c.exp>Date.now())return c.url;if(c&&c.pending)return null;urlCache[path]={pending:1};
-  if(sb)sb.storage.from('dinner-files').createSignedUrl(path,6*3600).then(({data})=>{if(data){urlCache[path]={url:data.signedUrl,exp:Date.now()+5.5*3600e3};softRender()}else delete urlCache[path]});return null}
+const picKeep=new Map();let picT=0;// loaded pictures stay decoded in memory, so redrawing the page shows them instantly
+function keepPic(u,redraw){if(picKeep.has(u))return;const im=new Image();if(redraw)im.onload=im.onerror=()=>{clearTimeout(picT);picT=setTimeout(softRender,60)};im.src=u;picKeep.set(u,im);if(picKeep.size>250)picKeep.delete(picKeep.keys().next().value)}
+function fileUrl(path){const c=urlCache[path];if(c&&c.exp>Date.now()){keepPic(c.url);return c.url}if(c&&c.pending)return null;urlCache[path]={pending:1};
+  if(sb)sb.storage.from('dinner-files').createSignedUrl(path,6*3600).then(({data})=>{if(data){urlCache[path]={url:data.signedUrl,exp:Date.now()+5.5*3600e3};try{const o={};for(const k in urlCache)if(urlCache[k].url)o[k]=urlCache[k];localStorage.dinnerUrls=JSON.stringify(o)}catch(e){}keepPic(data.signedUrl,true)}else delete urlCache[path]});return null}
 async function shrink(file){if(!file.type.startsWith('image/')||file.size<600e3)return file;
   try{const bmp=await createImageBitmap(file),sc=Math.min(1,1800/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(b=>r(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file),'image/jpeg',0.82))}catch(e){return file}}
@@ -2435,7 +2437,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=454;
+const APP_V=455;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
