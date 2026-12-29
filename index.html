@@ -823,10 +823,10 @@ const gKey=n=>gk(n).replace(/[\s-]+/g,'');
 function gSuggest(q,limit){q=(q||'').toLowerCase().trim();if(!q)return[];const no=S.gno||{},sc={},add=(n,v)=>{if(!n)return;const k=gKey(n);if(no[k])return;if(!sc[k])sc[k]={n:capW(n),v:0};sc[k].v+=v};
   Object.values(S.gh||{}).forEach(o=>add(o.n,20*o.c));M.forEach(m=>{if(m.n&&!m.ev){m.ing.forEach(i=>add(i,1));(m.pr||[]).forEach(p=>{if(p&&p!=='None'&&p!=='Other')add(p,1)})}});[...SIDES,...Object.values(S.sides||{})].forEach(x=>x&&(x.ing||[]).forEach(i=>add(i,1)));(S.fz||[]).forEach(f=>add(f.n,2));
   const qk=gKey(q);return Object.entries(sc).filter(([k,o])=>{const l=o.n.toLowerCase();return k===qk||l.startsWith(q)||l.includes(' '+q)}).sort((a,b)=>((b[0]===qk)-(a[0]===qk))||(b[1].n.toLowerCase().startsWith(q)-a[1].n.toLowerCase().startsWith(q))||(b[1].v-a[1].v)||a[1].n.localeCompare(b[1].n)).slice(0,limit||5).map(([k,o])=>o.n)}
-function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g=Object.values(S.gx).find(g=>gk(g.n)===name&&gOn(g));gRemember(r?r.n:g?g.n:name);{const o=(S.gh||{})[gk(r?r.n:g?g.n:name)];if(o)o.b=Date.now()}
+function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g=Object.values(S.gx).find(g=>gk(g.n)===name&&gOn(g));gRemember(r?r.n:g?g.n:name);const ghO=(S.gh||{})[gk(r?r.n:g?g.n:name)],ghB=ghO?ghO.b:undefined;if(ghO)ghO.b=Date.now();
   {const now=Date.now();if(lastBuy&&lastBuy.k!==name&&now-lastBuy.t<45*6e4){const o=(S.gord||[]).filter(x=>x&&x!==name);let i=o.indexOf(lastBuy.k);if(i<0){o.push(lastBuy.k);i=o.length-1}
     const was=(S.gord||[]).indexOf(name);if(was<0||was<(S.gord||[]).indexOf(lastBuy.k)){o.splice(i+1,0,name);S.gord=o}}lastBuy={k:name,t:now}}
-  const act={label:r?r.n:g?g.n:name,keys:[],gx:[]};
+  const act={label:r?r.n:g?g.n:name,keys:[],gx:[],gh:ghO?[gk(ghO.n),ghB]:null};
   logSeen(name);
   act.fz=[];
   if(r)r.keys.forEach(x=>{const i=x.indexOf('|'),dk=x.slice(0,i),nm=x.slice(i+1),pl=S.plans[dk];
@@ -835,8 +835,8 @@ function buy(name){name=gk(name);const r=groceryRows().find(r=>gk(r.n)===name),g
     if(!isHave(x)){act.keys.push([x,x in S.have?S.have[x]:undefined]);S.have[x]=1}});
   if(!r){const f=S.fz.find(f=>normKey(f.n)===normKey(name));if(f){f.f=(f.f||0)+1;act.fz.push(f.id)}}
   Object.values(S.gx).forEach(x=>{if(gk(x.n)===name&&!x.done){x.done=Date.now();act.gx.push(x.id)}});
-  act.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{const r=[...document.querySelectorAll('#glist .li2w')].find(e=>e.dataset.i===name);if(r)r.classList.add('gone');setTimeout(()=>{delete fading[name];if(tab==='groc'){gSlide(softRender);const p=document.querySelector('#gpast .prw[data-k="'+CSS.escape(name)+'"]');if(p){p.classList.remove('ppulse');void p.offsetWidth;p.classList.add('ppulse')}}},r?250:0)},3500);toast('Got '+act.label)}
-function unbuy(act){(act.bought||[]).forEach(dk=>{if(S.plans[dk])delete S.plans[dk].bought});(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[gk(act.label)]}
+  act.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);undoStack.push(act);if(undoStack.length>3)undoStack.shift();fading[name]=1;setTimeout(()=>{if(!fading[name])return;const r=[...document.querySelectorAll('#glist .li2w')].find(e=>e.dataset.i===name);if(r)r.classList.add('gone');setTimeout(()=>{delete fading[name];if(tab==='groc'){gSlide(softRender);const p=document.querySelector('#gpast .prw[data-k="'+CSS.escape(name)+'"]');if(p){p.classList.remove('ppulse');void p.offsetWidth;p.classList.add('ppulse')}}},r?250:0)},3500);toast('Got '+act.label)}
+function unbuy(act){if(act.gh&&S.gh&&S.gh[act.gh[0]]){if(act.gh[1]===undefined)delete S.gh[act.gh[0]].b;else S.gh[act.gh[0]].b=act.gh[1]}(act.bought||[]).forEach(dk=>{if(S.plans[dk])delete S.plans[dk].bought});(act.fz||[]).forEach(id=>{const f=S.fz.find(f=>f.id===id);if(f&&f.f>0)f.f--});act.keys.forEach(([x,v])=>{if(v===undefined)delete S.have[x];else S.have[x]=v});act.gx.forEach(id=>{if(S.gx[id])S.gx[id].done=0});delete fading[gk(act.label)]}
 function toast(t){const el=document.getElementById('toast');el.innerHTML='<span>'+esc(t)+'</span><button data-a="undo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},6000)}
 // one list in store-walk order (S.gord, shared). Items never placed yet show at the top.
 // tap a grocery item's name: which dinners and dishes need it, with their recipes one tap away
@@ -1072,7 +1072,7 @@ function mealBody(id,k,sel){let recAt=-1;
     }
   else{
   recAt=h.length;h+='<details class="sec" data-sec="ing"'+(secOpen.ing!==false?' open':'')+'><summary><h3>Ingredients</h3></summary>';
-  if(sel){h+='<div class="ikey">Tap to mark: <b>?</b> not sure → <b>✓</b> have it → <b>🛒</b> buy it</div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
+  if(sel){h+='<div class="ikey">Tap to mark: <b>?</b> not sure → <b>🛒</b> buy it → <b>✓</b> have it</div>'+(sids.length?'<div class="sideg">'+esc(m.n)+' <span>main</span></div>':'')+groceryItems(k).filter(i=>mainLo.has(i.toLowerCase())).map(i=>{
       if(i===pl.pr)return ingRow(k,i,buyName(m,pl.pr),'<button class="ix" data-a="protDel" data-k="'+k+'" data-m="'+id+'" aria-label="Remove '+esc(i)+' from this meal">✕</button>');
       return ingRow(k,i,i,'<button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button>')}).join('')+mainForm+sideGroups((i,x)=>ingRow(k,i,i,x))}
   else h+='<div class="ihd"><span class="sp"></span></div>'+(m.pr.length&&!['None','Other'].includes(m.pr[0])?'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(m.pr.length===1?buyName(m,m.pr[0]):m.pr.join(' or '))+'</span><button class="ix" data-a="protDel" data-m="'+id+'" aria-label="Remove '+esc(m.pr.join(' or '))+' from this meal">✕</button></div>':'')+m.ing.filter(i=>mainLo.has(i.toLowerCase())).map(i=>'<div class="irow"><span class="t sp" style="padding:12px 4px">'+esc(i)+'</span><button class="ix" data-a="ingDel" data-m="'+id+'" data-i="'+esc(i)+'" aria-label="Remove '+esc(i)+'">✕</button></div>').join('')+
@@ -1766,7 +1766,7 @@ document.addEventListener('click',e=>{
       if(!MM[d.m]&&S.R[d.m].every(v=>v===1)&&sideOf(d.m)){const x=sideOf(d.m);(S.sides=S.sides||{})[d.m]=Object.assign({id:d.m,n:x.n,ing:[...x.ing]},S.sides[d.m]||{},{gone:1});const el=document.getElementById('toast');el.innerHTML='<span>'+esc(x.n)+' moved to Deleted sides</span><button data-a="sideUnhide" data-s="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},7000)}
       if(MM[d.m]&&S.R[d.m].every(v=>v===1)&&!(S.hide||{})[d.m]){S.hide=S.hide||{};S.hide[d.m]=1;const el=document.getElementById('toast');el.innerHTML='<span>'+esc(MM[d.m].n)+' moved to Deleted meals</span><button data-a="unhide" data-m="'+d.m+'">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},7000)}
       break}
-    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isMaybe(x)?1:isHave(x)?0:2;if(S.have[x]===1)logSeen(d.i);break}
+    case'have':{const x=k+'|'+d.i,pl=S.plans[k],isP=pl&&d.i===pl.pr;S.have[x]=isMaybe(x)?0:isHave(x)?2:1;if(S.have[x]===1)logSeen(d.i);break}
     case'fz':{const f=S.fz.find(f=>f.id==d.id);if(!f)break;if(+d.v>0){f.c++;f.rec=TODAY}else if(f.c>0)f.c--;break}
     case'fr':{const f=S.fz.find(f=>f.id==d.id);if(f)f.f=Math.max(0,(f.f||0)+(+d.v));break}
     case'newItem':{const n=document.getElementById('fzN').value.trim(),c=Math.max(1,parseInt(document.getElementById('fzC').value)||1);if(!n)return;const r=item(n,document.getElementById('fzP').value);if(d.v==='fz'){r.c+=c;r.rec=TODAY}else r.f=(r.f||0)+c;break}
@@ -1896,7 +1896,7 @@ document.addEventListener('click',e=>{
     case'dayc':{const o=S.ov[d.d]=S.ov[d.d]||{};o.c=o.c||{};o.c[d.p]=!ctx(d.d).ck[d.p];break}
     case'pat':S.pe[d.p][+d.d]={Y:'Q',Q:'N',N:'Y'}[S.pe[d.p][+d.d]];break;
     case'patc':S.pc[d.p][+d.d]=!S.pc[d.p][+d.d];break;
-    case'buy':{const n=d.i;if(fading[n]){const i=undoStack.map(a=>gk(a.label)).lastIndexOf(n);if(i>=0){const u=undoStack.splice(i,1)[0];unbuy(u);gotDrop(u)}document.getElementById('toast').hidden=true}else buy(n);break}
+    case'buy':{const n=d.i;if(fading[n]){const i=undoStack.map(a=>gk(a.label)).lastIndexOf(n);if(i>=0){const u=undoStack.splice(i,1)[0];unbuy(u);gotDrop(u);u.keys.forEach(([x])=>{S.have[x]=2});u.gx.forEach(id=>{if(S.gx[id])S.gx[id].q=1})}document.getElementById('toast').hidden=true}else buy(n);break}
     case'gotDel':{if(S.got)delete S.got[d.i];break}
     case'unget':{const g=(S.got||{})[d.i];if(!g)break;delete S.got[d.i];const u=undoStack.findIndex(a=>a.id===d.i);if(u>=0)undoStack.splice(u,1);if(g.act)unbuy(g.act);break}
     case'gwhy':gWhy=d.i;break;
@@ -2422,7 +2422,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=444;
+const APP_V=445;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
