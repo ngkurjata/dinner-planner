@@ -1688,7 +1688,7 @@ document.addEventListener('click',e=>{
     case'invSkip':IX().wk=sunKey();alertMsg('See you next Sunday');break;
     case'invX':inv=null;tab='home';try{history.replaceState({t:'home'},'')}catch(e){}break;
     case'invStep':inv.step=+d.v;scrollTo(0,0);break;
-    case'invCyc':{const v=inv.st[d.v];if(v===undefined||v===2)inv.st[d.v]=1;else if(v===1)inv.st[d.v]=0;else delete inv.st[d.v];inv.toAdd=null;invSlide(render);return}
+    case'invCyc':{if(!(d.v in invHold))invHold[d.v]=invPile(inv.st[d.v]);clearTimeout(invHoldT);invHoldT=setTimeout(()=>{for(const k in invHold)delete invHold[k];if(tab==='inv')invSlide(render)},1500);const v=inv.st[d.v];if(v===undefined||v===2)inv.st[d.v]=1;else if(v===1)inv.st[d.v]=0;else delete inv.st[d.v];inv.toAdd=null;render();return}
     case'invAddT':inv.toAdd[d.v]=!inv.toAdd[d.v];break;
     case'invDone':invFinish();break;
     case'invUse':{const x=IX();x.use=x.use||{};const on=x.use[d.v]&&Date.now()-x.use[d.v]<7*864e5;if(on)delete x.use[d.v];else{x.use[d.v]=Date.now();if(!d.v.startsWith('fz:')){x.names=x.names||{};x.names[d.v]=d.n}if(inv&&inv.st[d.v]!==1)inv.st[d.v]=1}save();alertMsg(on?'Not prioritizing '+d.n:'🔥 Meals using '+d.n+' will be suggested first');break}
@@ -2159,7 +2159,9 @@ function vInv(){if(!inv)startInv();const names=['Fridge','Freezer','Pantry'],st=
   const bar='<div class="wbar invbar"><button class="pri wnext" data-a="invDone">Done ✓</button></div>';
   // three piles, like the grocery list: have it, not sure, don't have. Tap the box to move an item: ? → ✓ → don't have → ?
   const row=x=>{const v=inv.st[x.k];return'<div class="li2w ivw" data-i="'+esc(x.k)+'"><div class="li2 gsplit iv'+(v===1?' ivh':v===0?' ivn':' ivq')+'"><button class="gbox" data-a="invCyc" data-v="'+esc(x.k)+'" aria-label="'+esc(x.n)+': '+(v===1?'have it':v===0?'don\'t have':'not sure')+'. Tap to change"><span class="box">'+(v===1?'✓':v===0?'':'?')+'</span></button><span class="gtx"><span class="t sp"><span class="gnm">'+esc(x.n)+'</span></span></span></div><button class="ix" data-a="invNo" data-v="'+esc(x.k)+'" data-n="'+esc(x.n)+'" aria-label="Remove '+esc(x.n)+' from this list">✕</button></div>'};
-  const piles=L=>{const P=[['Have it',L.filter(x=>inv.st[x.k]===1)],['Not sure',L.filter(x=>inv.st[x.k]!==1&&inv.st[x.k]!==0)],['Don\'t have',L.filter(x=>inv.st[x.k]===0)]];
+  // a tapped item stays put for a moment (so you can tap again), then slides to its pile
+  const pile=x=>x.k in invHold?invHold[x.k]:invPile(inv.st[x.k]);
+  const piles=L=>{const P=[['Have it',L.filter(x=>pile(x)===0)],['Not sure',L.filter(x=>pile(x)===1)],['Don\'t have',L.filter(x=>pile(x)===2)]];
     return'<div id="invl">'+P.filter(p=>p[1].length).map(([t,a])=>'<h3 class="nsec gcurh">'+t+'</h3>'+a.map(row).join('')).join('')+'</div>'};
   const addF=loc=>'<form class="gbar invadd" data-l="'+loc+'"><input class="ingname" placeholder="Add something…" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0"><button class="gplus" type="submit" aria-label="Add"><span class="pl" aria-hidden="true"></span></button></form>';
   const hint='<div class="small mut" style="margin:-6px 2px 4px">Quick guesses are fine. Tap a box to move it.</div>';
@@ -2192,6 +2194,7 @@ let lastTouch=0;document.addEventListener('pointerdown',()=>{lastTouch=Date.now(
 function gSlide(fn){const top=el=>el.getBoundingClientRect().top,before={};document.querySelectorAll('#glist .li2w,#gcart .li2w').forEach(e=>before[e.dataset.i]=top(e));fn();
   document.querySelectorAll('#glist .li2w,#gcart .li2w').forEach(e=>{const b=before[e.dataset.i];if(b==null){try{e.animate([{opacity:0},{opacity:1}],{duration:380})}catch(x){}return}const dy=b-top(e);if(Math.abs(dy)<1)return;
     try{e.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.7,.3,1)'})}catch(x){}})}
+const invHold={};let invHoldT=0;const invPile=v=>v===1?0:v===0?2:1;
 function invSlide(fn){const top=e=>e.getBoundingClientRect().top,b={};document.querySelectorAll('#invl .ivw').forEach(e=>b[e.dataset.i]=top(e));fn();document.querySelectorAll('#invl .ivw').forEach(e=>{const y=b[e.dataset.i];if(y==null)return;const dy=y-top(e);if(Math.abs(dy)<1)return;try{e.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.7,.3,1)'})}catch(x){}})}
 function softRender(){if(dragging){pendingRender=true;return}const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.closest('#login')&&a.id!=='gname'){pendingRender=true;return}
   // never redraw in the middle of a tap; try again shortly
@@ -2455,7 +2458,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=467;
+const APP_V=468;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
