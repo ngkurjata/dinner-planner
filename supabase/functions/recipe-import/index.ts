@@ -30,6 +30,28 @@ function findRecipe(o: any): any {
 }
 const decode = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#039;|&apos;/g, "'")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).trim();
+// JSON-LD is often slightly broken: raw line breaks inside text, HTML comments, a trailing comma
+function parseLd(t: string): any {
+  t = t.trim().replace(/^<!--|-->$/g, "").replace(/^\s*\/\/<!\[CDATA\[|\/\/\]\]>\s*$/g, "");
+  try { return JSON.parse(t); } catch { /* try a cleaned copy */ }
+  try { return JSON.parse(t.replace(/[\u0000-\u001f]+/g, " ").replace(/,\s*([}\]])/g, "$1").replace(/;\s*$/, "")); } catch { return null; }
+}
+// no usable JSON-LD: read the ingredient list off the page itself
+function ingredientsFromHtml(html: string): string[] {
+  const body = html.replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ");
+  const clean = (L: string[]) => L.map((x) => decode(x.replace(/<[^>]+>/g, " ")).replace(/[\s▢☐□]+/g, " ").trim()).filter((x) => x && x.length < 200).slice(0, 60);
+  const micro = clean([...body.matchAll(/<(li|span|p|div|td|label)\b[^>]*itemprop=["']?(?:recipeIngredient|ingredients)["']?[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => m[2]));
+  if (micro.length >= 2) return micro;
+  // every heading that says "Ingredients": the list items after it, up to the directions
+  for (const h of body.matchAll(/<(h[1-6]|p|div|span|strong|b)\b[^>]*>\s*(?:<[^>]+>\s*)*(?:the )?ingredients:?\s*(?:<\/[^>]+>\s*)*<\/\1>/gi)) {
+    let part = body.slice(h.index! + h[0].length, h.index! + h[0].length + 60000);
+    const end = part.search(/>\s*(?:instructions?|directions?|method|steps|preparation|how to make[^<]*)\s*:?\s*</i);
+    if (end > 0) part = part.slice(0, end);
+    const L = clean([...part.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => m[1]));
+    if (L.length >= 3 && (end > 0 || L.length <= 30)) return L;
+  }
+  return [];
+}
 function blockedHost(h: string) {
   return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[?::1\]?$)/i.test(h) || h.endsWith(".internal") || h.endsWith(".local");
 }
@@ -58,16 +80,20 @@ Deno.serve(async (req) => {
   } catch { return json({ error: "Couldn't reach that site", url: url.href }, 200); }
 
   let recipe: any = null;
-  for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try { recipe = findRecipe(JSON.parse(m[1].trim())); } catch { /* skip bad blocks */ }
+  for (const m of html.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+    recipe = findRecipe(parseLd(m[1])) || recipe;
     if (recipe) break;
   }
   const og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]
     || html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "";
-  if (!recipe) return json({ url: url.href, name: decode(og), ingredients: [], minutes: null, found: false });
+  if (!recipe) {
+    const L = ingredientsFromHtml(html);
+    return json({ url: url.href, name: decode(og), ingredients: L, steps: [], minutes: null, found: L.length > 0 });
+  }
 
-  const ing = (Array.isArray(recipe.recipeIngredient) ? recipe.recipeIngredient : Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
+  let ing = (Array.isArray(recipe.recipeIngredient) ? recipe.recipeIngredient : Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
     .map((x: unknown) => decode(String(x))).filter(Boolean).slice(0, 60);
+  if (!ing.length) ing = ingredientsFromHtml(html);
   const mins = minutes(recipe.totalTime) ?? ((minutes(recipe.prepTime) || 0) + (minutes(recipe.cookTime) || 0) || null);
   // steps come as text, a list of strings, HowToStep objects, or HowToSection groups of steps
   const steps: string[] = [];
