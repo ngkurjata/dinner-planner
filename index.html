@@ -1381,7 +1381,7 @@ function vKitchen(){const nm=M.filter(m=>m.n&&!m.ev&&!m.rest&&!(S.hide||{})[m.id
     b=(mode,l,n)=>'<button class="libbtn" data-a="tab" data-t="meals" data-inv="1" data-m="'+mode+'"><b>'+l+'</b><span class="small mut">'+n+'</span></button>';
   return'<div class="row"><button class="link" data-a="home2">‹ Home</button></div><h1>Our Kitchen</h1>'+
     '<div class="libgrid">'+b('home','Mains',nm)+b('salad','Salads',nsl)+b('side','Sides',ns)+b('dessert','Desserts',nds)+b('out','Restaurants',nr)+b('guests','Guests',ng)+'</div>'+
-    '<div class="libgrid one"><button class="libbtn" data-a="invGo"><b>Inventory</b><span class="small mut">What’s in the fridge, freezer and pantry</span></button></div>'+
+    '<div class="libgrid one"><button class="libbtn" data-a="invGo"><b>Inventory Update</b><span class="small mut">Helps with meal recommendations</span></button></div>'+
     vLog()+
     '<div style="text-align:center;margin:18px 0 4px"><button class="link" style="font-size:14px" data-a="tab" data-t="trash">🗑 Deleted items</button></div>'}
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' hr ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
@@ -2447,7 +2447,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=463;
+const APP_V=464;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
