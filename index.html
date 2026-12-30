@@ -850,6 +850,9 @@ function grocCounts(){const c={today:0,tom:0,other:0},tm=add(1);
   groceryRows().forEach(r=>{const need=r.keys.filter(toBuy);if(!need.length)return;const k=need.map(x=>x.slice(0,x.indexOf('|'))).sort()[0];if(k===TODAY)c.today++;else if(k===tm)c.tom++;else c.other++});
   const seen=new Set(groceryRows().filter(r=>r.keys.some(toBuy)).map(r=>gk(r.n)));Object.values(S.gx).forEach(g=>{if(gOn(g)&&!seen.has(gk(g.n))){seen.add(gk(g.n));c.other++}});return c}
 // badge: anything needed today or tomorrow
+// anything on the list still at ? (same rows the list shows): the Grocery List gets the yellow ! until it's answered,
+// here or on the dinner, since both share the same answer
+function grocAsk(){const e=add(6);return groceryRows().some(r=>!fading[gk(r.n)]&&r.keys.some(x=>x.slice(0,x.indexOf('|'))<=e&&!isHave(x)&&isMaybe(x)))||Object.values(S.gx).some(g=>g.q&&!g.done&&!g.hv)}
 function tonightNeeds(){const c=grocCounts();return c.today+c.tom}
 // keep the screen awake while shopping (Screen Wake Lock); the phone drops it when the app is hidden, so re-ask on return
 let wake=null;
@@ -1397,10 +1400,10 @@ function vHome(){
   const pa=planAttn(),pu=pa.n,phot=pa.hot,tn=tonightNeeds();
   const st=isDone(TODAY)?1:0,k=add(st),pl=S.plans[k],m=pl&&pl.m?MM[pl.m]:null;
   const sub1=(st?'Tomorrow: ':'Tonight: ')+(m?m.n:pl&&pl.t?pl.t:'Undecided'),gc=grocCounts(),sub2=[gc.today?gc.today+' for today':'',gc.tom?gc.tom+' for tomorrow':'',gc.other?gc.other+' other':''].filter(Boolean).join(' · ')||'Nothing to buy';
-  const btn=(t,ico,n,sub,u,hot,lab)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>';
+  const gq=grocAsk();const btn=(t,ico,n,sub,u,hot,lab,yl)=>'<button class="homebtn" data-a="tab" data-t="'+t+'"'+(u?' aria-label="'+n+', '+u+' '+lab+'"':'')+'><span class="hico" aria-hidden="true">'+ico+'</span><b>'+esc(n)+'</b>'+(u?'<span class="badge'+(yl?' yl':hot?'':' soft')+'">'+(yl?'!':u)+'</span>':'')+'</button>';
   return '<h1 style="text-align:center;margin:18px 0 2px">Dinner Planner</h1><div class="small" style="text-align:center;margin-bottom:18px">Hi '+esc(pname(UI.me))+' · <button class="link" data-a="notme">Not '+esc(pname(UI.me))+'?</button>'+(pushOK()&&Notification.permission==='default'?' · <button class="link" data-a="pushOn">🔔 Turn on notifications</button>':'')+'</div><div class="homegrid">'+
-    btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check')+'</div>'+
-    '<div class="homegrid">'+btn('groc','🛒','Grocery List',sub2,tn,tn>0,'needed today or tomorrow')+'</div>'+
+    btn('plan','🍽️','Dinner Plans',sub1,pu,phot,'to check',1)+'</div>'+
+    '<div class="homegrid">'+btn('groc','🛒','Grocery List',sub2,gq?1:tn,tn>0,gq?'needs a look':'needed today or tomorrow',gq)+'</div>'+
     '<div class="libgrid one kitbtn"><button class="libbtn" data-a="tab" data-t="kitchen"><b>Personalization</b><span class="small mut">Edit meals / restaurants / guests / inventory</span></button></div>'+
     vLog()+
     (HH&&HH.code?'<div class="famcard"><div><b>'+esc(HH.name)+' family</b><div class="small">Family code <b class="code">'+esc(HH.code)+'</b> · share it so others can join</div></div><button class="pri" data-a="invite">Invite</button></div>':'')+
@@ -1676,7 +1679,7 @@ function render(){fairC={};{const sk=(open||'')+'|'+(recipe||'')+'|'+(recipeK||'
   document.getElementById('view').innerHTML=!meOK()?vWho():(({home:vHome,kitchen:vKitchen,plan:vPlan,groc:vGroc,meals:vMeals,trash:vTrash,wiz:vWiz,mw:vMW,inv:vInv})[tab]||vHome)();gFit();
   if(tab==='meals'&&qv){const q=document.getElementById('mealq');q.value=qv;filterMeals()}
   {const nv=document.getElementById('nav'),onHome=tab==='home'||tab==='kitchen'||tab==='wiz'||tab==='mw'||tab==='inv'||!meOK();nv.hidden=onHome;document.body.classList.toggle('hasnav',!onHome);
-    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,u=t==='groc'?tn:pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+u+(t==='groc'?' needed today or tomorrow':' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(t==='plan'?' yl':hot?'':' soft')+'">'+(t==='plan'?'!':u)+'</span>':'')+'</button>'}).join('')}
+    if(!onHome)nv.innerHTML=[['plan','Dinner Plans'],['groc','Grocery List']].map(([t,n])=>{const pa=t==='plan'?planAttn():null,tn=t==='groc'?tonightNeeds():0,yl=t==='plan'||grocAsk(),u=t==='groc'?(yl?1:tn):pa.n,hot=t==='groc'?tn>0:pa.hot;const on=tab===t||(t==='plan'&&(tab==='meals'||tab==='todo'));return'<button class="nb'+(on?' on':'')+'" data-a="tab" data-t="'+t+'"'+(on?' aria-current="page"':'')+(u?' aria-label="'+n+', '+(t==='groc'?(yl?'some items to check':u+' needed today or tomorrow'):u+' to check')+'"':'')+'><span class="tico" aria-hidden="true">'+(t==='plan'?'🍽️':'🛒')+'</span><span class="tlab">'+esc(n)+'</span>'+(u?'<span class="badge'+(yl?' yl':hot?'':' soft')+'">'+(yl?'!':u)+'</span>':'')+'</button>'}).join('')}
   {const bar=document.getElementById('gadd'),slot=document.getElementById('gaddslot'),had=gHad;
     if(slot&&!open&&!recipe){slot.replaceWith(bar);bar.hidden=false;if(had){const g=document.getElementById('gname');g.focus({preventScroll:true});try{g.setSelectionRange(had[0],had[1])}catch(e){}}}else{bar.hidden=true;if(bar.parentNode!==document.body)document.body.appendChild(bar)}}
   const sh=document.getElementById('sheet');sh.classList.toggle('open',!!(open||recipe));
@@ -2493,7 +2496,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=475;
+const APP_V=476;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
