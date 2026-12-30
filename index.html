@@ -431,7 +431,9 @@ function logChanges(){if(!S)return;const now=snapPlans();if(!planSnap){planSnap=
   const cut=t-14*864e5;S.log=S.log.filter(e=>e.t>cut).sort((a,b)=>a.t-b.t).slice(-40)}
 const save=()=>{logChanges();try{if(!LEG())S.people=P.slice();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedulePush()};
 // unrated counts as the middle (😐) until someone changes it
-const rating=(pid,mid)=>{const v=(S.R[mid]||[])[P.findIndex(p=>p.id===pid)];return v>=1?v:3};
+// ratings were retired Dec 30 2026: suggestions go by variety, recency and what's on hand. Old ratings stay saved; true brings it all back.
+const RATINGS=false;
+const rating=(pid,mid)=>{if(!RATINGS)return 3;const v=(S.R[mid]||[])[P.findIndex(p=>p.id===pid)];return v>=1?v:3};
 const parts=pr=>pr?pr.split(' + '):[];
 function ctx(k){
   // per day: who's eating (Y/N) and whether it's a quick night. Everyone eats unless changed.
@@ -455,11 +457,21 @@ function owed(k){if(fairC[k])return fairC[k];const o={};
   P.forEach(p=>{const rs=[];for(let d=1;d<=7;d++){const dk=add(diff(TODAY,k)-d),pl=S.plans[dk];if(!pl||!pl.m||!MM[pl.m])continue;const e=(S.ov[dk]||{}).e;if(e&&e[p.id]==='N')continue;const v=rating(p.id,pl.m);if(v>=1)rs.push(v)}
     o[p.id]=rs.length>=2?Math.max(0,3.5-rs.reduce((a,b)=>a+b,0)/rs.length):0});
   return fairC[k]=o}
+// the protein a dinner really was: what was picked, or worked out from its name and ingredients ("Ham" is pork, "Beef Burgers" is beef)
+const protC={};
+function realPr(m,pr){if(pr&&pr!=='None'&&pr!=='Other')return pr;if(!m||m.rest)return null;if(flex(m))return'Any';const sig=m.n+'|'+(m.ing||[]).join();if(protC[m.id]&&protC[m.id][0]===sig)return protC[m.id][1]||pr||'None';
+  const v=protOf(m.n)||(/\bburgers?\b|meat ?(loaf|balls?|sauce)|bolognese/i.test(m.n)?'Beef':null)||(m.ing||[]).map(protOf).find(Boolean)||null;protC[m.id]=[sig,v];return v||pr||'None'}
+const planPr=pl=>parts(realPr(planMeal(pl),pl&&pl.pr)||'').filter(x=>x!=='Any');
+// no two of the first three share a protein, and after that a repeat has to earn its place
+function mixUp(L){const out=[],left=L.slice(),grp=x=>parts(realPr(x.m,x.pr)||'None')[0];
+  while(left.length){const recent=out.slice(-4).map(grp),seen=new Set(out.slice(0,3).map(grp)),early=out.length<3;let bi=-1,bs=-1e9;
+    left.forEach((x,i)=>{const g=grp(x);let v=x.sc-3*recent.filter(y=>y===g).length;if(early&&seen.has(g))v-=100;if(v>bs){bs=v;bi=i}});out.push(left.splice(bi,1)[0])}
+  return out}
 function score(k,m,c){
   const avg=avgFor(m,c.eaters),dm=nearest(k,pl=>pl.m===m.id);let best=null;
   for(const pr of m.pr){
-    const dp=Math.min(...parts(pr).map(x=>nearest(k,pl=>parts(pl.pr).includes(x))),...(pr==='None'?[4]:[]));
-    let clash=0,sc=avg*3+Math.min(dm,30)/5+Math.min(dp,4)*1.5-0.35*Math.min(6,m.ing.filter(i=>!LH.has(normKey(i))).length),tag='';
+    const rp=realPr(m,pr),dp=rp==='Any'?4:Math.min(...parts(rp).map(x=>nearest(k,pl=>planPr(pl).includes(x))),...(rp==='None'||rp==='Other'?[4]:[]));
+    let clash=0,sc=avg*3+Math.min(dm,30)/5+Math.min(dp,6)*1.3-0.35*Math.min(6,m.ing.filter(i=>!LH.has(normKey(i))).length),tag='';
     const cp=cutPlan(m,pr,k);
     if(cp.st==='late'){sc-=3;tag='Too late to thaw · buy '+buyName(m,pr).toLowerCase()}
     else if(cp.st==='none'){sc-=1.5;tag='None in freezer · buy '+buyName(m,pr).toLowerCase()}
@@ -468,7 +480,7 @@ function score(k,m,c){
     {const away=P.filter(p=>!c.eaters.includes(p.id)),no=away.filter(p=>rating(p.id,m.id)<=2);if(no.length&&c.eaters.length){sc+=no.some(p=>rating(p.id,m.id)<=1)?3:1.5;if(!tag)tag='Good night for it'}}
     sc-=2*c.eaters.filter(id=>rating(id,m.id)===1).length;
     {const ow=owed(k);let f=0;c.eaters.forEach(id=>{const v=rating(id,m.id);if(v>=1)f+=ow[id]*(v-3)*0.8});sc+=Math.max(-2,Math.min(2.5,f))}
-    if(m.nw&&!((S.learn||{})[m.id]||{}).p&&(S.R[m.id]||[]).every(v=>v===3))sc-=3;
+    if(m.nw&&!((S.learn||{})[m.id]||{}).p&&(RATINGS?(S.R[m.id]||[]).every(v=>v===3):dm===99))sc-=3;
     const L=(S.learn||{})[m.id];if(L)sc+=Math.max(-1.5,Math.min(1.5,L.p*0.5-L.s*0.12));
     // quick meals (set when the meal was added; never shown) suit weeknights, more so with an early dinner; weekends have time for longer ones
     {const wd=parse(k).getDay(),weekend=wd===0||wd===6,early=dinMin(k)<=1050;if(m.q==='Q')sc+=weekend?0:(early?2:1.2);else if(m.q==='L')sc+=weekend?0.8:(early?-1.5:-0.6)}
@@ -519,8 +531,8 @@ function recs(k,n=3){
   LH=likelyHave();USE=useActive();const c=ctx(k),cur=S.plans[k]&&S.plans[k].m,out=[];
   for(const m of M){if(m.id===cur||(S.hide||{})[m.id]||!m.n||m.ev||m.rest)continue;if(!canMake(m,c))continue;out.push(score(k,m,c))}
   out.sort((a,b)=>b.sc-a.sc);
-  // straight ranking: the score already blends ratings of who's eating, recency, protein spacing and freezer
-  return out.slice(0,n);
+  // the score blends recency, protein spacing, what's on hand and the night; then the proteins are mixed
+  return mixUp(out).slice(0,n);
 }
 // ready-made items only count for meals that name them
 const SPECIFIC=new Set(['Chicken Burgers','Hot Dogs','Smokies','Bacon','Fish Fingers','Tortellini']);
@@ -657,7 +669,7 @@ function sideSugg(k){const pl=S.plans[k],m=MM[pl.m],n=m.n.toLowerCase(),mi=new S
   [...SIDES.map(x=>x.id),...Object.keys(S.sides||{})].forEach(id=>bump(id,0));
   // the meal's usual sides go to the top of the list, but are never ticked automatically
   const usual=new Set((m.sides||[]).filter(sideOf));usual.forEach(id=>bump(id,1000));
-  Object.keys(sc).forEach(id=>{const a=S.R[id];if(a){const av=a.reduce((x,y)=>x+y,0)/a.length;sc[id]+=(av-3)*1.5}});
+  if(RATINGS)Object.keys(sc).forEach(id=>{const a=S.R[id];if(a){const av=a.reduce((x,y)=>x+y,0)/a.length;sc[id]+=(av-3)*1.5}});
   return Object.keys(sc).filter(id=>sideOf(id)&&!chosen.has(id)).sort((a,b)=>{const dp=id=>!learned[id]&&!usual.has(id)&&dup(sideOf(id));return(usual.has(b)-usual.has(a))||(dp(a)-dp(b))||sc[b]-sc[a]})}
 // the family's own copy of a side (built-in ones get copied the first time they're changed)
 function setSide(id,patch){const base=sideOf(id);if(!base)return;(S.sides=S.sides||{})[id]=Object.assign({id,n:base.n,ing:[...base.ing]},S.sides[id]||{},patch);if(byHand())logAct('edited '+S.sides[id].n,'edit:'+id)}
@@ -717,7 +729,7 @@ function item(n,p){let r=S.fz.find(r=>r.n.toLowerCase()===n.toLowerCase());if(!r
 const ptag=pr=>'<span class="tag acc">'+esc(pr)+'</span>';
 // ---------- views ----------
 // ratings are private: each person only ever sees and sets their own (👍 good, 😐 meh, 👎 not for me); everyone's still feeds the picks
-function thumbs(did,k,need){const me=UI.me;if(!me)return'';const v=k?nightVal(k,me,did):rating(me,did);
+function thumbs(did,k,need){const me=UI.me;if(!me||!RATINGS)return'';const v=k?nightVal(k,me,did):rating(me,did);
   return'<div class="thumbs'+(need?' need':'')+'">'+[[5,'👍','Good'],[3,'😐','Meh'],[1,'👎','Nope']].map(([n,e,l])=>'<button type="button" class="th'+(v===n?' on':'')+'" data-a="rate" data-p="'+me+'" data-m="'+did+'"'+(k?' data-k="'+k+'"':'')+' data-v="'+n+'" aria-pressed="'+(v===n)+'" aria-label="'+l+'"><span class="the">'+e+'</span><span class="thl">'+l+'</span></button>').join('')+'</div>'}
 const EMO=v=>['–','🤮','😢','😐','🙂','😋'][v>=1&&v<=5?v:0];
 const DONE_HR=16; // the Done button on tonight's dinner shows from 4 PM
@@ -1059,8 +1071,8 @@ const photoSec=(id,side)=>'<div class="msec"><h3 class="sech">Photo</h3>'+addCar
 const fileInputs=id=>'<input id="srcFile" class="vh" type="file" accept="image/*" data-m="'+id+'"><input id="dishFile" class="vh" type="file" accept="image/*" data-m="'+id+'">';
 const dishTop=id=>{const ds=(S.src[id]||{}).dish,u=ds&&fileUrl(ds.path);return ds?'<button class="dishph" data-a="dishOpen" data-m="'+id+'" aria-label="Photo">'+(u?'<img src="'+esc(u)+'" alt="">':'<span class="small">Loading photo…</span>')+'</button>':''};
 const noteSec=id=>{const m=MM[id],x=m?null:sideOf(id),v=m?m.note:x&&x.note;return'<h3 class="nsec">Notes</h3><textarea class="pnote inote" data-m="'+id+'" rows="3" placeholder="Tips, swaps, who likes it how…">'+esc(v||'')+'</textarea>'+(()=>{const n=dishNotes(id,null);return n.length?'<div class="small mut" style="margin:12px 2px 4px;font-weight:700">From past dinners</div>'+n.map(x=>'<div class="dned"><div class="dnedh">📝 '+esc(label(x.k))+'</div><textarea class="dnote dnote2" data-k="'+x.k+'" data-m="'+id+'" rows="2" aria-label="Note from '+esc(label(x.k))+'">'+esc(x.t)+'</textarea></div>').join('')+'<div class="small mut" style="margin:4px 2px 0">Edit right here. Clear one to remove it.</div>':''})()};
-const RATE_NOTE='<div class="ratenote">🔒 Your rating is private. Nobody else sees it; it only helps rank suggestions.</div>';
-const facesSec=id=>UI.me?'<div class="msec"><h3 class="sech">Your rating</h3>'+RATE_NOTE+thumbs(id)+'</div>':'';
+const RATE_NOTE=!RATINGS?'':'<div class="ratenote">🔒 Your rating is private. Nobody else sees it; it only helps rank suggestions.</div>';
+const facesSec=id=>UI.me&&RATINGS?'<div class="msec"><h3 class="sech">Your rating</h3>'+RATE_NOTE+thumbs(id)+'</div>':'';
 function mealBody(id,k,sel){let recAt=-1;
   const m=MM[id],src=S.src[id]||{},files=src.files||[],pl=k&&S.plans[k],em=m.ev&&pl&&pl.em&&MM[pl.em]?MM[pl.em]:null;let h='';
   h+='<label class="f">Name</label><input data-a2="eName" data-m="'+id+'" class="enm" value="'+esc(m.n)+'" placeholder="e.g. Jambalaya" style="width:100%;font-weight:700">';
@@ -1370,7 +1382,7 @@ function vSheet(k){
   opts.forEach((x,ix)=>{let tag=x.tag||'';
     if(x.sel){if(x.m.q!=='Q'&&quickNight(c))tag='Long meal on a quick night';if(needBuy(pl)&&!proteinReady(k)){const st=cutPlan(x.m,pl.pr,k).st;tag=(st==='late'?'Too late to thaw':'None in freezer')+' · buy '+buyName(x.m,pl.pr).toLowerCase()}}
     if(x.unfit&&!(opts[ix-1]||{}).unfit)h+='<h2 style="margin-top:18px">Doesn\'t fit tonight</h2>';
-    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+'</b>'+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood='<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':/^Previous/.test(tag)?'':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">This will <b>PERMANENTLY DELETE</b> this meal option going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'+
+    h+='<div class="opt'+(x.sel?' sel':'')+(x.unfit?' unfit':'')+'"><div data-a="exp" data-m="'+x.m.id+'" style="cursor:pointer"><div class="row ohd">'+'<b style="font-size:17px">'+esc(x.m.n)+'</b>'+'</div>'+(()=>{const showT=tag&&!/thaw|freezer|won.t eat/i.test(tag),mood=!RATINGS?'':'<div class="moods">'+P.map(p=>{const e=c.eaters.includes(p.id);return'<span class="md'+(e?'':' off')+'"><span class="me">'+EMO(rating(p.id,x.m.id))+'</span><span class="mn">'+esc(p.n)+'</span></span>'}).join('')+'</div>';return(showT?'<div class="row" style="margin-top:4px"><span class="tag '+(/^Good night/.test(tag)?'g':/^Previous/.test(tag)?'':'w')+'">'+esc(tag)+'</span></div>':'')+mood})()+(neverAsk===x.m.id?'<div class="nevc"><span class="sp">This will <b>PERMANENTLY DELETE</b> this meal option going forward.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+x.m.id+'">Delete Forever</button><button data-a="neverNo">Keep It</button></div>':'')+'</div>'+
       (x.sel?'<button class="pick on" data-a="clear" data-k="'+k+'" aria-label="Selected. Tap to undecide" aria-pressed="true">✓</button>':'<button class="pick" data-a="choose" data-k="'+k+'" data-m="'+x.m.id+'" data-p="'+esc(x.pr)+'" aria-label="Choose '+esc(x.m.n)+'" aria-pressed="false"></button>');
     if(exp===x.m.id){h+='<div class="expd">'+mealBody(x.m.id,k,!!x.sel).replace(/^<label class="f">Name<\/label><input[^>]*>/,'');if(c.eaters.some(id=>rating(id,x.m.id)<=1))h+='<div class="small" style="color:var(--warn)">Heads up: someone eating rated this 1 or lower.</div>';h+='</div>'}
     h+='</div>'});
@@ -1384,7 +1396,7 @@ const nightRating=(k,pid,did)=>nightVal(k,pid,did)||rating(pid,did);
 function setRating(pid,did,fallback){const i=P.findIndex(p=>p.id===pid);if(i<0)return;const vals=Object.keys(S.plans).sort().reverse().map(k=>{const pl=S.plans[k];return pl&&pl.rv&&pl.rv[pid]&&pl.rv[pid][did]}).filter(v=>v>0).slice(0,5);
   if(!vals.length){if(fallback){if(!S.R[did])S.R[did]=P.map(()=>3);S.R[did][i]=fallback}return}
   let w=0,t=0;vals.forEach((v,j)=>{const x=j===0?3:1/(j+1);w+=x;t+=v*x});if(!S.R[did])S.R[did]=P.map(()=>3);S.R[did][i]=Math.max(1,Math.min(5,Math.round(t/w)))}
-function toRate(k){const me=UI.me,pl=S.plans[k];if(!me||!pl||!(k<TODAY||isDone(k))||diff(k,TODAY)>PAST_DAYS)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
+function toRate(k){const me=UI.me,pl=S.plans[k];if(!RATINGS||!me||!pl||!(k<TODAY||isDone(k))||diff(k,TODAY)>PAST_DAYS)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
 let unplanAsk=null,lastUnplan=null,mealFrom=null,rmAsk=null,rpOn=false,noteT=null;
 function rateQueue(){const out=[];for(let d=0;d<=PAST_DAYS;d++){const k=add(-d);toRate(k).forEach(did=>out.push({k,did}))}return out}
 function vRateQ(){if(!rpOn||!meOK()||tab==='wiz'||tab==='mw'||viewer)return'';const q=rateQueue();if(!q.length){rpOn=false;return''}const{k,did}=q[0],pl=S.plans[k],main=pl&&pl.m===did,x=MM[did],nm=x?x.n:(sideOf(did)||{}).n||'';
@@ -1487,7 +1499,7 @@ function vWiz(){if(!wz)startWiz();const st=wz.step,k=wz.k,past=!!k&&k<TODAY,f=WZ
     h+='<h1 class="wq">What time?</h1><div class="wlist wtimes">'+opts.map(v=>{const hh=Math.floor(v/60),mm=v%60;return'<button class="wtime'+(v===cur?' sel':'')+(v===1050?' mid':'')+'" data-a="wzTime" data-v="'+v+'">'+((hh%12)||12)+':'+String(mm).padStart(2,'0')+' '+(hh<12?'AM':'PM')+(v===cur?' <span>✓</span>':'')+'</button>'}).join('')+'</div>'}
   else if(st==='where'){h+='<h1 class="wq">'+(past?'Where was dinner?':'Where\'s dinner?')+'</h1><div class="wlist">'+[['home','🏠 Our place',past?'We made dinner':'We\'re making dinner'],['away','🚗 Someone else\'s place',past?'Someone else hosted':'We might bring something'],['out','🍽️ Restaurant',past?'We ate out':'Eating out'],['skip','🥪 No real dinner',past?'Nothing of note':'Everyone\'s on their own']].map(([v,t,sub])=>'<button class="wcard2'+(wz.where===v?' sel':'')+'" data-a="wzWhere" data-v="'+v+'"><span class="wcn">'+t+'</span><span class="wcs">'+sub+'</span></button>').join('')+'</div>'}
   else if(st==='main'){const out=wz.where==='out',list=out?restRecs(k).map(x=>x.m):recs(k,999).map(x=>x.m),lim=wz.more.main?list.length:12;
-    h+='<div class="wqrow" style="margin-bottom:4px"><h1 class="wq">'+(past?(out?'Where did you go?':'What did you have?'):out?'Where to?':'What\'s for dinner?')+'</h1><button class="newbtn" data-a="mwStart" data-v="'+(out?'rest':'main')+'">＋ New '+(out?'restaurant':'main')+'</button></div><div class="small mut" style="margin:0 2px 12px">'+(past?'Search or pick from the list.':'Best picks first, based on what everyone likes and what you\'ve had lately.')+'</div>';
+    h+='<div class="wqrow" style="margin-bottom:4px"><h1 class="wq">'+(past?(out?'Where did you go?':'What did you have?'):out?'Where to?':'What\'s for dinner?')+'</h1><button class="newbtn" data-a="mwStart" data-v="'+(out?'rest':'main')+'">＋ New '+(out?'restaurant':'main')+'</button></div><div class="small mut" style="margin:0 2px 12px">'+(past?'Search or pick from the list.':'Best picks first, based on variety, what you\'ve had lately and what\'s probably on hand.')+'</div>';
     if(list.length>6)h+='<input id="wzq" class="bigin wzq" type="search" placeholder="'+(out?'Search restaurants':'Search meals')+'" autocomplete="off" enterkeyhint="search">';
     h+=list.length?'<div class="wlist wzl">'+list.map((m,i)=>wzCard(m,wz.m===m.id,'wzMain','data-m="'+m.id+'" data-n="'+esc((m.n+' '+(m.city||'')+' '+(m.ing||[]).join(' ')+' '+(m.pr||[]).filter(x=>x!=='None'&&x!=='Other').join(' ')+' '+(m.cuts||[]).join(' ')).toLowerCase())+'"'+(i>=lim?' data-x="1" hidden':''),out&&m.city?m.city:'')).join('')+'</div><div class="wznone small mut" hidden style="text-align:center;margin:16px 0">Nothing matches.</div><div style="text-align:center"><button class="newbtn wzaddq" data-a="mwStart" data-v="'+(out?'rest':'main')+'" hidden>＋ Add “<span></span>”</button></div>':'<div class="mut" style="margin:20px 4px">'+(out?'No restaurants yet.':'No meals yet.')+'</div>';
     if(list.length>lim)h+='<div class="wzall" style="text-align:center;margin:12px 0"><button class="link" data-a="wzMore" data-v="main">Show all '+list.length+'</button></div>';
@@ -1647,7 +1659,7 @@ async function mwImport(){mwSync();const me=mw;let u=mw.link;if(!u||mw.busy)retu
   else mw.msg='That site won\'t share its ingredients. The link is kept, and you can paste the list next.';render()}
 // pasting a link is enough; no button to find
 document.addEventListener('paste',e=>{if(e.target.id==='mwl')setTimeout(()=>{if(mw)mwImport()},30)});
-function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your ratings and choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
+function vWho(){return'<h1 style="text-align:center;margin:18px 0 6px">Who are you?</h1><div class="mut" style="text-align:center;margin-bottom:10px">This phone will remember. Your choices are saved under your name.</div>'+P.map(p=>'<button class="whobtn" data-a="me" data-p="'+p.id+'">'+esc(p.n)+'</button>').join('')}
 let lastTab=null;
 // grocery days sit on the right; if any row can't fit them on one line, every row moves them underneath
 function gFit(){const g=document.getElementById('glist');if(!g)return;g.classList.remove('stack');
@@ -2137,7 +2149,7 @@ async function pushSub(ask){if(!pushOK()||!sb||!user||!HHK()||!UI.me)return fals
     UI.pushOn=1;saveUI();if(ask)render();return!error}catch(e){return false}}
 function clearNotes(){try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
-function toRateFor(k,me){const pl=S.plans[k];if(!pl||!pl.m||!MM[pl.m]||MM[pl.m].ev)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
+function toRateFor(k,me){const pl=S.plans[k];if(!RATINGS||!pl||!pl.m||!MM[pl.m]||MM[pl.m].ev)return[];if(((S.ov[k]||{}).e||{})[me]==='N')return[];return dishesOf(k).filter(did=>!nightVal(k,me,did))}
 const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function quiet(d,latest){d=new Date(d);const h=d.getHours();if(h>=21){d.setDate(d.getDate()+1);d.setHours(7,30,0,0)}else if(h<7)d.setHours(7,30,0,0);
   if(latest&&d>latest){d=new Date(latest);d.setDate(d.getDate()-(latest.getHours()<21?1:0));d.setHours(20,30,0,0)}return d}
@@ -2555,7 +2567,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=481;
+const APP_V=482;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
