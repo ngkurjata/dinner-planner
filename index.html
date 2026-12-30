@@ -253,6 +253,16 @@ td button{min-height:36px;padding:2px 6px;font-size:12px;width:100%;text-align:c
 ol{padding-left:20px;margin:6px 0}label.f{display:block;font-size:13px;color:var(--mut);margin-top:10px}
 img.src{max-width:100%;border-radius:8px;margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.sheet.open .panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px)}}}
+
+/* recent dinners: its own shaded band, edge to edge, with small cards, so what's coming up stays the main thing */
+#recent{margin:44px calc(50% - 50vw) -90px!important;padding:6px max(14px,calc(50vw - 266px)) 100px;background:color-mix(in srgb,var(--mut) 17%,var(--bg));border-top:1px solid color-mix(in srgb,var(--mut) 35%,var(--bg))}
+#recent>summary{border:0;border-radius:0;padding:16px 2px 12px;margin:0}
+#recent .rttl{display:block;font-size:22px;font-weight:800;line-height:1.2}#recent .rsub{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:2px}
+#recent .dc{background:var(--bg);border-color:transparent;padding:10px 12px;margin:0 0 8px;border-radius:12px}
+#recent .dc.gap{background:none;border:1.5px dashed color-mix(in srgb,var(--mut) 55%,var(--bg))}
+#recent .dc:has(.dban){display:grid;grid-template-columns:1fr 84px;column-gap:12px;align-content:center}
+#recent .dc:has(.dban)>*{grid-column:1}#recent .dc>.dban{grid-column:2;grid-row:1/span 4;width:84px;height:64px;aspect-ratio:auto;margin:0;align-self:center;border-radius:10px}
+#recent .dc .dart i{font-size:28px}#recent .dday{font-size:13px;color:var(--mut)}#recent .dname{font-size:17px;margin:1px 0 0}#recent .dsides{font-size:13.5px;margin:1px 0 0}
 </style></head><body>
 <div id="login" class="login" hidden><form id="lf" class="lbox" data-m="in"><h1>Dinner Planner</h1><h2 id="ltitle" style="margin:4px 0 2px">Sign in</h2><div id="lsub" class="mut">You only need to do this once on each phone.</div><label class="f" for="le">Email</label><input id="le" type="email" autocomplete="username" required style="width:100%"><label class="f" for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required style="width:100%"><div id="lerr" class="small" style="color:var(--warn);margin-top:8px"></div><button id="lgo" class="pri" style="width:100%;text-align:center;margin-top:14px" type="submit">Sign in</button><div id="lswap" class="small" style="text-align:center;margin-top:14px"></div></form></div>
 <div id="setup" class="login" hidden><div class="lbox"><h1>Set up your family</h1>
@@ -818,7 +828,7 @@ function vPlan(){
   if(evN)h+='<details id="evsec"'+(UI.evOpen?' open':'')+' style="margin-top:18px"><summary><b>With Company</b> <span class="small">'+(evN?evN+' planned':'none yet')+'</span></summary>'+evH+'<button class="mkev" data-a="newEvent">＋ Plan a dinner with company</button></details>';
   const first=Object.keys(S.plans).filter(k=>S.plans[k]&&(S.plans[k].m||S.plans[k].t)).sort()[0]||TODAY,gapOK=k=>k>=first;
   {let miss=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(gapOK(k)&&(!pl||(!pl.m&&!pl.t)))miss++}
-  h+='<details id="recent"'+(UI.recentOpen?' open':'')+' style="margin-top:18px"><summary><span class="sp">Recent dinners'+(()=>{const n=rateOwed();return n?' <span class="qbadge in ratepill">Need to rate some</span>':''})()+'</span><span class="rchev" aria-hidden="true"></span></summary>'}
+  h+='<details id="recent"'+(UI.recentOpen?' open':'')+'><summary><span class="sp"><span class="rttl">Recent dinners</span><span class="rsub">What you\'ve already had</span>'+(()=>{const n=rateOwed();return n?' <span class="qbadge in ratepill">Need to rate some</span>':''})()+'</span><span class="rchev" aria-hidden="true"></span></summary>'}
   {let any=0,older=0;for(let d=isDone(TODAY)?0:-1;d>=-PAST_DAYS;d--){const k=add(d),pl=S.plans[k];if(d<-7&&!recentMore){if((pl&&(pl.m||pl.t))||gapOK(k))older=1;continue}if(!pl||(!pl.m&&!pl.t)){if(!gapOK(k))continue;any=1;h+='<button class="dc rc gap" data-a="fillPast" data-k="'+k+'"><span class="dday">'+esc(label(k))+'</span><span class="gapt">＋ What did you have?</span></button>';continue}any=1;
     if(pl.skip){h+='<div class="dc" role="button" tabindex="0" data-a="fillPast" data-k="'+k+'"><div class="dch"><span class="dday">'+esc(label(k))+'</span></div><div class="dname">No dinner</div><div class="dsides">Nothing of note</div></div>';continue}
     const pm=pl.m&&MM[pl.m]?MM[pl.m]:null,dd=parse(k);
@@ -2571,7 +2581,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=483;
+const APP_V=484;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
