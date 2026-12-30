@@ -2290,7 +2290,7 @@ function setMode(m){const up=m==='up',f=document.getElementById('lf');f.dataset.
   document.getElementById('lswap').innerHTML=up?'Already have an account? <button type="button" class="link" data-m="in">Sign in</button>':'New here? <button type="button" class="link" data-m="up">Create an account</button>'}
 // --- recipe link import ---
 const UNITS='cloves?|cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|teaspoons?|tsps?|tsp\\.|pounds?|lbs?|lb\\.|ounces?|oz\\.?|fluid ounces?|grams?|g|kilograms?|kg|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|cm|inch(?:es)?|pinch(?:es)?|dash(?:es)?|knobs?|cans?|tins?|jars?|packages?|pkgs?|packets?|bunch(?:es)?|heads?|stalks?|ribs?(?= celery| of celery)|sprigs?|slices?|pieces?|sticks?|handfuls?|quarts?|pints?|containers?|bottles?|boxes?|bags?|envelopes?|count';
-const DROP=/^(pepper|black pepper|salt and pepper|salt and black pepper|salt & black pepper|water|ice|cooking spray|avocado cooking spray|salt & pepper|freshly ground black pepper|(sea |kosher |table |seal |course sea |coarse sea )?salt( .*)?)$/;
+const DROP=/^(water|ice|cooking spray|avocado cooking spray)$/;
 const ADJ=/\b(large|small|medium|fresh|freshly|chopped|finely|roughly|coarsely|minced|sliced|thinly|thickly|thick|thin|grated|shredded|crushed(?= garlic)|ground black|boneless|skinless|lean|extra[- ]virgin|extra[- ]lean|reduced[- ]sodium|low[- ]sodium|packed|softened|melted|leftover|chilled|room temperature|divided|optional|to taste|cubed|diced|peeled|seeded|halved|quartered|rinsed|drained|cooked|uncooked|canned|frozen|thawed|warm|cold|hot|plus more|about|approximately|whole(?! (?:wheat|grain|milk))|good quality|organic|unbleached|active|heaping|scant|light(?= olive)|kernels)\b/gi;
 function cleanIng(raw){const r=cleanIng1(raw);if(r||!/\(/.test(raw))return r;
   // some sites wrap the food itself in brackets: "boneless (skinless chicken breasts (sliced))"
@@ -2305,7 +2305,10 @@ function cleanIng1(raw){let t=' '+raw.toLowerCase().replace(/‑/g,'-')+' ',p;
   if(!/^\s*\S+ or \S+(?: \S+){0,2}\s*$/.test(t))t=t.replace(/\bor\b.*$/,' ');
   t=t.replace(/[^a-z&' -]/g,' ').replace(/\s+/g,' ').trim().replace(/^(and|of|&) |( and| &| -)$/g,'').trim();
   if(!t||DROP.test(t)||t.length<2)return null;return t.charAt(0).toUpperCase()+t.slice(1)}
-const recIng=raw=>{const seen=new Set(),out=[];(raw||[]).map(x=>cleanIng(String(x))).forEach(i=>{if(!i)return;const k=i.toLowerCase().replace(/s$/,'');if(seen.has(k))return;seen.add(k);out.push(i)});return out};
+// "salt and freshly ground black pepper" is two things; a recipe that mentions either more than once lists it once
+const SALT=/^((sea|kosher|table|fine|coarse|course|seal|flaky|himalayan|pink)\s+)*salt$/i,PEPR=/^((black|white|cracked|fresh|ground|freshly)\s+)*pepper$/i;
+const saltPep=x=>{const m=String(x).toLowerCase().replace(/\([^)]*\)/g,' ').match(/^(.*\bsalt)\s*(?:and|&|\+|,)\s*(?:\w+\s+){0,3}pepper\b/);return m&&!/butter/.test(m[1])?[m[1],'pepper']:[x]};
+const recIng=raw=>{const seen=new Set(),out=[];(raw||[]).flatMap(saltPep).map(x=>cleanIng(String(x))).forEach(i=>{if(!i)return;const k=SALT.test(i)?'salt':PEPR.test(i)?'pepper':i.toLowerCase().replace(/s$/,'');if(seen.has(k))return;seen.add(k);out.push(i)});return out};
 const PROT_WORDS=[['Beef',/\b(beef|steak|brisket|sirloin|chuck|ribeye|veal|meatball)/],['Pork',/\b(pork|bacon|ham|sausage|chorizo|prosciutto|pancetta|pepperoni)/],['Chicken',/\b(chicken|turkey)/],['Shrimp',/\b(shrimp|prawns?)\b/],['Fish',/\b(salmon|cod|tuna|halibut|tilapia|fish|trout|haddock|snapper|mahi)/]];
 function guessProteins(title,ings){const txt=(title+' | '+ings.join(' | ')).toLowerCase(),out=PROT_WORDS.filter(([,re])=>re.test(txt)).map(([p])=>p);
   if(out.includes('Shrimp')&&out.includes('Pork')&&out.length===2)return['Shrimp + Pork'];return out.length?out:['None']}
@@ -2552,7 +2555,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=480;
+const APP_V=481;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
