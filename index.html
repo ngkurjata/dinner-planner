@@ -1642,7 +1642,7 @@ async function mwImport(){mwSync();const me=mw;let u=mw.link;if(!u||mw.busy)retu
   try{const x=await sb.functions.invoke('recipe-import',{body:{url:u}});if(x.error)throw x.error;data=x.data}catch(e){}
   me.busy=0;if(mw!==me)return;mwSync();if(mw.link!==u){mw.msg='';render();return}
   if(!data){mw.msg='Couldn\'t reach that link just now. The link is kept.';render();return}
-  mw.tried=u;mw.n=mw.n||recName(data.name,u).slice(0,mw.kind==='main'?60:40).trim();const ing=recIng(data.ingredients);
+  mw.tried=u;mw.n=mw.n||fitName(recName(data.name,u),mw.kind==='main'?60:40);const ing=recIng(data.ingredients);
   if(ing.length){const have=new Set(ing.map(i=>i.toLowerCase()));mw.ing=[...ing,...mw.ing.filter(i=>!mw.auto||!mw.auto.includes(i)).filter(i=>!have.has(i.toLowerCase()))];mw.auto=ing;mw.filled=1;mw.view={ing:data.ingredients,steps:(data.steps||[]).filter(Boolean),name:data.name||'',at:Date.now()};mw.q=mw.q||(data.minutes&&data.minutes<=40?'Q':data.minutes?'L':null);mw.msg='✓ Filled in '+ing.length+' ingredients. You\'ll check them next.'}
   else mw.msg='That site won\'t share its ingredients. The link is kept, and you can paste the list next.';render()}
 // pasting a link is enough; no button to find
@@ -2291,7 +2291,7 @@ function setMode(m){const up=m==='up',f=document.getElementById('lf');f.dataset.
 // --- recipe link import ---
 const UNITS='cloves?|cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|teaspoons?|tsps?|tsp\\.|pounds?|lbs?|lb\\.|ounces?|oz\\.?|fluid ounces?|grams?|g|kilograms?|kg|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|cm|inch(?:es)?|pinch(?:es)?|dash(?:es)?|knobs?|cans?|tins?|jars?|packages?|pkgs?|packets?|bunch(?:es)?|heads?|stalks?|ribs?(?= celery| of celery)|sprigs?|slices?|pieces?|sticks?|handfuls?|quarts?|pints?|containers?|bottles?|boxes?|bags?|envelopes?|count';
 const DROP=/^(pepper|black pepper|salt and pepper|salt and black pepper|salt & black pepper|water|ice|cooking spray|avocado cooking spray|salt & pepper|freshly ground black pepper|(sea |kosher |table |seal |course sea |coarse sea )?salt( .*)?)$/;
-const ADJ=/\b(large|small|medium|fresh|freshly|chopped|finely|roughly|coarsely|minced|sliced|thinly|thickly|thick|thin|grated|shredded|crushed(?= garlic)|ground black|boneless|skinless|lean|extra[- ]virgin|extra[- ]lean|reduced[- ]sodium|low[- ]sodium|packed|softened|melted|leftover|chilled|room temperature|divided|optional|to taste|cubed|diced|peeled|seeded|halved|quartered|rinsed|drained|cooked|uncooked|canned|frozen|thawed|warm|cold|hot|plus more|about|approximately|whole(?! (?:wheat|grain))|good quality|organic|unbleached|active|heaping|scant|light(?= olive)|kernels)\b/gi;
+const ADJ=/\b(large|small|medium|fresh|freshly|chopped|finely|roughly|coarsely|minced|sliced|thinly|thickly|thick|thin|grated|shredded|crushed(?= garlic)|ground black|boneless|skinless|lean|extra[- ]virgin|extra[- ]lean|reduced[- ]sodium|low[- ]sodium|packed|softened|melted|leftover|chilled|room temperature|divided|optional|to taste|cubed|diced|peeled|seeded|halved|quartered|rinsed|drained|cooked|uncooked|canned|frozen|thawed|warm|cold|hot|plus more|about|approximately|whole(?! (?:wheat|grain|milk))|good quality|organic|unbleached|active|heaping|scant|light(?= olive)|kernels)\b/gi;
 function cleanIng(raw){const r=cleanIng1(raw);if(r||!/\(/.test(raw))return r;
   // some sites wrap the food itself in brackets: "boneless (skinless chicken breasts (sliced))"
   const m=raw.match(/\(([^()]{4,})/);return m&&/chicken|beef|pork|turkey|salmon|shrimp|steak|sausage/i.test(m[1])?cleanIng1(m[1]):null}
@@ -2311,8 +2311,14 @@ function guessProteins(title,ings){const txt=(title+' | '+ings.join(' | ')).toLo
   if(out.includes('Shrimp')&&out.includes('Pork')&&out.length===2)return['Shrimp + Pork'];return out.length?out:['None']}
 let importNote='';
 // ---- ingredients from a recipe link: used for every kind of dish, new or already saved ----
-const recName=(n,u)=>{n=String(n||'').split(/\s+[|–—]\s+/)[0].replace(/^how to make (the )?(best )?/i,'').replace(/\b(recipe|recipes)\b/gi,'').replace(/\s+/g,' ').trim();
-  if(!n&&u)try{n=decodeURIComponent(new URL(u).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'').replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(recipe|recipes)\b/gi,'').replace(/\s+\d+$/,'').replace(/\s+/g,' ').trim()}catch(e){}return n?tc(n):''};
+const recName=(n,u)=>{n=String(n||'').split(/\s+[|–—]\s+/)[0].replace(/^how to make (the |a |an )?(best )?/i,'').replace(/\b(recipe|recipes)\b/gi,'').replace(/\s+/g,' ').trim();
+  if(!n&&u)try{n=decodeURIComponent(new URL(u).pathname.split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'').replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b(recipe|recipes)\b/gi,'').replace(/\s+\d+$/,'').replace(/\s+/g,' ').trim()}catch(e){}
+  // magazine headlines: "This Mashed Potato Casserole Is the Most Comforting Side" is really "Mashed Potato Casserole"
+  if(/^(this|these|my|our|your|the (best|ultimate|perfect|easiest|only))\b/i.test(n))n=n.replace(/^(this|these|my|our|your|the)\s+/i,'').replace(/^((very |ever )?(best|ultimate|perfect|easiest|only|favou?rite|easy)(-ever)?\s+)+/i,'');
+  const cut=n.replace(/\s+(is|are|was|will|has|have|deserves?|makes?|takes?|tastes?|that|which|you|you['’]ll|i|we)\s.*$/i,'').replace(/[:,!]\s.*$/,'').trim();if(cut.split(' ').length>1)n=cut;
+  return n?tc(n):''};
+// shorten at a word, never in the middle of one
+const fitName=(n,max)=>n.length<=max?n:n.slice(0,max+1).replace(/\s+\S*$/,'').replace(/\s+(and|with|the|a|of|in|&)$/i,'');
 const NOTMEAT=/\b(broth|stock|gravy|bouillon|sauce|seasoning|mix|spice|bits|plant|vegan|beefsteak)\b/i;
 const protOf=i=>NOTMEAT.test(i)?null:(PROT_WORDS.find(([,re])=>re.test(i.toLowerCase()))||[])[0]||null;
 // a main whose meat isn't set yet takes it from its ingredients ("Chicken thighs", "Chuck roast")
@@ -2546,7 +2552,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=478;
+const APP_V=479;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
