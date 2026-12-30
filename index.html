@@ -1311,8 +1311,8 @@ function nightBody(id,rk,rpast){const m=MM[id];let h='';
     if(!m.rest)h+='<div class="msec">'+sidesBox(rk,true)+'</div>'}
   else h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
   const g=S.plans[rk]&&S.plans[rk].g,gn=gsCount(S.plans[rk]&&S.plans[rk].gs),gl='';const _gl=g?'<button class="nguest" data-a="wzEdit" data-k="'+rk+'" data-v="guests">With '+esc(g)+(gn?' · '+gn+' coming':'')+'</button>':rpast?'':'<button class="link nguestadd" data-a="wzEdit" data-k="'+rk+'" data-v="guests">＋ Guests coming?</button>';
-  h+='<div style="height:'+(gl?120:70)+'px"></div><div class="delbar">'+gl+''+(unplanAsk===rk?'<div class="rmconf" style="margin:8px 0 0"><span class="sp">'+(rpast?'Remove '+esc(m.n)+' from '+esc(rel(rk)):'Take '+esc(m.n)+' off '+esc(rel(rk)))+'?</span><button class="rmyes" data-a="unplan" data-k="'+rk+'">Yes</button><button class="rmno" data-a="unplanNo">No</button></div>':
-    '<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="unplanAsk" data-k="'+rk+'">'+(rpast?'Remove from '+esc(rel(rk)):'Take it off '+esc(rel(rk)))+'</button></div>')+'</div>';
+  h+='<div style="height:'+(gl?120:70)+'px"></div><div class="delbar">'+gl+''+(unplanAsk===rk?'<div class="rmconf" style="margin:8px 0 0"><span class="sp">'+(rpast?'Remove '+esc(m.n)+' from '+esc(rel(rk)):'Cancel '+esc(rel(rk))+'\'s dinner')+'?</span><button class="rmyes" data-a="unplan" data-k="'+rk+'">Yes</button><button class="rmno" data-a="unplanNo">No</button></div>':
+    '<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="unplanAsk" data-k="'+rk+'">'+(rpast?'Remove from '+esc(rel(rk)):'Cancel this dinner')+'</button></div>')+'</div>';
   return h}
 function vRecipe(id){
   const m=MM[id],src=S.src[id]||{},b=null,files=src.files||[];
@@ -1329,7 +1329,7 @@ function vRecipe(id){
       '<div class="nwith">With company</div></div><button class="xbtn" data-a="closeRecipe" aria-label="Close">✕</button></div>';
     h+='<div class="expd" style="border:0">'+mealBody(id,rk,!rpast).replace(/^<label class="f">Name<\/label><input[^>]*>/,'')+'</div>';
     h+='<div style="height:120px"></div><div class="delbar">'+(neverAsk===id?'<div class="nevc"><span class="sp">Cancel this dinner with company? Its dishes and groceries go too.</span><button class="pri" style="background:var(--warn);border-color:var(--warn)" data-a="hideMeal" data-m="'+id+'">Cancel it</button><button data-a="neverNo">Keep it</button></div>':
-      '<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">'+(rpast?'Remove it':'Take it off '+esc(rel(rk)))+'</button></div>')+'</div>';
+      '<div style="text-align:center;margin-top:6px"><button class="link" style="color:var(--warn);font-size:14px" data-a="neverAsk" data-m="'+id+'">'+(rpast?'Remove it':'Cancel this dinner')+'</button></div>')+'</div>';
     return h}
   let h=(ckr?'<div class="ckr two" style="margin:0 0 12px">'+'<button data-a="'+(m.ev?'neverAsk" data-m="'+id:'unplan" data-k="'+rk)+'">✕<span>'+(rpast?'Remove it':'Cancel it')+'</span></button>'+'<button class="on" data-a="closeRecipe">✓<span>Keep it</span></button>'+'</div>':'')+(isPlanned&&!rpast&&!m.ev&&!m.rest?'<h3 class="sech">Main</h3>':'')+'<div class="row ohd sdn" style="margin-top:0"><input id="enm" class="tname" data-a2="eName" data-m="'+id+'" placeholder="Meal name, e.g. Jambalaya" value="'+esc(m.n)+'" aria-label="Meal name">'+''+(ckr?'':''+closeBtn('closeRecipe','nsave')+'')+'</div>';
   if(m.ev){const pl=Object.entries(S.plans).find(([k,p])=>p.m===id);if(pl)h+='<div class="small" style="margin:4px 2px 0">🎉 '+esc(dlabel(pl[0]))+' · '+dinTxt(pl[0])+'</div>';
@@ -1950,6 +1950,10 @@ document.addEventListener('click',e=>{
     case'rmAsk':rmAsk=k+'|'+d.v;break;
     case'rmNo':rmAsk=null;break;
     case'rmYes':{rmAsk=null;const pl=S.plans[k];if(!pl)break;const v=d.v;
+      // the last thing on the night: clear the night, same as cancelling it (guests, notes or extras keep it)
+      {const nMain=v==='main'||pl.m==='nomain',nS=(pl.sides||[]).filter(x=>sideOf(x)&&v!=='side:'+x).length,nX=extrasOf(pl).filter(e=>v!=='x:'+e.n).length,ev=MM[pl.m]&&MM[pl.m].ev;
+        if(nMain&&!nS&&!nX&&!ev&&!guestList(pl).length&&!(pl.gs||[]).length&&!pl.at&&!(pl.note||'').trim()){lastUnplan={k,pl:JSON.parse(JSON.stringify(pl)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null};
+          const lbl=dlabel(k);delete S.plans[k];recipe=null;recipeK=null;render();const el=document.getElementById('toast');el.innerHTML='<span>Nothing left, so '+esc(lbl)+' is clear</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);if(history.state&&history.state.o)history.back();return}}
       if(v==='main'){const nm=MM[pl.m]?MM[pl.m].n:'Dinner';lastUnplan={k,pl:JSON.parse(JSON.stringify(pl)),ov:S.ov[k]?JSON.parse(JSON.stringify(S.ov[k])):null,keep:1};
         pl.m='nomain';pl.pr='None';pl.cut=null;delete pl.em;delete pl.pulled;if(pl.bring)delete pl.bring.__main;recipe='nomain';save();render();
         const el=document.getElementById('toast');el.innerHTML='<span>'+esc(nm)+' removed</span><button data-a="unplanUndo">Undo</button>';el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},8000);return}
@@ -2567,7 +2571,7 @@ if(S&&S.plans&&(LEG()||S.people)){S.custom=S.custom||[];S.gx=S.gx||{};S.edit=S.e
   if(session)start(session.user);else showLogin();
 })();
 // pick up new versions right away (GitHub Pages caches pages for ~10 min)
-const APP_V=482;
+const APP_V=483;
 addEventListener('popstate',e=>{if(afterPick){afterPick();return}{const b=recipe&&!viewer&&(editBack?{recipe:editBack.m,recipeK:editBack.k}:sideEd&&sideEd.back&&sideEd.back.recipeK?sideEd.back:null);if(b){editBack=null;sideEd=null;addOpen=null;recipe=b.recipe;recipeK=b.recipeK;open=b.open||null;try{history.pushState({t:tab,o:1},'')}catch(x){}render();return}}let t=(e.state&&e.state.t)||'home';if((t==='wiz'&&!wz)||(t==='mw'&&!mw)||(t==='inv'&&!inv)||t==='todo')t='home';if(t==='meals')mealInv=true;if(t!=='wiz'&&t!=='mw')wz=null;if(t!=='mw')mw=null;if(t!=='inv')inv=null;stapEd=false;gPast=!!(e.state&&e.state.p&&t==='groc');if(open||recipe){open=recipe=null;recipeK=null}tab=t;render()});
 // a newer version is out: reload once with a never-before-used address so no cache can hand back the old page;
 // never more than 3 tries in 2 minutes, so a slow deploy can't make the page flash over and over
